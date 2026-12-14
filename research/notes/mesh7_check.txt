@@ -1,0 +1,9 @@
+max exponent before fixed primes 49999999883/100000000000
+normalized model error <= 30517578125/307402873271727156119196
+model error below 1e-12
+single-block cases 1515 product cases 1728
+unique prefix cases 11396
+V6 samples with nonempty target range: 0 of 450
+'QuarterFifth.Recovery.mesh_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.mesh_unique' depends on axioms: [propext, Quot.sound]
+'QuarterFifth.Recovery.mesh_budget' depends on axioms: [propext, Classical.choice, Quot.sound]

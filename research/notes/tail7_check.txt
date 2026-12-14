@@ -1,0 +1,8 @@
+short terminal prime coefficient 0.0005433412295419676
+eligible cells 372 triple coefficient 0.002141481694238585
+36 discrete probability checks passed
+'QuarterFifth.Recovery.tail_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.cut_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.tail_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.tail_grid_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.even_child_bound' depends on axioms: [propext, Classical.choice, Quot.sound]

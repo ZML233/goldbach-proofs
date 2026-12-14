@@ -1,0 +1,12 @@
+base exponent 496100001/1000000000 width upper bound 4.5334659682064335e-09
+even grid 1000 0.0034431506624252916
+even grid 2000 0.003140186058518363
+even grid 4000 0.0029959815560129666
+cut shifts 450 pointwise tests 15196426
+larger absolute tail 289
+smaller absolute tail 160
+small range empty on all finite samples
+adaptive exponent tests 2500 allowing extra pairs 2436
+'QuarterFifth.Recovery.move_cut_BV' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.mesh_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.moved_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
