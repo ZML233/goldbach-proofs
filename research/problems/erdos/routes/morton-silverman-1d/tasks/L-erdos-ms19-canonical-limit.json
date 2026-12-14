@@ -13,7 +13,9 @@
     "L-erdos-ms19-height-upper",
     "L-erdos-ms19-height-lower"
   ],
-  "imports": [],
+  "imports": [
+    "Conjectures.Erdos.Ms19HeightUpper"
+  ],
   "source": "https://github.com/OurGoldbachProofs/anon-manuscript/blob/66d7489e5d813a3902999a437c9fa6b7950aa173/19-full-1d-morton-silverman-and-dynamical-lang/paper/main.tex#L241-L281",
   "role": "lemma",
   "program": "foundation",
