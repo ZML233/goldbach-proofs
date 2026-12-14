@@ -1,0 +1,14 @@
+rows 450 max net discrepancy 0.0
+small median abs 0.0018109959595 max abs 0.025444090861 nonzero 450
+direct median abs 0.0002501539945 max abs 0.004685209208 nonzero 445
+deep median abs 0.000659445874 max abs 0.011638564092 nonzero 446
+net median abs 0.0014470386485000001 max abs 0.01829959374 nonzero 450
+odd_model median abs 0.020122446431 max abs 0.046605241972 nonzero 445
+even_model median abs 0.136219433468 max abs 0.252775672215 nonzero 446
+leaves median abs 70.0 max abs 245.0 nonzero 448
+opposite signs 215
+tail median abs 0.0006894239889999999
+rational exponent and budget checks passed
+'QuarterFifth.Recovery.block_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.block_BV' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.switch_above' depends on axioms: [propext, Classical.choice, Quot.sound]

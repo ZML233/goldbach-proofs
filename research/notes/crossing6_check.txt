@@ -1,0 +1,51 @@
+verify_layers6.py
+450 x 6 checks passed. Columns: cutoff, med J, max J, med pre_abs, med V, med positive_by_t
+7 0.000850922915 0.005018152895 0.004416393501500001 0.192061715607 0.0014634998470000001
+11 0.0004907655915 0.004685209208 0.00426222101 0.064565168082 0.000846226405
+17 0.0001103565915 0.001121370863 0.0041515019255 0.008752889854 0.000192722556
+23 0.0 0.000208131819 0.004211559813 0.000496254385 0.0
+31 0.0 3.2403238e-05 0.0042059538055 0.0 0.0
+43 0.0 0.0 0.0042059538055 0.0 0.0
+
+verify_net6.py
+w, median J/B, median T/B, median signed/B, T<J, T>J, J>signed
+7 0.000850923 0.000703381 -0.000141605 268 163 433
+11 0.000490766 0.00041869 -9.991e-06 225 188 413
+17 0.000110357 9.3228e-05 -3.509e-06 176 144 362
+23 0.0 0.0 0.0 43 69 228
+31 0.0 0.0 0.0 0 0 9
+43 0.0 0.0 0.0 0 0 0
+
+verify_block6.py
+rows 450 max net discrepancy 0.0
+small median abs 0.0018109959595 max abs 0.025444090861 nonzero 450
+direct median abs 0.0002501539945 max abs 0.004685209208 nonzero 445
+deep median abs 0.000659445874 max abs 0.011638564092 nonzero 446
+net median abs 0.0014470386485000001 max abs 0.01829959374 nonzero 450
+odd_model median abs 0.020122446431 max abs 0.046605241972 nonzero 445
+even_model median abs 0.136219433468 max abs 0.252775672215 nonzero 446
+leaves median abs 70.0 max abs 245.0 nonzero 448
+opposite signs 215
+tail median abs 0.0006894239889999999
+rational exponent and budget checks passed
+
+verify_crossing6.py
+samples 450 pointwise tests 4204786
+both parities 21590
+band_model median 0.001276967203 max 0.00535450993
+band_actual median 0.001286374145 max 0.005356478771
+rest median 1.179555e-07 max 0.001123527382
+band populated 432
+deficit positive 225
+
+certify_even6.py
+1000 0.01272662398420221769799
+2000 0.01214635090211785547759
+4000 0.01186413371360890582777
+certified upper sum < 0.013 at scale 4000
+even < 0.012 and large-s triple coefficient <= 147/180989 < 0.001
+
+'QuarterFifth.Recovery.crossing_toggle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.crossing_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.crossing_delete' does not depend on any axioms
+'QuarterFifth.Recovery.crossing_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
