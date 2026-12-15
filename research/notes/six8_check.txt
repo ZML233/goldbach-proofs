@@ -1,0 +1,13 @@
+lower bin 332 half 0.04672801033894813 extra 0.00011645543673824525 actual 0.04684446577568637
+lower bin 340 half 0.0366361737787579 extra 0.0 actual 0.0366361737787579
+lower bin 360 half 0.016669264908103516 extra 0.0 actual 0.016669264908103516
+universal pair template floor after credit 0.05894139521014641
+100000000 triples 154 by multiplicity {3: 145, 4: 3}
+1000000000 triples 2255 by multiplicity {3: 2057, 4: 66}
+10000000000 triples 29675 by multiplicity {3: 26330, 4: 1111, 5: 2}
+six-factor example 595550165461252481338656848729109171180 [2742371, 2742407, 2742409, 2742427, 2742461, 2742463]
+'QuarterFifth.Recovery.six_charge' depends on axioms: [propext]
+'QuarterFifth.Recovery.six_pair_cap' depends on axioms: [propext]
+'QuarterFifth.Recovery.six_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.pair_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.six_budget' depends on axioms: [propext, Classical.choice, Quot.sound]

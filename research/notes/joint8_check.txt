@@ -1,0 +1,12 @@
+180 1540 actual <= 0.00307546856517972 model >= 0.00019493158697157003 net <= 0.00288053697820815
+166 7140 actual <= 0.01557658662182688 model >= 0.0010781751915493465 net <= 0.014498411430277533
+160 11480 actual <= 0.02587516859359118 model >= 0.001851777577028747 net <= 0.024023391016562434
+155 16215 actual <= 0.03759911304783797 model >= 0.0027598919084880543 net <= 0.03483922113934992
+150 22100 actual <= 0.05283532199160293 model >= 0.003967679090388023 net <= 0.04886764290121491
+100000000 (29, 31, 37) U 54 prime hits 29 joint survivors 65 square 118.6267423920938
+1000000000 (43, 47, 53) U 95 prime hits 56 joint survivors 165 square 309.3229736814782
+10000000000 (67, 71, 73) U 167 prime hits 146 joint survivors 424 square 832.2399745182737
+'QuarterFifth.Recovery.joint_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.local_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.joint_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.joint_budget' depends on axioms: [propext, Classical.choice, Quot.sound]

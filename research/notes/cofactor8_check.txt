@@ -1,0 +1,10 @@
+grid 1000 half coefficient 0.016918827150948192
+grid 2000 half coefficient 0.016802702375842977
+100000000 triples counted 29 distinct n by k {3: 29}
+1000000000 triples counted 449 distinct n by k {3: 428, 4: 7}
+10000000000 triples counted 3605 distinct n by k {3: 3410, 4: 63, 5: 1}
+'QuarterFifth.Recovery.cofactor_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.triple_charge' depends on axioms: [propext]
+'QuarterFifth.Recovery.edge_factor' depends on axioms: [propext]
+'QuarterFifth.Recovery.weighted_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.cofactor_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
