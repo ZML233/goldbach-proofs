@@ -16,7 +16,8 @@
   ],
   "imports": [
     "Conjectures.Erdos.MerelFixedFieldDescent",
-    "Conjectures.Erdos.MerelEndomorphismInvariance"
+    "Conjectures.Erdos.MerelEndomorphismInvariance",
+    "Conjectures.Erdos.MerelThreeDivisionField"
   ],
   "source": "https://github.com/OurGoldbachProofs/abelian-surface-uniform-torsion/blob/06b888500756a25e94f4f8ad4b43a9bbd278800c/paper_yau_journal/main.tex#L1898-L1909",
   "role": "target",

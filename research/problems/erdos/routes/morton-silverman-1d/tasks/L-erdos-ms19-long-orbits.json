@@ -15,7 +15,8 @@
     "L-erdos-ms19-portrait-length"
   ],
   "imports": [
-    "Conjectures.Erdos.Ms19PortraitLength"
+    "Conjectures.Erdos.Ms19PortraitLength",
+    "Conjectures.Erdos.Ms19PortraitFilter"
   ],
   "source": "https://github.com/OurGoldbachProofs/anon-manuscript/blob/66d7489e5d813a3902999a437c9fa6b7950aa173/19-full-1d-morton-silverman-and-dynamical-lang/paper/main.tex#L1134-L1143",
   "role": "target",
