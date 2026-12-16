@@ -1,0 +1,12 @@
+0.16 model upper 0.0021912136654361567 loss upper 0.006731408380219873
+0.15 model upper 0.004931219937726584 loss upper 0.015148707648696066
+0.14 model upper 0.009905091254452233 loss upper 0.030428440333677264
+0.136666667 model upper 0.012275147770951211 loss upper 0.03770925395236212
+even model upper 0.00674891482119733
+1000000 134 distinct 134 tuples 1 peak
+10000000 2657 distinct 2829 tuples 3 peak
+100000000 30097 distinct 32964 tuples 6 peak
+'QuarterFifth.Recovery.bilinear_fibres' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.principal_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.pooled_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recovery.pooled_budget' depends on axioms: [propext, Classical.choice, Quot.sound]

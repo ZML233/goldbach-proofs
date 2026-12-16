@@ -1,0 +1,14 @@
+points 190977
+odd 170812
+even 46572
+mixed 1565
+cancel 1624
+high_odd 12784
+weighted cancellation / odd 0.009633487634575163
+V8 template floor 0.05200388082278626
+cut 0.137 template floor 0.059853136153686266
+cut 0.136667 template floor 0.06073095306822585
+'QuarterFifth.Recovery.parent_cube' depends on axioms: [propext]
+'QuarterFifth.Recovery.incompatible_parent' does not depend on any axioms
+'QuarterFifth.Recovery.residual_large' does not depend on any axioms
+'QuarterFifth.Recovery.overlap_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
