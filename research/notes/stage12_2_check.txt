@@ -1,0 +1,2 @@
+'QuarterFifth.Dyadic11.deviation_identity12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.progression_strip12' depends on axioms: [propext, Classical.choice, Quot.sound]
