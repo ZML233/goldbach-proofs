@@ -1,0 +1,5 @@
+intervals 8385
+nonempty samples 100 with repeated prime 50 peak block count 6
+'QuarterFifth.Dyadic11.strip_cut' depends on axioms: [propext, Quot.sound]
+'QuarterFifth.Dyadic11.interval_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.strip_scale' depends on axioms: [propext, Classical.choice, Quot.sound]

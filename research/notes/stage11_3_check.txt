@@ -1,0 +1,3 @@
+'QuarterFifth.Dyadic11.strip_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.unique_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.rearrange' depends on axioms: [propext, Classical.choice, Quot.sound]

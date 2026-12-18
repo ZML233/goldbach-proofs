@@ -1,0 +1,21 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Decimal
+'QuarterFifth.Recovery.clean_decimal11' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dyadic
+'QuarterFifth.Dyadic11.grouped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+Incidence
+'QuarterFifth.Dyadic11.strip_cut' depends on axioms: [propext, Quot.sound]
+'QuarterFifth.Dyadic11.interval_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.strip_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+Cover
+'QuarterFifth.Dyadic11.strip_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.unique_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.rearrange' depends on axioms: [propext, Classical.choice, Quot.sound]
+Strip
+'QuarterFifth.Dyadic11.identity11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.induced_strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.conductor_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.parent_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+intervals 8385
+nonempty samples 100 with repeated prime 50 peak block count 6

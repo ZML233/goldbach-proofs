@@ -1,0 +1,8 @@
+'QuarterFifth.Dyadic11.small_strip12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.count12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.combined12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GoldbachProgression.nonprincipal12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.powers12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhPrefix12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.gate12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhStrip12' depends on axioms: [propext, Classical.choice, Quot.sound]
