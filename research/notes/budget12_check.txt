@@ -1,0 +1,2 @@
+'QuarterFifth.Dyadic11.all12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.finiteBV12' depends on axioms: [propext, Classical.choice, Quot.sound]
