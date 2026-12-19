@@ -1,0 +1,8 @@
+'QuarterFifth.Dyadic11.threshold14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.eligible14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.poolBound14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.cap14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.coeff14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.support14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.mass14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.budget14' depends on axioms: [propext, Classical.choice, Quot.sound]

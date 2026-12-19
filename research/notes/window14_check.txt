@@ -1,0 +1,15 @@
+'QuarterFifth.Dyadic11.psiLarge14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.logWindow14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.region14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.remBound14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.densityWindow14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.totalWindow14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.actualRem14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.actualCost14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.buchstabStep14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Chebyshev.theta_le_log4_mul_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.eventCount14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.joint14' depends on axioms: [propext, Classical.choice, Quot.sound]
+QuarterFifth.Dyadic11.joint14 {N : ℕ} (hn : 0 < N) (hl : 500 ≤ Real.log ↑N) :
+  QuarterFifth.Mass12.total N (canonical12 N (cutoff14 N)) * Real.log ↑N ≤
+    ∑ z ∈ keys14 N, 23.1 * ↑N / ↑(z.1 * prodPair z.2)
