@@ -1,0 +1,7 @@
+'QuarterFifth.Dyadic11.cross15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.diagonal15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.squeeze15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.exceptions15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.gaps15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.envelope15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.divisorEnergy15' depends on axioms: [propext, Classical.choice, Quot.sound]

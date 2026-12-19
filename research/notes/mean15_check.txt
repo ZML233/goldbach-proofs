@@ -1,0 +1,8 @@
+'QuarterFifth.Dyadic11.matchSplit15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.residualBounds15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.meanCredit15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.insufficient15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.swap15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.contract15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.width15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.rate15' depends on axioms: [propext, Classical.choice, Quot.sound]
