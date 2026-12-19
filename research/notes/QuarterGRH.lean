@@ -1889,5 +1889,43 @@ theorem core
   rw [← hgoal_eq]
   exact hfinal
 
+/-- Public interface to the finite Selberg identities for the quarter-window sieve. -/
+def support13 (m z : ℕ) := Dset m z
+noncomputable def lambda13 (m z d : ℕ) := selbergLam m z d
+noncomputable def normalizer13 (m z : ℕ) := Gset m z
+
+theorem mem_support13 {m z d : ℕ} :
+    d ∈ support13 m z ↔ d < z ∧ Odd d ∧ Squarefree d ∧ d.Coprime m := by
+  simp only [support13, Dset, mem_filter, mem_range]
+
+theorem lambda13_one (m : ℕ) {z : ℕ} (hz : 2 ≤ z) : lambda13 m z 1 = 1 :=
+  selbergLam_one hz
+
+theorem lambda13_bound {m z d : ℕ} (hz : 2 ≤ z) (hd : d ∈ support13 m z) :
+    |lambda13 m z d| ≤ 1 := selbergLam_abs_le_one hz hd
+
+theorem lambda13_quad (m : ℕ) {z : ℕ} (hz : 2 ≤ z) :
+    ∑ d ∈ support13 m z, ∑ e ∈ support13 m z,
+        lambda13 m z d * lambda13 m z e / ((Nat.lcm d e).totient : ℝ) =
+        1 / normalizer13 m z := selberg_quad_eq hz
+
+theorem normalizer13_pos (m : ℕ) {z : ℕ} (hz : 2 ≤ z) :
+    0 < normalizer13 m z := Gset_pos hz
+
+noncomputable def singular13 (m : ℕ) : ℝ :=
+  2 * C2 * ∏ p ∈ m.primeFactors.filter (fun p => 2 < p), ((p : ℝ) - 1) / ((p : ℝ) - 2)
+
+theorem normalizerLower13 {η : ℝ} (h0 : 0 < η) (h1 : η < 1) :
+    ∃ Z : ℕ, 2 ≤ Z ∧ ∀ m z : ℕ, m ≠ 0 → Z ≤ z →
+      (1-η)^2 * Real.log z ≤ singular13 m * normalizer13 m z := by
+  obtain ⟨Z,hZ,h⟩ := G1_asymp_lower h0 h1
+  refine ⟨Z,hZ,?_⟩
+  intro m z hm hz
+  have hc := C2_pos_and_tendsto.1
+  have hb := mul_le_mul_of_nonneg_left ((h z hz).trans (G1_le_mul_Gset hm))
+    (by positivity : (0:ℝ) ≤ 2*C2)
+  rw [← mul_assoc, mul_div_cancel₀ _ (by positivity : (2:ℝ)*C2 ≠ 0), ← mul_assoc] at hb
+  exact hb
+
 end KcTwoLin
 

@@ -1,0 +1,7 @@
+'KcTwoLin.normalizerLower13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.central13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.primeRough13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.roughSquare13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.radiusSpec13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhSift13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.budget13' depends on axioms: [propext, Classical.choice, Quot.sound]

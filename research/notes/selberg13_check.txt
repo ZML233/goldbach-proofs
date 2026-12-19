@@ -1,0 +1,5 @@
+'QuarterFifth.Dyadic11.countFiber13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.coeffBound13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.main13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.squareEq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhSquare13' depends on axioms: [propext, Classical.choice, Quot.sound]
