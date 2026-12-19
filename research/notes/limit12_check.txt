@@ -1,0 +1,4 @@
+'QuarterFifth.Dyadic11.parameters12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.canonical_eq12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhBV12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhSaving12' depends on axioms: [propext, Classical.choice, Quot.sound]

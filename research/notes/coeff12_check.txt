@@ -1,0 +1,4 @@
+'QuarterFifth.Dyadic11.unique12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.coeff_spec12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.triples_transfer12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.collapse12' depends on axioms: [propext, Classical.choice, Quot.sound]
