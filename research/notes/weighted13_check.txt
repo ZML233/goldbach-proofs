@@ -1,0 +1,3 @@
+'QuarterFifth.Dyadic11.point13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.weightedGRH13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.conditional13' depends on axioms: [propext, Classical.choice, Quot.sound]

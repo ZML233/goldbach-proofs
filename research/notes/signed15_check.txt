@@ -1,0 +1,8 @@
+'QuarterFifth.Dyadic11.noFour15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.supportFour15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.signed15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.split15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.retained15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.evenRetained15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.priceFloor15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.creditNeeded15' depends on axioms: [propext, Classical.choice, Quot.sound]

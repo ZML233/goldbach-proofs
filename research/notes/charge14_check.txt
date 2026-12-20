@@ -1,0 +1,7 @@
+'QuarterFifth.Dyadic11.ordered14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.boxes14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.primeBox14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.grhCharge14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.localMono14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.modelFloor14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.costInterval14' depends on axioms: [propext, Classical.choice, Quot.sound]
