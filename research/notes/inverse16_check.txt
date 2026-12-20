@@ -1,0 +1,2 @@
+'QuarterFifth.Dyadic11.quarterInverse16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.minorBlock16' depends on axioms: [propext, Classical.choice, Quot.sound]

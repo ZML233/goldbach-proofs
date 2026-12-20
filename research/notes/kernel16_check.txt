@@ -1,0 +1,4 @@
+'QuarterFifth.Dyadic11.signedPair16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.kernel16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.massEnergy16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Dyadic11.barrier16' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,5 @@
+'QuarterFifth.Correlation16.floorBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Correlation16.splitRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Correlation16.diagonalBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Correlation16.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Correlation16.gate' depends on axioms: [propext, Classical.choice, Quot.sound]
