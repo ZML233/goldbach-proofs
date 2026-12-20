@@ -13,7 +13,7 @@
 
 发布器每 60 秒用 `git ls-remote` 检查一次环境分支，先验证候选版本的健康和确切提交 SHA，再切换新请求；失败时保留上一个健康版本继续服务。
 
-本地检查：改了 `deploy/src/`、`tools/cli/` 或 `deploy/web/prompts.py` 后先运行 `python3 tools/build_assets.py` 重新生成 `deploy/site.js`、`deploy/site.css`、`tools/goldbach.py` 和 `join*.txt`，再用 `python3 tools/build_assets.py --check` 确认没有漂移。完整检查是 `ops/check.sh`。
+本地检查：在 `goldbach-web` 改了 `deploy/src/` 或 `deploy/web/prompts.py` 后先运行 `python3 tools/build_assets.py` 重新生成前端资源和 `join*.txt`，再用 `python3 tools/build_assets.py --check` 确认没有漂移。完整检查是 `ops/check.sh`。CLI 与三套技能在 [goldbach-proofs-cli](https://github.com/Goldbach-Proofs/goldbach-proofs-cli) 通过独立 PR 和 GitHub Release 发布。证明库内的 `deploy/join*.txt` 是本地入门指南，线上提示词以网站仓库为准。
 
 前端产物（`site.js`、`site.css` 等）变更后，线上仍从源站提供。要改用 CDN 发布，由维护者按 goldbach-web README 的 Staging 和 Production 步骤配置 OSS 凭据并更新 `deploy/web/staging-frontend.sha256`。
 

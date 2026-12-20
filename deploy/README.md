@@ -14,7 +14,7 @@
 | 主域名代理 | [goldbach.tech.conf](nginx/goldbach.tech.conf) | `/etc/nginx/sites-enabled/goldbach.tech` |
 | movan.tech 的子路径代理 | [goldbach-location.conf](nginx/goldbach-location.conf) | `/etc/nginx/snippets/goldbach-location.conf`，在已有 HTTPS 虚拟主机的 `server` 块中通过 `include` 加载 |
 
-`deploy/issue_fleet_pass.py` 供管理员签发团队凭证。`tools/goldbach.py` 是参与者客户端。证明源文件在 `lean/`，本地检查工具在 `tools/`，生产 CI 和任务队列配置在 `deploy/jenkins/`。线上 SQLite 状态由 systemd 的 `StateDirectory` 管理，证书和服务凭据按 unit 指定的路径在部署机上提供。
+`deploy/issue_fleet_pass.py` 供管理员签发团队凭证。参与者使用[独立 Goldbach CLI](https://github.com/Goldbach-Proofs/goldbach-proofs-cli/releases/tag/v2.12.0)，安装与私密提交流程见[参与指南](../CONTRIBUTING.md)。证明源文件在 `lean/`，本地检查工具在 `tools/`，生产 CI 和任务队列配置在 `deploy/jenkins/`。线上 SQLite 状态由 systemd 的 `StateDirectory` 管理，证书和服务凭据按 unit 指定的路径在部署机上提供。
 
 ### 地区数据来源
 
@@ -54,7 +54,7 @@
 
 站点维护者在 GitHub 注册专用 GitHub App，开启 Device Flow，权限只保留默认的身份读取所需范围，无需仓库写权限。将公开的 Client ID 设为 `goldbach-web.service` 的 `GOLDBACH_GITHUB_CLIENT_ID`，然后重载 systemd 并重启服务。设备授权不需要应用密钥，服务器验证 GitHub 返回的数字用户 ID 后即丢弃令牌。现有贡献者凭证仍可使用，旧版客户端仍可调用原验证接口。
 
-上线后，用工作区已有的 GitHub CLI 登录运行 `python tools/goldbach.py auth`，在 GitHub 完成授权，核对同一账号收到贡献者凭证。再从主域名实测可选的知乎署名。设备授权关闭时，浏览器仍提供原署名流程。
+上线后，用工作区已有的 GitHub CLI 登录运行 `goldbach-cli auth`，在 GitHub 完成授权，核对同一账号收到贡献者凭证。再从主域名实测可选的知乎署名。设备授权关闭时，浏览器仍提供原署名流程。
 
 随 `server.py` 部署 `zhihu_oauth.py` 与 `github_identity.py`。将应用凭据 JSON（字段 `app_id`、`app_key`）保存到仅 root 可读的 `/etc/goldbach-web/zhihu-oauth`，安装 `zhihu-oauth.conf` 到 `/etc/systemd/system/goldbach-web.service.d/`，再执行 daemon-reload 并重启 goldbach-web。凭据保留在服务器。已登记回调为 `https://www.goldbach.tech/auth/zhihu/callback`，应从这个域名启动会话，并在该虚拟主机的访问日志中排除授权路径。
 
@@ -82,14 +82,14 @@ Jenkins 裁决字段包括 `lemma_id`、`head_sha`、`verdict`、`manifest`、`r
 
 发布站点时，按上表将应用、页面、静态资源和地区数据放入 `/opt/goldbach-web/`，再重启 `goldbach-web`。两个任务清单由目录发布器写入 `/opt/goldbach-catalogues/`、切换 `current` 链接并自行重启服务（见[研究清单自动发布](catalogue-release.md)）。主域名的 `GET /api/catalogue-status` 和 movan.tech 的 `GET /goldbach/api/catalogue-status` 提供供工具使用的冻结命题哈希、验证状态及领取状态。网页使用 /api/overview 获取汇总，打开路线后分页读 /api/task-page，展开单题时读 /api/task。旧 /api/status 请求返回 410。
 
-舰队定期读取全台状态时，运行 `python tools/goldbach.py catalogue-status --problem goldbach`。输出与完整目录接口相同。命令使用 gzip，并在用户缓存目录保存每个研究台的公开清单。自定义客户端可请求 `api/catalogue-status?view=compact`，保存响应中的 `manifest`（按顺序排列的任务 ID、是否为拆题、冻结命题 SHA-256 三元组）及 `manifest_sha256`。下次附带 `&known_manifest=<摘要>`，清单相同时响应省略三元组；不匹配时在同一响应内返回新清单。每次的 `proved`、`resolved`、`refuted` 和 `claims_closed` 分别是当前已验证、已结案（含配对反命题已验证）、已正式证伪与已关闭认领（含父题结案或拆法失效后的非活跃子题）条目在该清单中的从零起算下标，`desk.assignments` 是当前领取状态。只查看单题时使用 `api/task?lemma=ID`。
+舰队定期读取全台状态时，运行 `goldbach-cli catalogue-status --problem goldbach`。输出与完整目录接口相同。命令使用 gzip，并在用户缓存目录保存每个研究台的公开清单。自定义客户端可请求 `api/catalogue-status?view=compact`，保存响应中的 `manifest`（按顺序排列的任务 ID、是否为拆题、冻结命题 SHA-256 三元组）及 `manifest_sha256`。下次附带 `&known_manifest=<摘要>`，清单相同时响应省略三元组；不匹配时在同一响应内返回新清单。每次的 `proved`、`resolved`、`refuted` 和 `claims_closed` 分别是当前已验证、已结案（含配对反命题已验证）、已正式证伪与已关闭认领（含父题结案或拆法失效后的非活跃子题）条目在该清单中的从零起算下标，`desk.assignments` 是当前领取状态。只查看单题时使用 `api/task?lemma=ID`。
 
 
 社区入口的版式不变：首页研究台右侧栏（`hero_community_card()`）和页脚上方的社区带（`site_dock()`）。三个二维码都不落盘，由 `deploy/qr.py` 按 `server.py` 里的邀请链接编码，并保留各自原图的风格（微信黑色圆角模块与微信图标、QQ 青到紫渐变圆点与环形定位加企鹅、中心组纯黑方块）。页面只内嵌打包后的矩阵（`qr.matrix_payload`，base64，每个码约 190～540 字节），由 `deploy/discussion.js` 在浏览器里画出 SVG，因此正常访问不产生图片请求，也不传图片字节；`/discussion-wechat-qr.svg`、`/discussion-qr.svg` 和 `/core-team-signup.svg` 仍由服务端渲染，作为无 JavaScript 时的回退。宽度尽量让给二维码：侧栏列宽 `clamp(27rem, 38vw, 44rem)`，内部三枚二维码横向三列排布（`min(100%, clamp(112px, 10vw, 152px))`）；页脚带内联三列 `min(100%, clamp(112px, 9.5vw, 152px))`、独立页脚带 `clamp(144px, 11vw, 180px)`，手机上 144 像素。换 QQ 群时用 `zbarimg --raw <图片>` 解出新群的邀请链接，改 `server.py` 的 `QQ_GROUP_URL` 并同步 `qq_discussion_copy` 的群号；换微信群码时更新 `WECHAT_GROUP_URL` 和 `DISCUSSION_EXPIRES`（按微信标注的北京时间有效期填写），到期后页面自动隐藏微信群入口，QQ 群入口保留。编码器只支持字节模式和 H 级纠错，链接长度上限为 119 字节，超出会抛出异常；圆点和较密的符号在 112 像素以下难以识别。`deploy/discussion.js` 里的样式表镜像自 `qr.py`，`python -B -m unittest deploy.test_qr` 会核对两处一致、三个链接的编码结果，并在本机有 `zbarimg` 和 `rsvg-convert` 时做解码回环。
 
 二次型素数研究台的 `/goldbach/problems/quadratic-primes/api/overview` 返回 `lpf_record`。其中 `baseline` 链接外部 1.323 论文及其有限证书，`verified` 是本站权威核验通过的最高指数，暂缺时为 null。登记新的挑战值时，请在 `research/problems.json` 使用新的任务 ID、十进制字符串 `lpf_exponent` 和 `deploy/landau.py` 的 `record_statement` 生成的固定命题。参与者可领取该任务并提交 Lean 证明。通过核验的运行与任务租约及命题哈希匹配后，访客即可在记录上打开对应的 GitHub Check。
 
-多问题目录位于 `/goldbach/problems/`。`research/problems.json` 由目录发布器与 `gaps.json` 一起发布到 `/opt/goldbach-catalogues/`。新问题以 `/goldbach/problems/<slug>/` 为入口，拥有独立的状态接口、加入说明和 SQLite 数据库。哥德巴赫沿用 `gaps.json` 与 `verdicts.sqlite3`。新问题可用 `python tools/goldbach.py claim --problem <slug>` 领取；提交、续租和归还从租约读取问题编号。签名队列为每个问题保留一部分批次位置，空余位置继续处理等待中的任务。签名判定按任务归属路由，新增问题的判定须关联已授权的运行。
+多问题目录位于 `/goldbach/problems/`。`research/problems.json` 由目录发布器与 `gaps.json` 一起发布到 `/opt/goldbach-catalogues/`。新问题以 `/goldbach/problems/<slug>/` 为入口，拥有独立的状态接口、加入说明和 SQLite 数据库。哥德巴赫沿用 `gaps.json` 与 `verdicts.sqlite3`。选题可用 `goldbach-cli tasks --problem DESK --limit 20`，直交时保留 `--problem DESK`。已有认领从租约读取问题编号。签名队列为每个问题保留一部分批次位置，空余位置继续处理等待中的任务。签名判定按任务归属路由，新增问题的判定须关联已授权的运行。
 
 目录卡片显示每个问题在权威 Lean 核验下的进度和当前可领取的引理数。复制单条引理的提示词时，命令同时包含问题标识和引理编号。每个子题标记了一条可由多组独立试证的任务，其他任务保持独占领取。
 

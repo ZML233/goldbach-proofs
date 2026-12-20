@@ -1,0 +1,8 @@
+import Mathlib
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineOrdinaryDpFast.BuchstabSwitchingK2.FiniteSlabs.OrdAuditChunks.LoopRSplit
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineOrdinaryDpFast.BuchstabSwitchingK2.FiniteSlabs.OrdAuditChunks.StepHelpers
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2OrdSegT1HiCData040.Archive
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineOrdinaryAllChunksChecks.HighCount
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2OrdSegT1HiCCheckpoints001 : ((BuchstabSwitchingK2.FiniteSlabs.runCountDp18 (BuchstabSwitchingK2.FiniteSlabs.bins18For 1) 348 1962 = BuchstabSwitchingK2.FiniteSlabs.TrajT1Hi.c_348)) :=
+  BuchstabSwitchingK2.FiniteSlabs.K2Combined.High.c348

@@ -1,0 +1,7 @@
+import Mathlib
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineOrdinaryDpFast.BuchstabSwitchingK2.FiniteSlabs.OrdAuditChunks.LoopRSplit
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineOrdinaryDpFast.BuchstabSwitchingK2.FiniteSlabs.OrdAuditChunks.StepHelpers
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineOrdinaryChunk17.Gap
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2OrdSegT1LoGCheckpoints001 : ((BuchstabSwitchingK2.FiniteSlabs.runGapDp18 (BuchstabSwitchingK2.FiniteSlabs.bins18For 1) 163 919 = BuchstabSwitchingK2.FiniteSlabs.TrajT1Lo.g_163)) :=
+  BuchstabSwitchingK2.FiniteSlabs.Ordinary17.g163

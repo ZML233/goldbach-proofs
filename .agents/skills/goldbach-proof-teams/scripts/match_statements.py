@@ -127,8 +127,8 @@ def match_statements(tasks, catalogue, repo, ids):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tasks", type=Path, required=True, help="saved goldbach.py tasks output")
-    parser.add_argument("--catalogue", type=Path, required=True, help="saved goldbach.py catalogue-status output")
+    parser.add_argument("--tasks", type=Path, required=True, help="saved goldbach-cli tasks --full-statement output")
+    parser.add_argument("--catalogue", type=Path, required=True, help="saved goldbach-cli catalogue-status output")
     parser.add_argument("--repo", type=Path, default=Path("."), help="checkout root (default: current directory)")
     parser.add_argument("--ids", nargs="+", default=[], help="restrict to these task IDs, in this order")
     args = parser.parse_args()

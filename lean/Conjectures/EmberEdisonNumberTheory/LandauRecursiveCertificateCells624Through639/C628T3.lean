@@ -1,0 +1,72 @@
+import Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCell736.Support
+
+open Landau
+namespace Grid624
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T212 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 212 4 = 26282394111 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T216 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 216 4 = 26708087957 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T220 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 220 4 = 27119606225 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T224 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 224 4 = 27517695599 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T228 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 228 4 = 27902611239 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T232 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 232 4 = 28275019808 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T236 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 236 4 = 28635167139 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T240 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 240 4 = 28983683977 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T244 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 244 4 = 29320847478 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T248 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 248 4 = 29647184907 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem v628T252 : weightedTripleChunk 1200 300 628 (72 * 1200 * 300) (floorScaled (4 * 1200 + 5 * 628 - 3) (72 * 1200 * 300)) 252 3 = 22443206382 := by
+  rw [← CertificateCell736Replay.OrderedCover.tripleChunk_eq]
+  decide +kernel
+
+end Grid624

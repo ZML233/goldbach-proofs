@@ -1,0 +1,7 @@
+import YesMetaZFC.SetTheory.Definitional.Project.ClosedEnv
+import Conjectures.YesMetaSetTheory.ConstructibleCriticalSequence
+import Conjectures.YesMetaSetTheory.ConstructibleCriticalSequenceTruth.Proof
+
+theorem Conjectures.YesMetaSetTheory.ConstructibleCriticalSequenceTruth :
+    ∀ {M : YesMetaZFC.SetTheory.Structure} (Z : M.Models YesMetaZFC.SetTheory.ZF), WellFounded M.mem → ∀ {j : (YesMetaZFC.SetTheory.InnerModel.l_model_l (YesMetaZFC.SetTheory.ZF.models_kpi_l Z)).Domain → (YesMetaZFC.SetTheory.InnerModel.l_model_l (YesMetaZFC.SetTheory.ZF.models_kpi_l Z)).Domain}, YesMetaZFC.SetTheory.Pe_d j → (∃ x, j x ≠ x) → let L := YesMetaZFC.SetTheory.InnerModel.l_model_l (YesMetaZFC.SetTheory.ZF.models_kpi_l Z); ∃ s : Nat → L.Domain, (∀ (n : Nat), M.IsOrdinal (s n).val) ∧ (∀ (m n : Nat), m < n → M.mem (s m).val (s n).val) ∧ (∀ (n : Nat), s (n + 1) = j (s n)) ∧ ∀ {n : Nat} (a : Fin n → L.Domain ⊕ Nat), (∀ (i : Fin n) (x : L.Domain), a i = Sum.inl x → M.mem x.val (s 0).val) → ∀ (d : Nat) (φ : YesMetaZFC.SetTheory.Definitional.Project.Formula 1 n), YesMetaZFC.SetTheory.Definitional.Formula.FreeClosed φ → (YesMetaZFC.SetTheory.Definitional.Project.Formula.satisfies { bound := fun i => Sum.elim id s (a i), free := fun x => s 0 } φ ↔ YesMetaZFC.SetTheory.Definitional.Project.Formula.satisfies { bound := fun i => Sum.elim id (fun k => s (k + d)) (a i), free := fun x => s 0 } φ) :=
+  @YesMetaZFC.SetTheory.InnerModel.sharp4L_critical_sequence_truth_l

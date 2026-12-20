@@ -1,0 +1,7 @@
+import YesMetaZFC.SetTheory.Collapse.NumericReference
+import Conjectures.YesMetaSetTheory.SupportedCollapseCommonCut
+import Conjectures.YesMetaSetTheory.SupportedCollapseTransport.Proof
+
+theorem Conjectures.YesMetaSetTheory.SupportedCollapseTransport :
+    ∀ {M : YesMetaZFC.SetTheory.Structure} (K : M.Models YesMetaZFC.SetTheory.KPi) {H H' B B' F F' T X Y j : M.Domain}, YesMetaZFC.SetTheory.Mc_iso_d H B F → YesMetaZFC.SetTheory.Mc_iso_d H' B' F' → M.TransitiveSet B → M.TransitiveSet B' → M.TransitiveSet T → (∀ (x : M.Domain), M.mem x T → (M.mem x H ↔ M.mem x H')) → YesMetaZFC.SetTheory.Structure.IsSetInjectionFromTo (YesMetaZFC.SetTheory.InnerModel.kp_pair_l (YesMetaZFC.SetTheory.KPi.models_iff_l.mp K).left) j X Y → M.MemberSubset H X → (∀ (a b : M.Domain), M.mem a H → YesMetaZFC.SetTheory.InnerModel.Rd_entry_d a b j → M.mem b H') → have I := YesMetaZFC.SetTheory.InnerModel.kp_pair_l (YesMetaZFC.SetTheory.KPi.models_iff_l.mp K).left; ∃ C q, M.TransitiveSet C ∧ M.MemberSubset C B ∧ M.MemberSubset C B' ∧ YesMetaZFC.SetTheory.Structure.IsSetInjectionFromTo I q B B' ∧ (∀ (x z : M.Domain), YesMetaZFC.SetTheory.InnerModel.Rd_entry_d x z q ↔ ∃ a b, YesMetaZFC.SetTheory.InnerModel.Rd_entry_d a x F ∧ YesMetaZFC.SetTheory.InnerModel.Rd_entry_d a b j ∧ YesMetaZFC.SetTheory.InnerModel.Rd_entry_d b z F') ∧ ((∀ (a : M.Domain), M.mem a H → M.mem a T → YesMetaZFC.SetTheory.InnerModel.Rd_entry_d a a j) → ∀ (x : M.Domain), M.mem x C → YesMetaZFC.SetTheory.InnerModel.Rd_entry_d x x q) :=
+  @YesMetaZFC.SetTheory.Mc_iso_d.transport_common_cut_l

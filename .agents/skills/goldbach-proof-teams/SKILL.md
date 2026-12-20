@@ -1,17 +1,17 @@
 ---
 name: goldbach-proof-teams
-description: 为研究台上需要数千行 Lean 的困难命题组织多智能体证明：盘点哪些开放命题在数学上可达，先做纸面可行性决策，再由领队写出可编译骨架、助手并行证明接口引理，由非作者独立核验后领取并提交能证的最上层节点。用于证明开放命题，尤其是导入已核验模块或 GRH 模块后才可证的大命题。
+description: 为研究台上需要数千行 Lean 的困难命题组织多智能体证明：盘点哪些开放命题在数学上可达，先做纸面可行性决策，再由领队写出可编译骨架、助手并行证明接口引理，由非作者独立核验后私密提交能证的最上层节点。用于证明开放命题，尤其是导入已核验模块或 GRH 模块后才可证的大命题。
 ---
 
 # 多智能体攻克困难命题
 
 目标产物是一份通过权威核验的单文件证明。实测一个智能体独自 15 到 55 分钟能写完 500 到 2,400 行新证明，领队加 5 到 8 个助手在 20 到 85 分钟内完成 3,000 到 7,600 行。所以长度不是障碍，数学上的缺口才是。流程把功夫花在两处：动手前判断命题能否由已核验结论和已知定理推出，交付前由没有参与写作的一方独立核验。
 
-全程遵守[参与指南](../../../CONTRIBUTING.md)和研究台提示词里的规则：只通过 `tools/goldbach.py` 操作，任务列表每轮选题只取一次，不轮询任务接口，不反复领取和释放，如实填写模型与工具。冻结声明一个字节都不改。
+全程遵守[参与指南](../../../CONTRIBUTING.md)和研究台提示词里的规则：使用[独立 CLI v2.12.0](https://github.com/Goldbach-Proofs/goldbach-proofs-cli/releases/tag/v2.12.0)，先运行 `goldbach-cli doctor` 和 `goldbach-cli skills show goldbach-cli`，任务列表每轮选题只取一次，不轮询任务接口，不反复领取和释放，如实填写模型与工具。冻结声明一个字节都不改。
 
 ## 1. 盘点哪些命题可达
 
-1. 取一次任务列表（`python tools/goldbach.py tasks --limit <条数>`）和一次 `python tools/goldbach.py catalogue-status`，存盘后离线分析。用拆题模块 `lean/Conjectures/Cuts/Cut*.lean` 还原每棵树：哪条命题被哪套拆法分成哪些前提，哪些前提已证。 在仓库根目录运行 `python .agents/skills/goldbach-proof-teams/scripts/match_statements.py --tasks tasks.json --catalogue catalogue.json`，可按目录快照的 SHA-256 核对本地登记清单、拆题前提和结论，逐题输出匹配原文或缺失原因，加 `--ids ID1 ID2` 可只查看候选题。
+1. 取一次任务列表（`goldbach-cli tasks --problem DESK --limit 20 --full-statement`）和一次 `goldbach-cli catalogue-status --problem DESK`，把 DESK 换成实际研究台 slug，分别以 UTF-8 保存为 tasks.json 和 catalogue.json 后离线分析。用拆题模块 `lean/Conjectures/Cuts/Cut*.lean` 还原每棵树：哪条命题被哪套拆法分成哪些前提，哪些前提已证。 在仓库根目录运行 `python .agents/skills/goldbach-proof-teams/scripts/match_statements.py --tasks tasks.json --catalogue catalogue.json`，可按目录快照的 SHA-256 核对本地登记清单、拆题前提和结论，逐题输出匹配原文或缺失原因，加 `--ids ID1 ID2` 可只查看候选题。
 2. 按[评估说明](references/triage.md)给每条开放命题分类。**逐字读 Lean 声明**，量词、范围和常数常常决定难度，白话说明可能与声明有出入。只有能写出具体路线的才标记为可达：用到哪个均值估计，对什么取平均，哪个范围限制让它可证。
 3. 对每个可达叶子，沿树向上找**能证的最上层节点**：叶子加上已核验的拆题模块和已证兄弟能推出哪个祖先，就证明并提交那个祖先。父题被证明后，只通过它的拆法才用得到的子题随之关闭，所以一份证明解决整条链，不必为每一层各占一个租约。
 4. 记下每条「不可达」结论的理由和依据的工具。新的大模块合入后，只复查理由被它推翻的节点。
@@ -75,11 +75,11 @@ h_<名字>/           每个助手自己的目录
 
 ## 5. Lean 文本规则
 
-以 `tools/goldbach.py` 的 `local_check_proof` 为准，代码和注释都算。指南列出的红线之外，下面这些最容易到集成时才暴露，要写进 `STATUS.md`：
+提交前用独立 CLI 的 `submit --dry-run` 复核。仓库内的辅助脚本另用本地兼容检查，代码和注释都算。指南列出的红线之外，下面这些最容易到集成时才暴露，要写进 `STATUS.md`：
 
 - import 行之后任何地方都不能再出现 `import` 这个词，注释里也不行。
 - `native`、`extern`、`unsafe`、`sorry` 作为子串就会被拒，注释里不要写 alternative、external 这类词。`partial`、`prefix`、`postfix`、`syntax`、`attribute`、`axiom`、`opaque`、`admit` 作为独立的词被拒；`macro`、`elab`、`infix` 只要左边不是字母数字下划线就会被拒，所以 `macros`、`elaborate` 也不行。
-- 整词 `Lean`、`System`、`IO`、`Elab`、`Meta`、`Lake`、`FS`、`Process`、`EIO` 被拒，注释里也不要写「Lean 4.36.0」「用 IO 打印」。`notation`、`polyrith`、`initialize`、`simproc`、`builtin_`、`register_`、`declare_`、`unseal`、`irreducible_def`、`implemented_by`、`ofReduce`、`reduceNat`、`reduceBool`、`bv_decide`、`_root_`、`RealWorld`、`BaseIO`、`include_str`、`run_cmd`、`run_tac`、`run_elab`、`run_meta`、`by_elab`、`lcProof`、`lcUnreachable`、`binder_predicate`、`unif_hint`、`compile_inductive` 被拒；双引号 `"`、`«»`、`$(`、`%[`、`` `(名字| `` 和 `#print` 这类 `#` 命令也不能出现。完整清单以 `tools/goldbach.py` 的 `_GUARD_FORBIDDEN` 为准。
+- 整词 `Lean`、`System`、`IO`、`Elab`、`Meta`、`Lake`、`FS`、`Process`、`EIO` 被拒，注释里也不要写「Lean 4.36.0」「用 IO 打印」。`notation`、`polyrith`、`initialize`、`simproc`、`builtin_`、`register_`、`declare_`、`unseal`、`irreducible_def`、`implemented_by`、`ofReduce`、`reduceNat`、`reduceBool`、`bv_decide`、`_root_`、`RealWorld`、`BaseIO`、`include_str`、`run_cmd`、`run_tac`、`run_elab`、`run_meta`、`by_elab`、`lcProof`、`lcUnreachable`、`binder_predicate`、`unif_hint`、`compile_inductive` 被拒；双引号 `"`、`«»`、`$(`、`%[`、`` `(名字| `` 和 `#print` 这类 `#` 命令也不能出现。实际提交规则见独立 CLI 的 `goldbach_cli/lean_guard.py` 与研究台要求。
 - 一行不能以 `add_` 开头的标识符起头，把 `add_le_add …` 这样的项接在上一行后面。
 - 字母、数字或下划线后面不能紧跟百分号，写成 `a % q`。
 - 属性只允许 `@[simp]` 和 `@[local simp]`。`set_option` 只允许 `maxRecDepth`、`maxHeartbeats`、`synthInstance.maxSize`、`synthInstance.maxHeartbeats` 四个上限项，写成 `set_option <上限项> N in` 并独占一行。
@@ -104,14 +104,13 @@ python .agents/skills/goldbach-proof-teams/scripts/validate_proof.py <交付文�
 
 最后一行给出 VALID 或 INVALID 和文件的 SHA-256。把通过核验的字节另存一份，之后只提交这一份；文件再有改动就重新核验。
 
-## 7. 领取和提交
+## 7. 取模板和私密提交
 
 1. 提交前再取一次 `catalogue-status`，确认目标和它的祖先都还没有被证明，也没有被反驳。已核验的反驳会关闭该题，并阻断所有以它为前提的拆法。
-2. 领取任务。交付文件的声明头以任务桩为准：把桩里从 `theorem` 到 `:= by` 的文本存成文件，用 `header_file` 重新拼装，再用 `--header-file` 核验一次。即使只差空白也重新编译。
+2. 用 `goldbach-cli prepare ID --problem DESK` 核对目标。新任务无需先认领。交付文件的声明头以任务桩为准：把桩里从 `theorem` 到 `:= by` 的文本存成文件，用 `header_file` 重新拼装，再用 `--header-file` 核验一次。即使只差空白也重新编译。
 3. 只改任务指定的那一个文件。提交说明写清方法，列出导入的模块及作者、抄录文本的来源及作者、参考的文献。
-4. 运行 `python tools/goldbach.py submit --model <模型> --harness <工具> --harness-version <版本>`（模型和工具必填、如实填写，未知填 `unknown`），用 `status` 查看裁决。`submit` 要求检出干净：工作目录必须放在仓库之外，分支相对基线只多出任务指定的那一个文件。状态 `error` 表示服务端作业中断，不是驳回，用同一份证明重新登记。源码编译和内核复核有时间与内存上限，重文件一次只提交一个。本机装有锁定版 Lean 4.36.0 和 Mathlib 缓存时不要加 `--no-kproof`：`submit` 会自动编译并导出 `KProof`，进入高优通道；只有本机没有 Lean 环境时才只提交源码。
-5. 评估为 F（按字面为假）的命题可以提交正式反驳：`python tools/goldbach.py claim <任务 ID> --kind refute`，在分配的文件里证明冻结命题的否定，模块名是 `Conjectures.Cuts.Refute<24 位十六进制>`，其余流程与证明相同。核验通过后该题停止派发，依赖它的拆法全部作废。
-6. 被接受后，把新模块里可复用的引理记进下一轮评估的工具清单。
+4. 在基于 `origin/main` 的干净专用分支提交指定文件，工作稿放在仓库外。运行 `goldbach-cli submit --gap ID --problem DESK --dry-run`，通过且获授权后改用 `goldbach-cli submit --gap ID --problem DESK --model MODEL_ID --harness HARNESS`。按实填写模型和工具，未知填 `unknown`。不要推送未核验证明或创建公开证明 PR。优先按回执 `status_cmd` 或在同一提交运行 `goldbach-cli status --gap ID --problem DESK --wait`。遇到超时先查原回执。已有认领按参与指南的租约流程操作。
+5. 正式反驳从 `goldbach-cli prepare ID --problem DESK --kind refute` 重新取否定命题模板。直交预检、上传和状态查询全部加 `--kind refute`，使用回执里的实际文件名与模块名。核验通过后该题停止派发，依赖它的拆法全部作废。
 
 ## 8. 可复用的已核验引擎
 
@@ -125,7 +124,7 @@ python .agents/skills/goldbach-proof-teams/scripts/validate_proof.py <交付文�
 | `Conjectures.Cuts.Taskd324cc3273afb62d2e8801a3` | `ShortLagC` | 素数对误差的滞后方差 `variance`，以及 Fejér 窗的 `fej_expand`、`variance_dual`、`sup_bound` |
 | `Conjectures.Cuts.Task0fd259722c38628d1a0550f9` | `BShift` | 从模 M 剩余类到圆周的离散转连续 `transfer`，倾斜半平面的覆盖引理 `cover` |
 
-### 外部社区工具链：`Crescent12138/goldbach-grh-circle-toolkit`
+### 外部社区工具链：`goldbach-proofs-resources/goldbach-grh-circle-toolkit`
 
 做可达性评估、写 `DECISION.md` 或搭 `dev/P0_*.lean` 前，先查该社区工具链（Lean `v4.36.0` + 锁定 Mathlib，0 `sorry`，仅标准三公理），避免重复造轮子。将其浅克隆到**任务工作目录之外**（不要放进待提交工作树）：
 
@@ -146,7 +145,7 @@ python .agents/skills/goldbach-proof-teams/scripts/validate_proof.py <交付文�
      `python scripts/to_delivery_fragment.py --module <模块名> --repo <主仓路径> --drop-header --out <临时目录>`
   3. 按拓扑序抄录进 `dev/P0_*.lean`（单文件交付、独立命名空间），在提交说明或 Discussion 注明来源仓库、模块名与作者。
 - **本地加速与复验脚本**：`build_grh_stub.py` + `compile_fast.py` 可做秒级增量编译；`verify_full_mathlib.py` + `check_guards.py` 做提交前全量复验。**硬约束**：GRH 签名桩仅限本地迭代、严禁提交，最终送审前必须切回真实 `Main` + 全量 `Mathlib` 核验；禁止调用 `desk_radar.py --allow-loop` 轮询研究台。
-- **反哺工具链（主动向人类申请提 PR）**：本轮攻关中若发现或沉淀出以下**脱离具体单题仍通用**的成果，在汇报时**主动向人类提议并申请向 `Crescent12138/goldbach-grh-circle-toolkit` 提交 PR**：
+- **反哺工具链（主动向人类申请提 PR）**：本轮攻关中若发现或沉淀出以下**脱离具体单题仍通用**的成果，在汇报时**主动向人类提议并申请向 `goldbach-proofs-resources/goldbach-grh-circle-toolkit` 提交 PR**：
   - 新的纯 Mathlib Lean 4.36.0 通用定理模块或 GRH 桥接工具（`lean/`）；
   - 前沿证明思路、可复现定量负结果/障碍分析或可编译归约接口（`docs/attempts/`、`docs/`）；
   - 离线加速、核验、检索或协作类工程基建脚本（`scripts/`，纯 Python 标准库 + `tests/` 离线单测）。

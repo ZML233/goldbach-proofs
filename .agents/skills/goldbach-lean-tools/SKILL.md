@@ -40,7 +40,7 @@ description: Derive new importable Lean tool modules from already-verified Goldb
   synthInstance.maxSize|synthInstance.maxHeartbeats N in`）、`axiom`、`sorry`、`admit`、`opaque`、
   `partial`、`unsafe`、`notation`/`macro`/`syntax`/`elab`/`attribute`、`#[…]` 属性语法（`#check`、`#eval`、`#print` 这类命令不在禁用之列）、
   独立的 `Lean`/`IO`/`Meta`/`System`/`FS`/`Process`/`Lake`/`Elab`/`EIO` 词。文件不超过 2 MiB。
-- 同一份守卫还禁用（完整清单以 `tools/goldbach.py` 的 `_GUARD_FORBIDDEN` 为准）：`simproc`、`builtin_`、
+- 同一份守卫还禁用（本地辅助脚本沿用兼容守卫，正式提交前按[参与指南](../../../CONTRIBUTING.md)选择对应的提交命令并加 `--dry-run` 预检）：`simproc`、`builtin_`、
   `native`（任意出现，不只是 `native_decide`）、`ofReduce`、`reduceNat`、`reduceBool`、`_root_`、
   `RealWorld`、`BaseIO`、`include_str`、`polyrith`、`initialize`、`run_cmd`/`run_tac`/`run_elab`/`run_meta`/`by_elab`、
   `implemented_by`、`extern`、`register_`、`declare_`、`lcProof`、`lcUnreachable`、`infix`/`prefix`/`postfix`（独立词，注释里也不能写）、
@@ -81,7 +81,7 @@ description: Derive new importable Lean tool modules from already-verified Goldb
 python .agents/skills/goldbach-lean-tools/scripts/verify_tool.py Conjectures.Goldbach.<Lemma> --smoke
 ```
 
-它依次做：静态守卫与社区依赖闭包（复用 `tools/goldbach.py` 的规则）→ `lake build` →
+它依次做：静态守卫与社区依赖闭包（由仓库自带脚本做兼容检查）→ `lake build` →
 `#print axioms`（只允许 `propext, Classical.choice, Quot.sound`；主定理不依赖任何公理时 Lean 输出
 `does not depend on any axioms`，脚本按通过处理）→ 可选的 import 冒烟文件。
 `tools/check_goldbach_tool.py` 也能单独跑守卫与闭包检查。模块已构建过时可加 `--skip-build` 跳过 `lake build`。

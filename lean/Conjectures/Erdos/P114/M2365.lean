@@ -1,0 +1,761 @@
+import Conjectures.Erdos.P114.M1436
+import Conjectures.Erdos.P114.M1408
+import Conjectures.Erdos.P114.M1394
+section
+open Inclusion
+namespace EHP.QuarticCertificates.S2P096
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+def parameterBox : ComplexDyadicInterval := quarticChartBox 2 (quarticParameterCell 96) 60
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+def input : QuarticInput where
+  E := ⟨(.Icc (Dyadic.ofIntWithPrec (-15515722) 24) (Dyadic.ofIntWithPrec (-15147764) 24)), (.Icc (Dyadic.ofIntWithPrec (-6965668) 24) (Dyadic.ofIntWithPrec (-6666819) 24))⟩
+  J := ⟨(.Icc (Dyadic.ofIntWithPrec 18503863 24) (Dyadic.ofIntWithPrec 19119570 24)), (.Icc (Dyadic.ofIntWithPrec 4992802 24) (Dyadic.ofIntWithPrec 5546033 24))⟩
+  C := ⟨(.Icc (Dyadic.ofIntWithPrec 8557550 24) (Dyadic.ofIntWithPrec 8967380 24)), (.Icc (Dyadic.ofIntWithPrec 317153 24) (Dyadic.ofIntWithPrec 719417 24))⟩
+  Z := ⟨(.Icc (Dyadic.ofIntWithPrec (-19379481) 24) (Dyadic.ofIntWithPrec (-19275645) 24)), (.Icc (Dyadic.ofIntWithPrec (-2883655) 24) (Dyadic.ofIntWithPrec (-2768987) 24))⟩
+  F := (19592849 / 16777216)
+  G := (8860429 / 16777216)
+  gamma := (13752115 / 16777216)
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem input_checked : quarticInputCheck parameterBox 60 input = true := by
+  decide +kernel
+end EHP.QuarticCertificates.S2P096
+end
+section
+open Inclusion
+namespace EHP.QuarticCertificates.S2P096
+def rectangle000 : GridRectangle := ⟨112, 120, 80, 96⟩
+def rectangle001 : GridRectangle := ⟨120, 128, 80, 96⟩
+def rectangle002 : GridRectangle := ⟨88, 96, 88, 96⟩
+def rectangle003 : GridRectangle := ⟨72, 80, 104, 112⟩
+def rectangle004 : GridRectangle := ⟨72, 80, 112, 120⟩
+def rectangle005 : GridRectangle := ⟨72, 80, 120, 128⟩
+def rectangle006 : GridRectangle := ⟨80, 88, 96, 104⟩
+def rectangle007 : GridRectangle := ⟨80, 88, 104, 112⟩
+def rectangle008 : GridRectangle := ⟨88, 96, 96, 104⟩
+def rectangle009 : GridRectangle := ⟨88, 96, 104, 112⟩
+def rectangle010 : GridRectangle := ⟨80, 88, 112, 120⟩
+def rectangle011 : GridRectangle := ⟨80, 88, 120, 128⟩
+def rectangle012 : GridRectangle := ⟨88, 96, 112, 120⟩
+def rectangle013 : GridRectangle := ⟨88, 96, 120, 128⟩
+def rectangle014 : GridRectangle := ⟨96, 104, 88, 96⟩
+def rectangle015 : GridRectangle := ⟨104, 112, 80, 88⟩
+def rectangle016 : GridRectangle := ⟨104, 112, 88, 96⟩
+def rectangle017 : GridRectangle := ⟨96, 104, 96, 104⟩
+def rectangle018 : GridRectangle := ⟨96, 104, 104, 112⟩
+def rectangle019 : GridRectangle := ⟨104, 112, 96, 104⟩
+def rectangle020 : GridRectangle := ⟨104, 112, 104, 112⟩
+def rectangle021 : GridRectangle := ⟨96, 104, 112, 120⟩
+def rectangle022 : GridRectangle := ⟨96, 104, 120, 128⟩
+def rectangle023 : GridRectangle := ⟨112, 120, 96, 104⟩
+def rectangle024 : GridRectangle := ⟨120, 128, 96, 104⟩
+def rectangle025 : GridRectangle := ⟨128, 136, 80, 88⟩
+def rectangle026 : GridRectangle := ⟨128, 136, 88, 96⟩
+def rectangle027 : GridRectangle := ⟨136, 144, 88, 96⟩
+def rectangle028 : GridRectangle := ⟨144, 152, 88, 96⟩
+def rectangle029 : GridRectangle := ⟨128, 136, 96, 104⟩
+def rectangle030 : GridRectangle := ⟨136, 144, 96, 104⟩
+def rectangle031 : GridRectangle := ⟨136, 144, 104, 112⟩
+def rectangle032 : GridRectangle := ⟨136, 144, 112, 120⟩
+def rectangle033 : GridRectangle := ⟨136, 144, 120, 128⟩
+def rectangle034 : GridRectangle := ⟨144, 152, 96, 104⟩
+def rectangle035 : GridRectangle := ⟨144, 152, 104, 112⟩
+def rectangle036 : GridRectangle := ⟨152, 160, 96, 104⟩
+def rectangle037 : GridRectangle := ⟨152, 160, 104, 112⟩
+def rectangle038 : GridRectangle := ⟨144, 152, 112, 120⟩
+def rectangle039 : GridRectangle := ⟨144, 152, 120, 128⟩
+def rectangle040 : GridRectangle := ⟨152, 160, 112, 120⟩
+def rectangle041 : GridRectangle := ⟨152, 160, 120, 128⟩
+def rectangle042 : GridRectangle := ⟨160, 168, 112, 120⟩
+def rectangle043 : GridRectangle := ⟨160, 168, 120, 128⟩
+def rectangle044 : GridRectangle := ⟨144, 152, 128, 136⟩
+def rectangle045 : GridRectangle := ⟨152, 160, 128, 136⟩
+def rectangle046 : GridRectangle := ⟨64, 68, 112, 120⟩
+def rectangle047 : GridRectangle := ⟨68, 72, 112, 120⟩
+def rectangle048 : GridRectangle := ⟨64, 68, 120, 128⟩
+def rectangle049 : GridRectangle := ⟨68, 72, 120, 128⟩
+def rectangle050 : GridRectangle := ⟨100, 104, 80, 88⟩
+def rectangle051 : GridRectangle := ⟨104, 108, 112, 120⟩
+def rectangle052 : GridRectangle := ⟨104, 108, 120, 128⟩
+def rectangle053 : GridRectangle := ⟨112, 116, 104, 112⟩
+def rectangle054 : GridRectangle := ⟨116, 120, 104, 112⟩
+def rectangle055 : GridRectangle := ⟨120, 124, 104, 112⟩
+def rectangle056 : GridRectangle := ⟨124, 128, 104, 112⟩
+def rectangle057 : GridRectangle := ⟨68, 72, 128, 136⟩
+def rectangle058 : GridRectangle := ⟨72, 76, 128, 136⟩
+def rectangle059 : GridRectangle := ⟨76, 80, 128, 136⟩
+def rectangle060 : GridRectangle := ⟨80, 84, 128, 136⟩
+def rectangle061 : GridRectangle := ⟨84, 88, 128, 136⟩
+def rectangle062 : GridRectangle := ⟨88, 92, 128, 136⟩
+def rectangle063 : GridRectangle := ⟨92, 96, 128, 136⟩
+def rectangle064 : GridRectangle := ⟨96, 100, 128, 136⟩
+def rectangle065 : GridRectangle := ⟨136, 140, 80, 88⟩
+def rectangle066 : GridRectangle := ⟨128, 132, 104, 112⟩
+def rectangle067 : GridRectangle := ⟨132, 136, 104, 112⟩
+def rectangle068 : GridRectangle := ⟨132, 136, 112, 120⟩
+def rectangle069 : GridRectangle := ⟨132, 136, 120, 128⟩
+def rectangle070 : GridRectangle := ⟨160, 164, 104, 112⟩
+def rectangle071 : GridRectangle := ⟨164, 168, 104, 112⟩
+def rectangle072 : GridRectangle := ⟨168, 172, 112, 120⟩
+def rectangle073 : GridRectangle := ⟨168, 172, 120, 128⟩
+def rectangle074 : GridRectangle := ⟨172, 176, 120, 128⟩
+def rectangle075 : GridRectangle := ⟨136, 140, 128, 136⟩
+def rectangle076 : GridRectangle := ⟨140, 144, 128, 136⟩
+def rectangle077 : GridRectangle := ⟨160, 164, 128, 136⟩
+def rectangle078 : GridRectangle := ⟨164, 168, 128, 136⟩
+def rectangle079 : GridRectangle := ⟨168, 172, 128, 136⟩
+def rectangle080 : GridRectangle := ⟨60, 64, 120, 124⟩
+def rectangle081 : GridRectangle := ⟨60, 64, 124, 128⟩
+def rectangle082 : GridRectangle := ⟨80, 84, 92, 96⟩
+def rectangle083 : GridRectangle := ⟨84, 88, 92, 96⟩
+def rectangle084 : GridRectangle := ⟨92, 96, 84, 88⟩
+def rectangle085 : GridRectangle := ⟨68, 72, 108, 112⟩
+def rectangle086 : GridRectangle := ⟨72, 76, 100, 104⟩
+def rectangle087 : GridRectangle := ⟨76, 80, 96, 100⟩
+def rectangle088 : GridRectangle := ⟨76, 80, 100, 104⟩
+def rectangle089 : GridRectangle := ⟨96, 100, 84, 88⟩
+def rectangle090 : GridRectangle := ⟨112, 116, 76, 80⟩
+def rectangle091 : GridRectangle := ⟨116, 120, 76, 80⟩
+def rectangle092 : GridRectangle := ⟨120, 124, 76, 80⟩
+def rectangle093 : GridRectangle := ⟨124, 128, 76, 80⟩
+def rectangle094 : GridRectangle := ⟨108, 112, 112, 116⟩
+def rectangle095 : GridRectangle := ⟨108, 112, 116, 120⟩
+def rectangle096 : GridRectangle := ⟨108, 112, 120, 124⟩
+def rectangle097 : GridRectangle := ⟨108, 112, 124, 128⟩
+def rectangle098 : GridRectangle := ⟨112, 116, 112, 116⟩
+def rectangle099 : GridRectangle := ⟨116, 120, 112, 116⟩
+def rectangle100 : GridRectangle := ⟨120, 124, 112, 116⟩
+def rectangle101 : GridRectangle := ⟨124, 128, 112, 116⟩
+def rectangle102 : GridRectangle := ⟨60, 64, 128, 132⟩
+def rectangle103 : GridRectangle := ⟨64, 68, 128, 132⟩
+def rectangle104 : GridRectangle := ⟨64, 68, 132, 136⟩
+def rectangle105 : GridRectangle := ⟨76, 80, 136, 140⟩
+def rectangle106 : GridRectangle := ⟨80, 84, 136, 140⟩
+def rectangle107 : GridRectangle := ⟨84, 88, 136, 140⟩
+def rectangle108 : GridRectangle := ⟨88, 92, 136, 140⟩
+def rectangle109 : GridRectangle := ⟨92, 96, 136, 140⟩
+def rectangle110 : GridRectangle := ⟨100, 104, 128, 132⟩
+def rectangle111 : GridRectangle := ⟨100, 104, 132, 136⟩
+def rectangle112 : GridRectangle := ⟨104, 108, 128, 132⟩
+def rectangle113 : GridRectangle := ⟨140, 144, 84, 88⟩
+def rectangle114 : GridRectangle := ⟨144, 148, 84, 88⟩
+def rectangle115 : GridRectangle := ⟨152, 156, 92, 96⟩
+def rectangle116 : GridRectangle := ⟨128, 132, 112, 116⟩
+def rectangle117 : GridRectangle := ⟨128, 132, 116, 120⟩
+def rectangle118 : GridRectangle := ⟨128, 132, 120, 124⟩
+def rectangle119 : GridRectangle := ⟨128, 132, 124, 128⟩
+def rectangle120 : GridRectangle := ⟨160, 164, 100, 104⟩
+def rectangle121 : GridRectangle := ⟨168, 172, 108, 112⟩
+def rectangle122 : GridRectangle := ⟨172, 176, 112, 116⟩
+def rectangle123 : GridRectangle := ⟨172, 176, 116, 120⟩
+def rectangle124 : GridRectangle := ⟨176, 180, 120, 124⟩
+def rectangle125 : GridRectangle := ⟨176, 180, 124, 128⟩
+def rectangle126 : GridRectangle := ⟨128, 132, 128, 132⟩
+def rectangle127 : GridRectangle := ⟨132, 136, 128, 132⟩
+def rectangle128 : GridRectangle := ⟨132, 136, 132, 136⟩
+def rectangle129 : GridRectangle := ⟨136, 140, 136, 140⟩
+def rectangle130 : GridRectangle := ⟨140, 144, 136, 140⟩
+def rectangle131 : GridRectangle := ⟨144, 148, 136, 140⟩
+def rectangle132 : GridRectangle := ⟨148, 152, 136, 140⟩
+def rectangle133 : GridRectangle := ⟨152, 156, 136, 140⟩
+def rectangle134 : GridRectangle := ⟨156, 160, 136, 140⟩
+def rectangle135 : GridRectangle := ⟨160, 164, 136, 140⟩
+def rectangle136 : GridRectangle := ⟨172, 176, 128, 132⟩
+def rectangle137 : GridRectangle := ⟨62, 64, 112, 116⟩
+def rectangle138 : GridRectangle := ⟨60, 62, 116, 120⟩
+def rectangle139 : GridRectangle := ⟨62, 64, 116, 120⟩
+def rectangle140 : GridRectangle := ⟨58, 60, 120, 124⟩
+def rectangle141 : GridRectangle := ⟨58, 60, 124, 128⟩
+def rectangle142 : GridRectangle := ⟨84, 86, 88, 92⟩
+def rectangle143 : GridRectangle := ⟨86, 88, 88, 92⟩
+def rectangle144 : GridRectangle := ⟨90, 92, 84, 88⟩
+def rectangle145 : GridRectangle := ⟨66, 68, 108, 112⟩
+def rectangle146 : GridRectangle := ⟨68, 70, 104, 108⟩
+def rectangle147 : GridRectangle := ⟨70, 72, 104, 108⟩
+def rectangle148 : GridRectangle := ⟨110, 112, 76, 80⟩
+def rectangle149 : GridRectangle := ⟨98, 100, 80, 84⟩
+def rectangle150 : GridRectangle := ⟨112, 114, 116, 120⟩
+def rectangle151 : GridRectangle := ⟨114, 116, 116, 120⟩
+def rectangle152 : GridRectangle := ⟨116, 118, 116, 120⟩
+def rectangle153 : GridRectangle := ⟨118, 120, 116, 120⟩
+def rectangle154 : GridRectangle := ⟨112, 114, 120, 124⟩
+def rectangle155 : GridRectangle := ⟨112, 114, 124, 128⟩
+def rectangle156 : GridRectangle := ⟨120, 122, 116, 120⟩
+def rectangle157 : GridRectangle := ⟨122, 124, 116, 120⟩
+def rectangle158 : GridRectangle := ⟨124, 126, 116, 120⟩
+def rectangle159 : GridRectangle := ⟨126, 128, 116, 120⟩
+def rectangle160 : GridRectangle := ⟨124, 126, 120, 124⟩
+def rectangle161 : GridRectangle := ⟨126, 128, 120, 124⟩
+def rectangle162 : GridRectangle := ⟨124, 126, 124, 128⟩
+def rectangle163 : GridRectangle := ⟨126, 128, 124, 128⟩
+def rectangle164 : GridRectangle := ⟨58, 60, 128, 132⟩
+def rectangle165 : GridRectangle := ⟨62, 64, 132, 136⟩
+def rectangle166 : GridRectangle := ⟨70, 72, 136, 140⟩
+def rectangle167 : GridRectangle := ⟨72, 74, 136, 140⟩
+def rectangle168 : GridRectangle := ⟨74, 76, 136, 140⟩
+def rectangle169 : GridRectangle := ⟨96, 98, 136, 140⟩
+def rectangle170 : GridRectangle := ⟨98, 100, 136, 140⟩
+def rectangle171 : GridRectangle := ⟨100, 102, 136, 140⟩
+def rectangle172 : GridRectangle := ⟨104, 106, 132, 136⟩
+def rectangle173 : GridRectangle := ⟨106, 108, 132, 136⟩
+def rectangle174 : GridRectangle := ⟨108, 110, 128, 132⟩
+def rectangle175 : GridRectangle := ⟨110, 112, 128, 132⟩
+def rectangle176 : GridRectangle := ⟨108, 110, 132, 136⟩
+def rectangle177 : GridRectangle := ⟨112, 114, 128, 132⟩
+def rectangle178 : GridRectangle := ⟨126, 128, 128, 132⟩
+def rectangle179 : GridRectangle := ⟨128, 130, 76, 80⟩
+def rectangle180 : GridRectangle := ⟨152, 154, 88, 92⟩
+def rectangle181 : GridRectangle := ⟨156, 158, 92, 96⟩
+def rectangle182 : GridRectangle := ⟨160, 162, 96, 100⟩
+def rectangle183 : GridRectangle := ⟨164, 166, 100, 104⟩
+def rectangle184 : GridRectangle := ⟨168, 170, 104, 108⟩
+def rectangle185 : GridRectangle := ⟨172, 174, 108, 112⟩
+def rectangle186 : GridRectangle := ⟨176, 178, 116, 120⟩
+def rectangle187 : GridRectangle := ⟨180, 182, 124, 128⟩
+def rectangle188 : GridRectangle := ⟨128, 130, 132, 136⟩
+def rectangle189 : GridRectangle := ⟨130, 132, 132, 136⟩
+def rectangle190 : GridRectangle := ⟨134, 136, 136, 140⟩
+def rectangle191 : GridRectangle := ⟨146, 148, 140, 144⟩
+def rectangle192 : GridRectangle := ⟨148, 150, 140, 144⟩
+def rectangle193 : GridRectangle := ⟨150, 152, 140, 144⟩
+def rectangle194 : GridRectangle := ⟨152, 154, 140, 144⟩
+def rectangle195 : GridRectangle := ⟨164, 166, 136, 140⟩
+def rectangle196 : GridRectangle := ⟨166, 168, 136, 140⟩
+def rectangle197 : GridRectangle := ⟨172, 174, 132, 136⟩
+def rectangle198 : GridRectangle := ⟨174, 176, 132, 136⟩
+def rectangle199 : GridRectangle := ⟨168, 170, 136, 140⟩
+def rectangle200 : GridRectangle := ⟨176, 178, 128, 132⟩
+def rectangle201 : GridRectangle := ⟨178, 180, 128, 132⟩
+def rectangle202 : GridRectangle := ⟨202, 204, 140, 144⟩
+def rectangle203 : GridRectangle := ⟨204, 206, 140, 144⟩
+def rectangle204 : GridRectangle := ⟨206, 208, 140, 144⟩
+def rectangle205 : GridRectangle := ⟨210, 212, 136, 140⟩
+def rectangle206 : GridRectangle := ⟨208, 210, 140, 144⟩
+def rectangle207 : GridRectangle := ⟨210, 212, 140, 144⟩
+def rectangle208 : GridRectangle := ⟨212, 214, 136, 140⟩
+def rectangle209 : GridRectangle := ⟨214, 216, 136, 140⟩
+def rectangle210 : GridRectangle := ⟨216, 218, 136, 140⟩
+def rectangle211 : GridRectangle := ⟨218, 220, 136, 140⟩
+def rectangle212 : GridRectangle := ⟨220, 222, 136, 140⟩
+def rectangle213 : GridRectangle := ⟨78, 80, 94, 96⟩
+def rectangle214 : GridRectangle := ⟨82, 84, 90, 92⟩
+def rectangle215 : GridRectangle := ⟨88, 90, 86, 88⟩
+def rectangle216 : GridRectangle := ⟨94, 96, 82, 84⟩
+def rectangle217 : GridRectangle := ⟨70, 72, 102, 104⟩
+def rectangle218 : GridRectangle := ⟨66, 68, 106, 108⟩
+def rectangle219 : GridRectangle := ⟨64, 66, 110, 112⟩
+def rectangle220 : GridRectangle := ⟨74, 76, 98, 100⟩
+def rectangle221 : GridRectangle := ⟨102, 104, 78, 80⟩
+def rectangle222 : GridRectangle := ⟨104, 106, 78, 80⟩
+def rectangle223 : GridRectangle := ⟨106, 108, 78, 80⟩
+def rectangle224 : GridRectangle := ⟨108, 110, 78, 80⟩
+def rectangle225 : GridRectangle := ⟨96, 98, 82, 84⟩
+def rectangle226 : GridRectangle := ⟨114, 116, 120, 122⟩
+def rectangle227 : GridRectangle := ⟨114, 116, 122, 124⟩
+def rectangle228 : GridRectangle := ⟨114, 116, 124, 126⟩
+def rectangle229 : GridRectangle := ⟨114, 116, 126, 128⟩
+def rectangle230 : GridRectangle := ⟨116, 118, 120, 122⟩
+def rectangle231 : GridRectangle := ⟨118, 120, 120, 122⟩
+def rectangle232 : GridRectangle := ⟨120, 122, 120, 122⟩
+def rectangle233 : GridRectangle := ⟨122, 124, 120, 122⟩
+def rectangle234 : GridRectangle := ⟨60, 62, 132, 134⟩
+def rectangle235 : GridRectangle := ⟨64, 66, 136, 138⟩
+def rectangle236 : GridRectangle := ⟨66, 68, 136, 138⟩
+def rectangle237 : GridRectangle := ⟨68, 70, 136, 138⟩
+def rectangle238 : GridRectangle := ⟨68, 70, 138, 140⟩
+def rectangle239 : GridRectangle := ⟨76, 78, 140, 142⟩
+def rectangle240 : GridRectangle := ⟨78, 80, 140, 142⟩
+def rectangle241 : GridRectangle := ⟨80, 82, 140, 142⟩
+def rectangle242 : GridRectangle := ⟨82, 84, 140, 142⟩
+def rectangle243 : GridRectangle := ⟨84, 86, 140, 142⟩
+def rectangle244 : GridRectangle := ⟨86, 88, 140, 142⟩
+def rectangle245 : GridRectangle := ⟨88, 90, 140, 142⟩
+def rectangle246 : GridRectangle := ⟨90, 92, 140, 142⟩
+def rectangle247 : GridRectangle := ⟨92, 94, 140, 142⟩
+def rectangle248 : GridRectangle := ⟨94, 96, 140, 142⟩
+def rectangle249 : GridRectangle := ⟨96, 98, 140, 142⟩
+def rectangle250 : GridRectangle := ⟨98, 100, 140, 142⟩
+def rectangle251 : GridRectangle := ⟨102, 104, 136, 138⟩
+def rectangle252 : GridRectangle := ⟨102, 104, 138, 140⟩
+def rectangle253 : GridRectangle := ⟨110, 112, 132, 134⟩
+def rectangle254 : GridRectangle := ⟨104, 106, 136, 138⟩
+def rectangle255 : GridRectangle := ⟨106, 108, 136, 138⟩
+def rectangle256 : GridRectangle := ⟨124, 126, 128, 130⟩
+def rectangle257 : GridRectangle := ⟨124, 126, 130, 132⟩
+def rectangle258 : GridRectangle := ⟨126, 128, 132, 134⟩
+def rectangle259 : GridRectangle := ⟨126, 128, 134, 136⟩
+def rectangle260 : GridRectangle := ⟨130, 132, 78, 80⟩
+def rectangle261 : GridRectangle := ⟨132, 134, 78, 80⟩
+def rectangle262 : GridRectangle := ⟨134, 136, 78, 80⟩
+def rectangle263 : GridRectangle := ⟨140, 142, 82, 84⟩
+def rectangle264 : GridRectangle := ⟨142, 144, 82, 84⟩
+def rectangle265 : GridRectangle := ⟨148, 150, 86, 88⟩
+def rectangle266 : GridRectangle := ⟨150, 152, 86, 88⟩
+def rectangle267 : GridRectangle := ⟨154, 156, 90, 92⟩
+def rectangle268 : GridRectangle := ⟨158, 160, 94, 96⟩
+def rectangle269 : GridRectangle := ⟨160, 162, 94, 96⟩
+def rectangle270 : GridRectangle := ⟨162, 164, 96, 98⟩
+def rectangle271 : GridRectangle := ⟨162, 164, 98, 100⟩
+def rectangle272 : GridRectangle := ⟨164, 166, 98, 100⟩
+def rectangle273 : GridRectangle := ⟨166, 168, 102, 104⟩
+def rectangle274 : GridRectangle := ⟨170, 172, 106, 108⟩
+def rectangle275 : GridRectangle := ⟨176, 178, 114, 116⟩
+def rectangle276 : GridRectangle := ⟨178, 180, 118, 120⟩
+def rectangle277 : GridRectangle := ⟨128, 130, 136, 138⟩
+def rectangle278 : GridRectangle := ⟨130, 132, 136, 138⟩
+def rectangle279 : GridRectangle := ⟨132, 134, 136, 138⟩
+def rectangle280 : GridRectangle := ⟨132, 134, 138, 140⟩
+def rectangle281 : GridRectangle := ⟨136, 138, 140, 142⟩
+def rectangle282 : GridRectangle := ⟨138, 140, 140, 142⟩
+def rectangle283 : GridRectangle := ⟨140, 142, 140, 142⟩
+def rectangle284 : GridRectangle := ⟨140, 142, 142, 144⟩
+def rectangle285 : GridRectangle := ⟨142, 144, 140, 142⟩
+def rectangle286 : GridRectangle := ⟨142, 144, 142, 144⟩
+def rectangle287 : GridRectangle := ⟨144, 146, 140, 142⟩
+def rectangle288 : GridRectangle := ⟨144, 146, 142, 144⟩
+def rectangle289 : GridRectangle := ⟨154, 156, 140, 142⟩
+def rectangle290 : GridRectangle := ⟨154, 156, 142, 144⟩
+def rectangle291 : GridRectangle := ⟨156, 158, 140, 142⟩
+def rectangle292 : GridRectangle := ⟨156, 158, 142, 144⟩
+def rectangle293 : GridRectangle := ⟨158, 160, 140, 142⟩
+def rectangle294 : GridRectangle := ⟨158, 160, 142, 144⟩
+def rectangle295 : GridRectangle := ⟨160, 162, 140, 142⟩
+def rectangle296 : GridRectangle := ⟨162, 164, 140, 142⟩
+def rectangle297 : GridRectangle := ⟨164, 166, 140, 142⟩
+def rectangle298 : GridRectangle := ⟨170, 172, 136, 138⟩
+def rectangle299 : GridRectangle := ⟨172, 174, 136, 138⟩
+def rectangle300 : GridRectangle := ⟨176, 178, 132, 134⟩
+def rectangle301 : GridRectangle := ⟨176, 178, 134, 136⟩
+def rectangle302 : GridRectangle := ⟨178, 180, 132, 134⟩
+def rectangle303 : GridRectangle := ⟨180, 182, 128, 130⟩
+def rectangle304 : GridRectangle := ⟨190, 192, 144, 146⟩
+def rectangle305 : GridRectangle := ⟨190, 192, 146, 148⟩
+def rectangle306 : GridRectangle := ⟨192, 194, 142, 144⟩
+def rectangle307 : GridRectangle := ⟨194, 196, 142, 144⟩
+def rectangle308 : GridRectangle := ⟨196, 198, 140, 142⟩
+def rectangle309 : GridRectangle := ⟨196, 198, 142, 144⟩
+def rectangle310 : GridRectangle := ⟨198, 200, 140, 142⟩
+def rectangle311 : GridRectangle := ⟨198, 200, 142, 144⟩
+def rectangle312 : GridRectangle := ⟨202, 204, 138, 140⟩
+def rectangle313 : GridRectangle := ⟨200, 202, 140, 142⟩
+def rectangle314 : GridRectangle := ⟨200, 202, 142, 144⟩
+def rectangle315 : GridRectangle := ⟨204, 206, 138, 140⟩
+def rectangle316 : GridRectangle := ⟨206, 208, 136, 138⟩
+def rectangle317 : GridRectangle := ⟨206, 208, 138, 140⟩
+def rectangle318 : GridRectangle := ⟨192, 194, 144, 146⟩
+def rectangle319 : GridRectangle := ⟨192, 194, 146, 148⟩
+def rectangle320 : GridRectangle := ⟨194, 196, 144, 146⟩
+def rectangle321 : GridRectangle := ⟨194, 196, 146, 148⟩
+def rectangle322 : GridRectangle := ⟨196, 198, 144, 146⟩
+def rectangle323 : GridRectangle := ⟨196, 198, 146, 148⟩
+def rectangle324 : GridRectangle := ⟨198, 200, 144, 146⟩
+def rectangle325 : GridRectangle := ⟨198, 200, 146, 148⟩
+def rectangle326 : GridRectangle := ⟨200, 202, 144, 146⟩
+def rectangle327 : GridRectangle := ⟨200, 202, 146, 148⟩
+def rectangle328 : GridRectangle := ⟨202, 204, 144, 146⟩
+def rectangle329 : GridRectangle := ⟨204, 206, 144, 146⟩
+def rectangle330 : GridRectangle := ⟨206, 208, 144, 146⟩
+def rectangle331 : GridRectangle := ⟨214, 216, 134, 136⟩
+def rectangle332 : GridRectangle := ⟨208, 210, 136, 138⟩
+def rectangle333 : GridRectangle := ⟨208, 210, 138, 140⟩
+def rectangle334 : GridRectangle := ⟨212, 214, 140, 142⟩
+def rectangle335 : GridRectangle := ⟨212, 214, 142, 144⟩
+def rectangle336 : GridRectangle := ⟨214, 216, 140, 142⟩
+def rectangle337 : GridRectangle := ⟨214, 216, 142, 144⟩
+def rectangle338 : GridRectangle := ⟨216, 218, 134, 136⟩
+def rectangle339 : GridRectangle := ⟨218, 220, 134, 136⟩
+def rectangle340 : GridRectangle := ⟨220, 222, 134, 136⟩
+def rectangle341 : GridRectangle := ⟨222, 224, 132, 134⟩
+def rectangle342 : GridRectangle := ⟨222, 224, 134, 136⟩
+def rectangle343 : GridRectangle := ⟨216, 218, 140, 142⟩
+def rectangle344 : GridRectangle := ⟨218, 220, 140, 142⟩
+def rectangle345 : GridRectangle := ⟨222, 224, 136, 138⟩
+def rectangle346 : GridRectangle := ⟨222, 224, 138, 140⟩
+def rectangle347 : GridRectangle := ⟨208, 210, 144, 146⟩
+def rectangle348 : GridRectangle := ⟨224, 226, 132, 134⟩
+def rectangle349 : GridRectangle := ⟨224, 226, 134, 136⟩
+def rectangle350 : GridRectangle := ⟨226, 228, 132, 134⟩
+def rectangle351 : GridRectangle := ⟨226, 228, 134, 136⟩
+
+def lit (k₀ k₁ j₀ j₁ : ℕ) : Bool :=
+  witnessRectangleCheck TrigTable.entry 4 k₀ k₁ j₀ j₁ input.F input.G input.E input.J input.C input.Z
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem block0 : ((((((lit 58 60 120 124 = true ∧ lit 58 60 124 128 = true) ∧ (lit 58 60 128 132 = true ∧ lit 60 62 116 120 = true)) ∧ ((lit 60 62 132 134 = true ∧ lit 60 64 120 124 = true) ∧ (lit 60 64 124 128 = true ∧ lit 60 64 128 132 = true))) ∧ (((lit 62 64 112 116 = true ∧ lit 62 64 116 120 = true) ∧ (lit 62 64 132 136 = true ∧ lit 64 66 110 112 = true)) ∧ ((lit 64 66 136 138 = true ∧ lit 64 68 112 120 = true) ∧ (lit 64 68 120 128 = true ∧ lit 64 68 128 132 = true)))) ∧ ((((lit 64 68 132 136 = true ∧ lit 66 68 106 108 = true) ∧ (lit 66 68 108 112 = true ∧ lit 66 68 136 138 = true)) ∧ ((lit 68 70 104 108 = true ∧ lit 68 70 136 138 = true) ∧ (lit 68 70 138 140 = true ∧ lit 68 72 108 112 = true))) ∧ (((lit 68 72 112 120 = true ∧ lit 68 72 120 128 = true) ∧ (lit 68 72 128 136 = true ∧ lit 70 72 102 104 = true)) ∧ ((lit 70 72 104 108 = true ∧ lit 70 72 136 140 = true) ∧ (lit 72 74 136 140 = true ∧ lit 72 76 100 104 = true))))) ∧ (((((lit 72 76 128 136 = true ∧ lit 72 80 104 112 = true) ∧ (lit 72 80 112 120 = true ∧ lit 72 80 120 128 = true)) ∧ ((lit 74 76 98 100 = true ∧ lit 74 76 136 140 = true) ∧ (lit 76 78 140 142 = true ∧ lit 76 80 96 100 = true))) ∧ (((lit 76 80 100 104 = true ∧ lit 76 80 128 136 = true) ∧ (lit 76 80 136 140 = true ∧ lit 78 80 94 96 = true)) ∧ ((lit 78 80 140 142 = true ∧ lit 80 82 140 142 = true) ∧ (lit 80 84 92 96 = true ∧ lit 80 84 128 136 = true)))) ∧ ((((lit 80 84 136 140 = true ∧ lit 80 88 96 104 = true) ∧ (lit 80 88 104 112 = true ∧ lit 80 88 112 120 = true)) ∧ ((lit 80 88 120 128 = true ∧ lit 82 84 90 92 = true) ∧ (lit 82 84 140 142 = true ∧ lit 84 86 88 92 = true))) ∧ (((lit 84 86 140 142 = true ∧ lit 84 88 92 96 = true) ∧ (lit 84 88 128 136 = true ∧ lit 84 88 136 140 = true)) ∧ ((lit 86 88 88 92 = true ∧ lit 86 88 140 142 = true) ∧ (lit 88 90 86 88 = true ∧ lit 88 90 140 142 = true)))))) := by
+  decide +kernel
+theorem checked140 : quarticRectangleCheck TrigTable.entry input rectangle140 = true := block0.1.1.1.1.1.1
+theorem checked141 : quarticRectangleCheck TrigTable.entry input rectangle141 = true := block0.1.1.1.1.1.2
+theorem checked164 : quarticRectangleCheck TrigTable.entry input rectangle164 = true := block0.1.1.1.1.2.1
+theorem checked138 : quarticRectangleCheck TrigTable.entry input rectangle138 = true := block0.1.1.1.1.2.2
+theorem checked234 : quarticRectangleCheck TrigTable.entry input rectangle234 = true := block0.1.1.1.2.1.1
+theorem checked080 : quarticRectangleCheck TrigTable.entry input rectangle080 = true := block0.1.1.1.2.1.2
+theorem checked081 : quarticRectangleCheck TrigTable.entry input rectangle081 = true := block0.1.1.1.2.2.1
+theorem checked102 : quarticRectangleCheck TrigTable.entry input rectangle102 = true := block0.1.1.1.2.2.2
+theorem checked137 : quarticRectangleCheck TrigTable.entry input rectangle137 = true := block0.1.1.2.1.1.1
+theorem checked139 : quarticRectangleCheck TrigTable.entry input rectangle139 = true := block0.1.1.2.1.1.2
+theorem checked165 : quarticRectangleCheck TrigTable.entry input rectangle165 = true := block0.1.1.2.1.2.1
+theorem checked219 : quarticRectangleCheck TrigTable.entry input rectangle219 = true := block0.1.1.2.1.2.2
+theorem checked235 : quarticRectangleCheck TrigTable.entry input rectangle235 = true := block0.1.1.2.2.1.1
+theorem checked046 : quarticRectangleCheck TrigTable.entry input rectangle046 = true := block0.1.1.2.2.1.2
+theorem checked048 : quarticRectangleCheck TrigTable.entry input rectangle048 = true := block0.1.1.2.2.2.1
+theorem checked103 : quarticRectangleCheck TrigTable.entry input rectangle103 = true := block0.1.1.2.2.2.2
+theorem checked104 : quarticRectangleCheck TrigTable.entry input rectangle104 = true := block0.1.2.1.1.1.1
+theorem checked218 : quarticRectangleCheck TrigTable.entry input rectangle218 = true := block0.1.2.1.1.1.2
+theorem checked145 : quarticRectangleCheck TrigTable.entry input rectangle145 = true := block0.1.2.1.1.2.1
+theorem checked236 : quarticRectangleCheck TrigTable.entry input rectangle236 = true := block0.1.2.1.1.2.2
+theorem checked146 : quarticRectangleCheck TrigTable.entry input rectangle146 = true := block0.1.2.1.2.1.1
+theorem checked237 : quarticRectangleCheck TrigTable.entry input rectangle237 = true := block0.1.2.1.2.1.2
+theorem checked238 : quarticRectangleCheck TrigTable.entry input rectangle238 = true := block0.1.2.1.2.2.1
+theorem checked085 : quarticRectangleCheck TrigTable.entry input rectangle085 = true := block0.1.2.1.2.2.2
+theorem checked047 : quarticRectangleCheck TrigTable.entry input rectangle047 = true := block0.1.2.2.1.1.1
+theorem checked049 : quarticRectangleCheck TrigTable.entry input rectangle049 = true := block0.1.2.2.1.1.2
+theorem checked057 : quarticRectangleCheck TrigTable.entry input rectangle057 = true := block0.1.2.2.1.2.1
+theorem checked217 : quarticRectangleCheck TrigTable.entry input rectangle217 = true := block0.1.2.2.1.2.2
+theorem checked147 : quarticRectangleCheck TrigTable.entry input rectangle147 = true := block0.1.2.2.2.1.1
+theorem checked166 : quarticRectangleCheck TrigTable.entry input rectangle166 = true := block0.1.2.2.2.1.2
+theorem checked167 : quarticRectangleCheck TrigTable.entry input rectangle167 = true := block0.1.2.2.2.2.1
+theorem checked086 : quarticRectangleCheck TrigTable.entry input rectangle086 = true := block0.1.2.2.2.2.2
+theorem checked058 : quarticRectangleCheck TrigTable.entry input rectangle058 = true := block0.2.1.1.1.1.1
+theorem checked003 : quarticRectangleCheck TrigTable.entry input rectangle003 = true := block0.2.1.1.1.1.2
+theorem checked004 : quarticRectangleCheck TrigTable.entry input rectangle004 = true := block0.2.1.1.1.2.1
+theorem checked005 : quarticRectangleCheck TrigTable.entry input rectangle005 = true := block0.2.1.1.1.2.2
+theorem checked220 : quarticRectangleCheck TrigTable.entry input rectangle220 = true := block0.2.1.1.2.1.1
+theorem checked168 : quarticRectangleCheck TrigTable.entry input rectangle168 = true := block0.2.1.1.2.1.2
+theorem checked239 : quarticRectangleCheck TrigTable.entry input rectangle239 = true := block0.2.1.1.2.2.1
+theorem checked087 : quarticRectangleCheck TrigTable.entry input rectangle087 = true := block0.2.1.1.2.2.2
+theorem checked088 : quarticRectangleCheck TrigTable.entry input rectangle088 = true := block0.2.1.2.1.1.1
+theorem checked059 : quarticRectangleCheck TrigTable.entry input rectangle059 = true := block0.2.1.2.1.1.2
+theorem checked105 : quarticRectangleCheck TrigTable.entry input rectangle105 = true := block0.2.1.2.1.2.1
+theorem checked213 : quarticRectangleCheck TrigTable.entry input rectangle213 = true := block0.2.1.2.1.2.2
+theorem checked240 : quarticRectangleCheck TrigTable.entry input rectangle240 = true := block0.2.1.2.2.1.1
+theorem checked241 : quarticRectangleCheck TrigTable.entry input rectangle241 = true := block0.2.1.2.2.1.2
+theorem checked082 : quarticRectangleCheck TrigTable.entry input rectangle082 = true := block0.2.1.2.2.2.1
+theorem checked060 : quarticRectangleCheck TrigTable.entry input rectangle060 = true := block0.2.1.2.2.2.2
+theorem checked106 : quarticRectangleCheck TrigTable.entry input rectangle106 = true := block0.2.2.1.1.1.1
+theorem checked006 : quarticRectangleCheck TrigTable.entry input rectangle006 = true := block0.2.2.1.1.1.2
+theorem checked007 : quarticRectangleCheck TrigTable.entry input rectangle007 = true := block0.2.2.1.1.2.1
+theorem checked010 : quarticRectangleCheck TrigTable.entry input rectangle010 = true := block0.2.2.1.1.2.2
+theorem checked011 : quarticRectangleCheck TrigTable.entry input rectangle011 = true := block0.2.2.1.2.1.1
+theorem checked214 : quarticRectangleCheck TrigTable.entry input rectangle214 = true := block0.2.2.1.2.1.2
+theorem checked242 : quarticRectangleCheck TrigTable.entry input rectangle242 = true := block0.2.2.1.2.2.1
+theorem checked142 : quarticRectangleCheck TrigTable.entry input rectangle142 = true := block0.2.2.1.2.2.2
+theorem checked243 : quarticRectangleCheck TrigTable.entry input rectangle243 = true := block0.2.2.2.1.1.1
+theorem checked083 : quarticRectangleCheck TrigTable.entry input rectangle083 = true := block0.2.2.2.1.1.2
+theorem checked061 : quarticRectangleCheck TrigTable.entry input rectangle061 = true := block0.2.2.2.1.2.1
+theorem checked107 : quarticRectangleCheck TrigTable.entry input rectangle107 = true := block0.2.2.2.1.2.2
+theorem checked143 : quarticRectangleCheck TrigTable.entry input rectangle143 = true := block0.2.2.2.2.1.1
+theorem checked244 : quarticRectangleCheck TrigTable.entry input rectangle244 = true := block0.2.2.2.2.1.2
+theorem checked215 : quarticRectangleCheck TrigTable.entry input rectangle215 = true := block0.2.2.2.2.2.1
+theorem checked245 : quarticRectangleCheck TrigTable.entry input rectangle245 = true := block0.2.2.2.2.2.2
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem block64 : ((((((lit 88 92 128 136 = true ∧ lit 88 92 136 140 = true) ∧ (lit 88 96 88 96 = true ∧ lit 88 96 96 104 = true)) ∧ ((lit 88 96 104 112 = true ∧ lit 88 96 112 120 = true) ∧ (lit 88 96 120 128 = true ∧ lit 90 92 84 88 = true))) ∧ (((lit 90 92 140 142 = true ∧ lit 92 94 140 142 = true) ∧ (lit 92 96 84 88 = true ∧ lit 92 96 128 136 = true)) ∧ ((lit 92 96 136 140 = true ∧ lit 94 96 82 84 = true) ∧ (lit 94 96 140 142 = true ∧ lit 96 98 82 84 = true)))) ∧ ((((lit 96 98 136 140 = true ∧ lit 96 98 140 142 = true) ∧ (lit 96 100 84 88 = true ∧ lit 96 100 128 136 = true)) ∧ ((lit 96 104 88 96 = true ∧ lit 96 104 96 104 = true) ∧ (lit 96 104 104 112 = true ∧ lit 96 104 112 120 = true))) ∧ (((lit 96 104 120 128 = true ∧ lit 98 100 80 84 = true) ∧ (lit 98 100 136 140 = true ∧ lit 98 100 140 142 = true)) ∧ ((lit 100 102 136 140 = true ∧ lit 100 104 80 88 = true) ∧ (lit 100 104 128 132 = true ∧ lit 100 104 132 136 = true))))) ∧ (((((lit 102 104 78 80 = true ∧ lit 102 104 136 138 = true) ∧ (lit 102 104 138 140 = true ∧ lit 104 106 78 80 = true)) ∧ ((lit 104 106 132 136 = true ∧ lit 104 106 136 138 = true) ∧ (lit 104 108 112 120 = true ∧ lit 104 108 120 128 = true))) ∧ (((lit 104 108 128 132 = true ∧ lit 104 112 80 88 = true) ∧ (lit 104 112 88 96 = true ∧ lit 104 112 96 104 = true)) ∧ ((lit 104 112 104 112 = true ∧ lit 106 108 78 80 = true) ∧ (lit 106 108 132 136 = true ∧ lit 106 108 136 138 = true)))) ∧ ((((lit 108 110 78 80 = true ∧ lit 108 110 128 132 = true) ∧ (lit 108 110 132 136 = true ∧ lit 108 112 112 116 = true)) ∧ ((lit 108 112 116 120 = true ∧ lit 108 112 120 124 = true) ∧ (lit 108 112 124 128 = true ∧ lit 110 112 76 80 = true))) ∧ (((lit 110 112 128 132 = true ∧ lit 110 112 132 134 = true) ∧ (lit 112 114 116 120 = true ∧ lit 112 114 120 124 = true)) ∧ ((lit 112 114 124 128 = true ∧ lit 112 114 128 132 = true) ∧ (lit 112 116 76 80 = true ∧ lit 112 116 104 112 = true)))))) := by
+  decide +kernel
+theorem checked062 : quarticRectangleCheck TrigTable.entry input rectangle062 = true := block64.1.1.1.1.1.1
+theorem checked108 : quarticRectangleCheck TrigTable.entry input rectangle108 = true := block64.1.1.1.1.1.2
+theorem checked002 : quarticRectangleCheck TrigTable.entry input rectangle002 = true := block64.1.1.1.1.2.1
+theorem checked008 : quarticRectangleCheck TrigTable.entry input rectangle008 = true := block64.1.1.1.1.2.2
+theorem checked009 : quarticRectangleCheck TrigTable.entry input rectangle009 = true := block64.1.1.1.2.1.1
+theorem checked012 : quarticRectangleCheck TrigTable.entry input rectangle012 = true := block64.1.1.1.2.1.2
+theorem checked013 : quarticRectangleCheck TrigTable.entry input rectangle013 = true := block64.1.1.1.2.2.1
+theorem checked144 : quarticRectangleCheck TrigTable.entry input rectangle144 = true := block64.1.1.1.2.2.2
+theorem checked246 : quarticRectangleCheck TrigTable.entry input rectangle246 = true := block64.1.1.2.1.1.1
+theorem checked247 : quarticRectangleCheck TrigTable.entry input rectangle247 = true := block64.1.1.2.1.1.2
+theorem checked084 : quarticRectangleCheck TrigTable.entry input rectangle084 = true := block64.1.1.2.1.2.1
+theorem checked063 : quarticRectangleCheck TrigTable.entry input rectangle063 = true := block64.1.1.2.1.2.2
+theorem checked109 : quarticRectangleCheck TrigTable.entry input rectangle109 = true := block64.1.1.2.2.1.1
+theorem checked216 : quarticRectangleCheck TrigTable.entry input rectangle216 = true := block64.1.1.2.2.1.2
+theorem checked248 : quarticRectangleCheck TrigTable.entry input rectangle248 = true := block64.1.1.2.2.2.1
+theorem checked225 : quarticRectangleCheck TrigTable.entry input rectangle225 = true := block64.1.1.2.2.2.2
+theorem checked169 : quarticRectangleCheck TrigTable.entry input rectangle169 = true := block64.1.2.1.1.1.1
+theorem checked249 : quarticRectangleCheck TrigTable.entry input rectangle249 = true := block64.1.2.1.1.1.2
+theorem checked089 : quarticRectangleCheck TrigTable.entry input rectangle089 = true := block64.1.2.1.1.2.1
+theorem checked064 : quarticRectangleCheck TrigTable.entry input rectangle064 = true := block64.1.2.1.1.2.2
+theorem checked014 : quarticRectangleCheck TrigTable.entry input rectangle014 = true := block64.1.2.1.2.1.1
+theorem checked017 : quarticRectangleCheck TrigTable.entry input rectangle017 = true := block64.1.2.1.2.1.2
+theorem checked018 : quarticRectangleCheck TrigTable.entry input rectangle018 = true := block64.1.2.1.2.2.1
+theorem checked021 : quarticRectangleCheck TrigTable.entry input rectangle021 = true := block64.1.2.1.2.2.2
+theorem checked022 : quarticRectangleCheck TrigTable.entry input rectangle022 = true := block64.1.2.2.1.1.1
+theorem checked149 : quarticRectangleCheck TrigTable.entry input rectangle149 = true := block64.1.2.2.1.1.2
+theorem checked170 : quarticRectangleCheck TrigTable.entry input rectangle170 = true := block64.1.2.2.1.2.1
+theorem checked250 : quarticRectangleCheck TrigTable.entry input rectangle250 = true := block64.1.2.2.1.2.2
+theorem checked171 : quarticRectangleCheck TrigTable.entry input rectangle171 = true := block64.1.2.2.2.1.1
+theorem checked050 : quarticRectangleCheck TrigTable.entry input rectangle050 = true := block64.1.2.2.2.1.2
+theorem checked110 : quarticRectangleCheck TrigTable.entry input rectangle110 = true := block64.1.2.2.2.2.1
+theorem checked111 : quarticRectangleCheck TrigTable.entry input rectangle111 = true := block64.1.2.2.2.2.2
+theorem checked221 : quarticRectangleCheck TrigTable.entry input rectangle221 = true := block64.2.1.1.1.1.1
+theorem checked251 : quarticRectangleCheck TrigTable.entry input rectangle251 = true := block64.2.1.1.1.1.2
+theorem checked252 : quarticRectangleCheck TrigTable.entry input rectangle252 = true := block64.2.1.1.1.2.1
+theorem checked222 : quarticRectangleCheck TrigTable.entry input rectangle222 = true := block64.2.1.1.1.2.2
+theorem checked172 : quarticRectangleCheck TrigTable.entry input rectangle172 = true := block64.2.1.1.2.1.1
+theorem checked254 : quarticRectangleCheck TrigTable.entry input rectangle254 = true := block64.2.1.1.2.1.2
+theorem checked051 : quarticRectangleCheck TrigTable.entry input rectangle051 = true := block64.2.1.1.2.2.1
+theorem checked052 : quarticRectangleCheck TrigTable.entry input rectangle052 = true := block64.2.1.1.2.2.2
+theorem checked112 : quarticRectangleCheck TrigTable.entry input rectangle112 = true := block64.2.1.2.1.1.1
+theorem checked015 : quarticRectangleCheck TrigTable.entry input rectangle015 = true := block64.2.1.2.1.1.2
+theorem checked016 : quarticRectangleCheck TrigTable.entry input rectangle016 = true := block64.2.1.2.1.2.1
+theorem checked019 : quarticRectangleCheck TrigTable.entry input rectangle019 = true := block64.2.1.2.1.2.2
+theorem checked020 : quarticRectangleCheck TrigTable.entry input rectangle020 = true := block64.2.1.2.2.1.1
+theorem checked223 : quarticRectangleCheck TrigTable.entry input rectangle223 = true := block64.2.1.2.2.1.2
+theorem checked173 : quarticRectangleCheck TrigTable.entry input rectangle173 = true := block64.2.1.2.2.2.1
+theorem checked255 : quarticRectangleCheck TrigTable.entry input rectangle255 = true := block64.2.1.2.2.2.2
+theorem checked224 : quarticRectangleCheck TrigTable.entry input rectangle224 = true := block64.2.2.1.1.1.1
+theorem checked174 : quarticRectangleCheck TrigTable.entry input rectangle174 = true := block64.2.2.1.1.1.2
+theorem checked176 : quarticRectangleCheck TrigTable.entry input rectangle176 = true := block64.2.2.1.1.2.1
+theorem checked094 : quarticRectangleCheck TrigTable.entry input rectangle094 = true := block64.2.2.1.1.2.2
+theorem checked095 : quarticRectangleCheck TrigTable.entry input rectangle095 = true := block64.2.2.1.2.1.1
+theorem checked096 : quarticRectangleCheck TrigTable.entry input rectangle096 = true := block64.2.2.1.2.1.2
+theorem checked097 : quarticRectangleCheck TrigTable.entry input rectangle097 = true := block64.2.2.1.2.2.1
+theorem checked148 : quarticRectangleCheck TrigTable.entry input rectangle148 = true := block64.2.2.1.2.2.2
+theorem checked175 : quarticRectangleCheck TrigTable.entry input rectangle175 = true := block64.2.2.2.1.1.1
+theorem checked253 : quarticRectangleCheck TrigTable.entry input rectangle253 = true := block64.2.2.2.1.1.2
+theorem checked150 : quarticRectangleCheck TrigTable.entry input rectangle150 = true := block64.2.2.2.1.2.1
+theorem checked154 : quarticRectangleCheck TrigTable.entry input rectangle154 = true := block64.2.2.2.1.2.2
+theorem checked155 : quarticRectangleCheck TrigTable.entry input rectangle155 = true := block64.2.2.2.2.1.1
+theorem checked177 : quarticRectangleCheck TrigTable.entry input rectangle177 = true := block64.2.2.2.2.1.2
+theorem checked090 : quarticRectangleCheck TrigTable.entry input rectangle090 = true := block64.2.2.2.2.2.1
+theorem checked053 : quarticRectangleCheck TrigTable.entry input rectangle053 = true := block64.2.2.2.2.2.2
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem block128 : ((((((lit 112 116 112 116 = true ∧ lit 112 120 80 96 = true) ∧ (lit 112 120 96 104 = true ∧ lit 114 116 116 120 = true)) ∧ ((lit 114 116 120 122 = true ∧ lit 114 116 122 124 = true) ∧ (lit 114 116 124 126 = true ∧ lit 114 116 126 128 = true))) ∧ (((lit 116 118 116 120 = true ∧ lit 116 118 120 122 = true) ∧ (lit 116 120 76 80 = true ∧ lit 116 120 104 112 = true)) ∧ ((lit 116 120 112 116 = true ∧ lit 118 120 116 120 = true) ∧ (lit 118 120 120 122 = true ∧ lit 120 122 116 120 = true)))) ∧ ((((lit 120 122 120 122 = true ∧ lit 120 124 76 80 = true) ∧ (lit 120 124 104 112 = true ∧ lit 120 124 112 116 = true)) ∧ ((lit 120 128 80 96 = true ∧ lit 120 128 96 104 = true) ∧ (lit 122 124 116 120 = true ∧ lit 122 124 120 122 = true))) ∧ (((lit 124 126 116 120 = true ∧ lit 124 126 120 124 = true) ∧ (lit 124 126 124 128 = true ∧ lit 124 126 128 130 = true)) ∧ ((lit 124 126 130 132 = true ∧ lit 124 128 76 80 = true) ∧ (lit 124 128 104 112 = true ∧ lit 124 128 112 116 = true))))) ∧ (((((lit 126 128 116 120 = true ∧ lit 126 128 120 124 = true) ∧ (lit 126 128 124 128 = true ∧ lit 126 128 128 132 = true)) ∧ ((lit 126 128 132 134 = true ∧ lit 126 128 134 136 = true) ∧ (lit 128 130 76 80 = true ∧ lit 128 130 132 136 = true))) ∧ (((lit 128 130 136 138 = true ∧ lit 128 132 104 112 = true) ∧ (lit 128 132 112 116 = true ∧ lit 128 132 116 120 = true)) ∧ ((lit 128 132 120 124 = true ∧ lit 128 132 124 128 = true) ∧ (lit 128 132 128 132 = true ∧ lit 128 136 80 88 = true)))) ∧ ((((lit 128 136 88 96 = true ∧ lit 128 136 96 104 = true) ∧ (lit 130 132 78 80 = true ∧ lit 130 132 132 136 = true)) ∧ ((lit 130 132 136 138 = true ∧ lit 132 134 78 80 = true) ∧ (lit 132 134 136 138 = true ∧ lit 132 134 138 140 = true))) ∧ (((lit 132 136 104 112 = true ∧ lit 132 136 112 120 = true) ∧ (lit 132 136 120 128 = true ∧ lit 132 136 128 132 = true)) ∧ ((lit 132 136 132 136 = true ∧ lit 134 136 78 80 = true) ∧ (lit 134 136 136 140 = true ∧ lit 136 138 140 142 = true)))))) := by
+  decide +kernel
+theorem checked098 : quarticRectangleCheck TrigTable.entry input rectangle098 = true := block128.1.1.1.1.1.1
+theorem checked000 : quarticRectangleCheck TrigTable.entry input rectangle000 = true := block128.1.1.1.1.1.2
+theorem checked023 : quarticRectangleCheck TrigTable.entry input rectangle023 = true := block128.1.1.1.1.2.1
+theorem checked151 : quarticRectangleCheck TrigTable.entry input rectangle151 = true := block128.1.1.1.1.2.2
+theorem checked226 : quarticRectangleCheck TrigTable.entry input rectangle226 = true := block128.1.1.1.2.1.1
+theorem checked227 : quarticRectangleCheck TrigTable.entry input rectangle227 = true := block128.1.1.1.2.1.2
+theorem checked228 : quarticRectangleCheck TrigTable.entry input rectangle228 = true := block128.1.1.1.2.2.1
+theorem checked229 : quarticRectangleCheck TrigTable.entry input rectangle229 = true := block128.1.1.1.2.2.2
+theorem checked152 : quarticRectangleCheck TrigTable.entry input rectangle152 = true := block128.1.1.2.1.1.1
+theorem checked230 : quarticRectangleCheck TrigTable.entry input rectangle230 = true := block128.1.1.2.1.1.2
+theorem checked091 : quarticRectangleCheck TrigTable.entry input rectangle091 = true := block128.1.1.2.1.2.1
+theorem checked054 : quarticRectangleCheck TrigTable.entry input rectangle054 = true := block128.1.1.2.1.2.2
+theorem checked099 : quarticRectangleCheck TrigTable.entry input rectangle099 = true := block128.1.1.2.2.1.1
+theorem checked153 : quarticRectangleCheck TrigTable.entry input rectangle153 = true := block128.1.1.2.2.1.2
+theorem checked231 : quarticRectangleCheck TrigTable.entry input rectangle231 = true := block128.1.1.2.2.2.1
+theorem checked156 : quarticRectangleCheck TrigTable.entry input rectangle156 = true := block128.1.1.2.2.2.2
+theorem checked232 : quarticRectangleCheck TrigTable.entry input rectangle232 = true := block128.1.2.1.1.1.1
+theorem checked092 : quarticRectangleCheck TrigTable.entry input rectangle092 = true := block128.1.2.1.1.1.2
+theorem checked055 : quarticRectangleCheck TrigTable.entry input rectangle055 = true := block128.1.2.1.1.2.1
+theorem checked100 : quarticRectangleCheck TrigTable.entry input rectangle100 = true := block128.1.2.1.1.2.2
+theorem checked001 : quarticRectangleCheck TrigTable.entry input rectangle001 = true := block128.1.2.1.2.1.1
+theorem checked024 : quarticRectangleCheck TrigTable.entry input rectangle024 = true := block128.1.2.1.2.1.2
+theorem checked157 : quarticRectangleCheck TrigTable.entry input rectangle157 = true := block128.1.2.1.2.2.1
+theorem checked233 : quarticRectangleCheck TrigTable.entry input rectangle233 = true := block128.1.2.1.2.2.2
+theorem checked158 : quarticRectangleCheck TrigTable.entry input rectangle158 = true := block128.1.2.2.1.1.1
+theorem checked160 : quarticRectangleCheck TrigTable.entry input rectangle160 = true := block128.1.2.2.1.1.2
+theorem checked162 : quarticRectangleCheck TrigTable.entry input rectangle162 = true := block128.1.2.2.1.2.1
+theorem checked256 : quarticRectangleCheck TrigTable.entry input rectangle256 = true := block128.1.2.2.1.2.2
+theorem checked257 : quarticRectangleCheck TrigTable.entry input rectangle257 = true := block128.1.2.2.2.1.1
+theorem checked093 : quarticRectangleCheck TrigTable.entry input rectangle093 = true := block128.1.2.2.2.1.2
+theorem checked056 : quarticRectangleCheck TrigTable.entry input rectangle056 = true := block128.1.2.2.2.2.1
+theorem checked101 : quarticRectangleCheck TrigTable.entry input rectangle101 = true := block128.1.2.2.2.2.2
+theorem checked159 : quarticRectangleCheck TrigTable.entry input rectangle159 = true := block128.2.1.1.1.1.1
+theorem checked161 : quarticRectangleCheck TrigTable.entry input rectangle161 = true := block128.2.1.1.1.1.2
+theorem checked163 : quarticRectangleCheck TrigTable.entry input rectangle163 = true := block128.2.1.1.1.2.1
+theorem checked178 : quarticRectangleCheck TrigTable.entry input rectangle178 = true := block128.2.1.1.1.2.2
+theorem checked258 : quarticRectangleCheck TrigTable.entry input rectangle258 = true := block128.2.1.1.2.1.1
+theorem checked259 : quarticRectangleCheck TrigTable.entry input rectangle259 = true := block128.2.1.1.2.1.2
+theorem checked179 : quarticRectangleCheck TrigTable.entry input rectangle179 = true := block128.2.1.1.2.2.1
+theorem checked188 : quarticRectangleCheck TrigTable.entry input rectangle188 = true := block128.2.1.1.2.2.2
+theorem checked277 : quarticRectangleCheck TrigTable.entry input rectangle277 = true := block128.2.1.2.1.1.1
+theorem checked066 : quarticRectangleCheck TrigTable.entry input rectangle066 = true := block128.2.1.2.1.1.2
+theorem checked116 : quarticRectangleCheck TrigTable.entry input rectangle116 = true := block128.2.1.2.1.2.1
+theorem checked117 : quarticRectangleCheck TrigTable.entry input rectangle117 = true := block128.2.1.2.1.2.2
+theorem checked118 : quarticRectangleCheck TrigTable.entry input rectangle118 = true := block128.2.1.2.2.1.1
+theorem checked119 : quarticRectangleCheck TrigTable.entry input rectangle119 = true := block128.2.1.2.2.1.2
+theorem checked126 : quarticRectangleCheck TrigTable.entry input rectangle126 = true := block128.2.1.2.2.2.1
+theorem checked025 : quarticRectangleCheck TrigTable.entry input rectangle025 = true := block128.2.1.2.2.2.2
+theorem checked026 : quarticRectangleCheck TrigTable.entry input rectangle026 = true := block128.2.2.1.1.1.1
+theorem checked029 : quarticRectangleCheck TrigTable.entry input rectangle029 = true := block128.2.2.1.1.1.2
+theorem checked260 : quarticRectangleCheck TrigTable.entry input rectangle260 = true := block128.2.2.1.1.2.1
+theorem checked189 : quarticRectangleCheck TrigTable.entry input rectangle189 = true := block128.2.2.1.1.2.2
+theorem checked278 : quarticRectangleCheck TrigTable.entry input rectangle278 = true := block128.2.2.1.2.1.1
+theorem checked261 : quarticRectangleCheck TrigTable.entry input rectangle261 = true := block128.2.2.1.2.1.2
+theorem checked279 : quarticRectangleCheck TrigTable.entry input rectangle279 = true := block128.2.2.1.2.2.1
+theorem checked280 : quarticRectangleCheck TrigTable.entry input rectangle280 = true := block128.2.2.1.2.2.2
+theorem checked067 : quarticRectangleCheck TrigTable.entry input rectangle067 = true := block128.2.2.2.1.1.1
+theorem checked068 : quarticRectangleCheck TrigTable.entry input rectangle068 = true := block128.2.2.2.1.1.2
+theorem checked069 : quarticRectangleCheck TrigTable.entry input rectangle069 = true := block128.2.2.2.1.2.1
+theorem checked127 : quarticRectangleCheck TrigTable.entry input rectangle127 = true := block128.2.2.2.1.2.2
+theorem checked128 : quarticRectangleCheck TrigTable.entry input rectangle128 = true := block128.2.2.2.2.1.1
+theorem checked262 : quarticRectangleCheck TrigTable.entry input rectangle262 = true := block128.2.2.2.2.1.2
+theorem checked190 : quarticRectangleCheck TrigTable.entry input rectangle190 = true := block128.2.2.2.2.2.1
+theorem checked281 : quarticRectangleCheck TrigTable.entry input rectangle281 = true := block128.2.2.2.2.2.2
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem block192 : ((((((lit 136 140 80 88 = true ∧ lit 136 140 128 136 = true) ∧ (lit 136 140 136 140 = true ∧ lit 136 144 88 96 = true)) ∧ ((lit 136 144 96 104 = true ∧ lit 136 144 104 112 = true) ∧ (lit 136 144 112 120 = true ∧ lit 136 144 120 128 = true))) ∧ (((lit 138 140 140 142 = true ∧ lit 140 142 82 84 = true) ∧ (lit 140 142 140 142 = true ∧ lit 140 142 142 144 = true)) ∧ ((lit 140 144 84 88 = true ∧ lit 140 144 128 136 = true) ∧ (lit 140 144 136 140 = true ∧ lit 142 144 82 84 = true)))) ∧ ((((lit 142 144 140 142 = true ∧ lit 142 144 142 144 = true) ∧ (lit 144 146 140 142 = true ∧ lit 144 146 142 144 = true)) ∧ ((lit 144 148 84 88 = true ∧ lit 144 148 136 140 = true) ∧ (lit 144 152 88 96 = true ∧ lit 144 152 96 104 = true))) ∧ (((lit 144 152 104 112 = true ∧ lit 144 152 112 120 = true) ∧ (lit 144 152 120 128 = true ∧ lit 144 152 128 136 = true)) ∧ ((lit 146 148 140 144 = true ∧ lit 148 150 86 88 = true) ∧ (lit 148 150 140 144 = true ∧ lit 148 152 136 140 = true))))) ∧ (((((lit 150 152 86 88 = true ∧ lit 150 152 140 144 = true) ∧ (lit 152 154 88 92 = true ∧ lit 152 154 140 144 = true)) ∧ ((lit 152 156 92 96 = true ∧ lit 152 156 136 140 = true) ∧ (lit 152 160 96 104 = true ∧ lit 152 160 104 112 = true))) ∧ (((lit 152 160 112 120 = true ∧ lit 152 160 120 128 = true) ∧ (lit 152 160 128 136 = true ∧ lit 154 156 90 92 = true)) ∧ ((lit 154 156 140 142 = true ∧ lit 154 156 142 144 = true) ∧ (lit 156 158 92 96 = true ∧ lit 156 158 140 142 = true)))) ∧ ((((lit 156 158 142 144 = true ∧ lit 156 160 136 140 = true) ∧ (lit 158 160 94 96 = true ∧ lit 158 160 140 142 = true)) ∧ ((lit 158 160 142 144 = true ∧ lit 160 162 94 96 = true) ∧ (lit 160 162 96 100 = true ∧ lit 160 162 140 142 = true))) ∧ (((lit 160 164 100 104 = true ∧ lit 160 164 104 112 = true) ∧ (lit 160 164 128 136 = true ∧ lit 160 164 136 140 = true)) ∧ ((lit 160 168 112 120 = true ∧ lit 160 168 120 128 = true) ∧ (lit 162 164 96 98 = true ∧ lit 162 164 98 100 = true)))))) := by
+  decide +kernel
+theorem checked065 : quarticRectangleCheck TrigTable.entry input rectangle065 = true := block192.1.1.1.1.1.1
+theorem checked075 : quarticRectangleCheck TrigTable.entry input rectangle075 = true := block192.1.1.1.1.1.2
+theorem checked129 : quarticRectangleCheck TrigTable.entry input rectangle129 = true := block192.1.1.1.1.2.1
+theorem checked027 : quarticRectangleCheck TrigTable.entry input rectangle027 = true := block192.1.1.1.1.2.2
+theorem checked030 : quarticRectangleCheck TrigTable.entry input rectangle030 = true := block192.1.1.1.2.1.1
+theorem checked031 : quarticRectangleCheck TrigTable.entry input rectangle031 = true := block192.1.1.1.2.1.2
+theorem checked032 : quarticRectangleCheck TrigTable.entry input rectangle032 = true := block192.1.1.1.2.2.1
+theorem checked033 : quarticRectangleCheck TrigTable.entry input rectangle033 = true := block192.1.1.1.2.2.2
+theorem checked282 : quarticRectangleCheck TrigTable.entry input rectangle282 = true := block192.1.1.2.1.1.1
+theorem checked263 : quarticRectangleCheck TrigTable.entry input rectangle263 = true := block192.1.1.2.1.1.2
+theorem checked283 : quarticRectangleCheck TrigTable.entry input rectangle283 = true := block192.1.1.2.1.2.1
+theorem checked284 : quarticRectangleCheck TrigTable.entry input rectangle284 = true := block192.1.1.2.1.2.2
+theorem checked113 : quarticRectangleCheck TrigTable.entry input rectangle113 = true := block192.1.1.2.2.1.1
+theorem checked076 : quarticRectangleCheck TrigTable.entry input rectangle076 = true := block192.1.1.2.2.1.2
+theorem checked130 : quarticRectangleCheck TrigTable.entry input rectangle130 = true := block192.1.1.2.2.2.1
+theorem checked264 : quarticRectangleCheck TrigTable.entry input rectangle264 = true := block192.1.1.2.2.2.2
+theorem checked285 : quarticRectangleCheck TrigTable.entry input rectangle285 = true := block192.1.2.1.1.1.1
+theorem checked286 : quarticRectangleCheck TrigTable.entry input rectangle286 = true := block192.1.2.1.1.1.2
+theorem checked287 : quarticRectangleCheck TrigTable.entry input rectangle287 = true := block192.1.2.1.1.2.1
+theorem checked288 : quarticRectangleCheck TrigTable.entry input rectangle288 = true := block192.1.2.1.1.2.2
+theorem checked114 : quarticRectangleCheck TrigTable.entry input rectangle114 = true := block192.1.2.1.2.1.1
+theorem checked131 : quarticRectangleCheck TrigTable.entry input rectangle131 = true := block192.1.2.1.2.1.2
+theorem checked028 : quarticRectangleCheck TrigTable.entry input rectangle028 = true := block192.1.2.1.2.2.1
+theorem checked034 : quarticRectangleCheck TrigTable.entry input rectangle034 = true := block192.1.2.1.2.2.2
+theorem checked035 : quarticRectangleCheck TrigTable.entry input rectangle035 = true := block192.1.2.2.1.1.1
+theorem checked038 : quarticRectangleCheck TrigTable.entry input rectangle038 = true := block192.1.2.2.1.1.2
+theorem checked039 : quarticRectangleCheck TrigTable.entry input rectangle039 = true := block192.1.2.2.1.2.1
+theorem checked044 : quarticRectangleCheck TrigTable.entry input rectangle044 = true := block192.1.2.2.1.2.2
+theorem checked191 : quarticRectangleCheck TrigTable.entry input rectangle191 = true := block192.1.2.2.2.1.1
+theorem checked265 : quarticRectangleCheck TrigTable.entry input rectangle265 = true := block192.1.2.2.2.1.2
+theorem checked192 : quarticRectangleCheck TrigTable.entry input rectangle192 = true := block192.1.2.2.2.2.1
+theorem checked132 : quarticRectangleCheck TrigTable.entry input rectangle132 = true := block192.1.2.2.2.2.2
+theorem checked266 : quarticRectangleCheck TrigTable.entry input rectangle266 = true := block192.2.1.1.1.1.1
+theorem checked193 : quarticRectangleCheck TrigTable.entry input rectangle193 = true := block192.2.1.1.1.1.2
+theorem checked180 : quarticRectangleCheck TrigTable.entry input rectangle180 = true := block192.2.1.1.1.2.1
+theorem checked194 : quarticRectangleCheck TrigTable.entry input rectangle194 = true := block192.2.1.1.1.2.2
+theorem checked115 : quarticRectangleCheck TrigTable.entry input rectangle115 = true := block192.2.1.1.2.1.1
+theorem checked133 : quarticRectangleCheck TrigTable.entry input rectangle133 = true := block192.2.1.1.2.1.2
+theorem checked036 : quarticRectangleCheck TrigTable.entry input rectangle036 = true := block192.2.1.1.2.2.1
+theorem checked037 : quarticRectangleCheck TrigTable.entry input rectangle037 = true := block192.2.1.1.2.2.2
+theorem checked040 : quarticRectangleCheck TrigTable.entry input rectangle040 = true := block192.2.1.2.1.1.1
+theorem checked041 : quarticRectangleCheck TrigTable.entry input rectangle041 = true := block192.2.1.2.1.1.2
+theorem checked045 : quarticRectangleCheck TrigTable.entry input rectangle045 = true := block192.2.1.2.1.2.1
+theorem checked267 : quarticRectangleCheck TrigTable.entry input rectangle267 = true := block192.2.1.2.1.2.2
+theorem checked289 : quarticRectangleCheck TrigTable.entry input rectangle289 = true := block192.2.1.2.2.1.1
+theorem checked290 : quarticRectangleCheck TrigTable.entry input rectangle290 = true := block192.2.1.2.2.1.2
+theorem checked181 : quarticRectangleCheck TrigTable.entry input rectangle181 = true := block192.2.1.2.2.2.1
+theorem checked291 : quarticRectangleCheck TrigTable.entry input rectangle291 = true := block192.2.1.2.2.2.2
+theorem checked292 : quarticRectangleCheck TrigTable.entry input rectangle292 = true := block192.2.2.1.1.1.1
+theorem checked134 : quarticRectangleCheck TrigTable.entry input rectangle134 = true := block192.2.2.1.1.1.2
+theorem checked268 : quarticRectangleCheck TrigTable.entry input rectangle268 = true := block192.2.2.1.1.2.1
+theorem checked293 : quarticRectangleCheck TrigTable.entry input rectangle293 = true := block192.2.2.1.1.2.2
+theorem checked294 : quarticRectangleCheck TrigTable.entry input rectangle294 = true := block192.2.2.1.2.1.1
+theorem checked269 : quarticRectangleCheck TrigTable.entry input rectangle269 = true := block192.2.2.1.2.1.2
+theorem checked182 : quarticRectangleCheck TrigTable.entry input rectangle182 = true := block192.2.2.1.2.2.1
+theorem checked295 : quarticRectangleCheck TrigTable.entry input rectangle295 = true := block192.2.2.1.2.2.2
+theorem checked120 : quarticRectangleCheck TrigTable.entry input rectangle120 = true := block192.2.2.2.1.1.1
+theorem checked070 : quarticRectangleCheck TrigTable.entry input rectangle070 = true := block192.2.2.2.1.1.2
+theorem checked077 : quarticRectangleCheck TrigTable.entry input rectangle077 = true := block192.2.2.2.1.2.1
+theorem checked135 : quarticRectangleCheck TrigTable.entry input rectangle135 = true := block192.2.2.2.1.2.2
+theorem checked042 : quarticRectangleCheck TrigTable.entry input rectangle042 = true := block192.2.2.2.2.1.1
+theorem checked043 : quarticRectangleCheck TrigTable.entry input rectangle043 = true := block192.2.2.2.2.1.2
+theorem checked270 : quarticRectangleCheck TrigTable.entry input rectangle270 = true := block192.2.2.2.2.2.1
+theorem checked271 : quarticRectangleCheck TrigTable.entry input rectangle271 = true := block192.2.2.2.2.2.2
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem block256 : ((((((lit 162 164 140 142 = true ∧ lit 164 166 98 100 = true) ∧ (lit 164 166 100 104 = true ∧ lit 164 166 136 140 = true)) ∧ ((lit 164 166 140 142 = true ∧ lit 164 168 104 112 = true) ∧ (lit 164 168 128 136 = true ∧ lit 166 168 102 104 = true))) ∧ (((lit 166 168 136 140 = true ∧ lit 168 170 104 108 = true) ∧ (lit 168 170 136 140 = true ∧ lit 168 172 108 112 = true)) ∧ ((lit 168 172 112 120 = true ∧ lit 168 172 120 128 = true) ∧ (lit 168 172 128 136 = true ∧ lit 170 172 106 108 = true)))) ∧ ((((lit 170 172 136 138 = true ∧ lit 172 174 108 112 = true) ∧ (lit 172 174 132 136 = true ∧ lit 172 174 136 138 = true)) ∧ ((lit 172 176 112 116 = true ∧ lit 172 176 116 120 = true) ∧ (lit 172 176 120 128 = true ∧ lit 172 176 128 132 = true))) ∧ (((lit 174 176 132 136 = true ∧ lit 176 178 114 116 = true) ∧ (lit 176 178 116 120 = true ∧ lit 176 178 128 132 = true)) ∧ ((lit 176 178 132 134 = true ∧ lit 176 178 134 136 = true) ∧ (lit 176 180 120 124 = true ∧ lit 176 180 124 128 = true))))) ∧ (((((lit 178 180 118 120 = true ∧ lit 178 180 128 132 = true) ∧ (lit 178 180 132 134 = true ∧ lit 180 182 124 128 = true)) ∧ ((lit 180 182 128 130 = true ∧ lit 190 192 144 146 = true) ∧ (lit 190 192 146 148 = true ∧ lit 192 194 142 144 = true))) ∧ (((lit 192 194 144 146 = true ∧ lit 192 194 146 148 = true) ∧ (lit 194 196 142 144 = true ∧ lit 194 196 144 146 = true)) ∧ ((lit 194 196 146 148 = true ∧ lit 196 198 140 142 = true) ∧ (lit 196 198 142 144 = true ∧ lit 196 198 144 146 = true)))) ∧ ((((lit 196 198 146 148 = true ∧ lit 198 200 140 142 = true) ∧ (lit 198 200 142 144 = true ∧ lit 198 200 144 146 = true)) ∧ ((lit 198 200 146 148 = true ∧ lit 200 202 140 142 = true) ∧ (lit 200 202 142 144 = true ∧ lit 200 202 144 146 = true))) ∧ (((lit 200 202 146 148 = true ∧ lit 202 204 138 140 = true) ∧ (lit 202 204 140 144 = true ∧ lit 202 204 144 146 = true)) ∧ ((lit 204 206 138 140 = true ∧ lit 204 206 140 144 = true) ∧ (lit 204 206 144 146 = true ∧ lit 206 208 136 138 = true)))))) := by
+  decide +kernel
+theorem checked296 : quarticRectangleCheck TrigTable.entry input rectangle296 = true := block256.1.1.1.1.1.1
+theorem checked272 : quarticRectangleCheck TrigTable.entry input rectangle272 = true := block256.1.1.1.1.1.2
+theorem checked183 : quarticRectangleCheck TrigTable.entry input rectangle183 = true := block256.1.1.1.1.2.1
+theorem checked195 : quarticRectangleCheck TrigTable.entry input rectangle195 = true := block256.1.1.1.1.2.2
+theorem checked297 : quarticRectangleCheck TrigTable.entry input rectangle297 = true := block256.1.1.1.2.1.1
+theorem checked071 : quarticRectangleCheck TrigTable.entry input rectangle071 = true := block256.1.1.1.2.1.2
+theorem checked078 : quarticRectangleCheck TrigTable.entry input rectangle078 = true := block256.1.1.1.2.2.1
+theorem checked273 : quarticRectangleCheck TrigTable.entry input rectangle273 = true := block256.1.1.1.2.2.2
+theorem checked196 : quarticRectangleCheck TrigTable.entry input rectangle196 = true := block256.1.1.2.1.1.1
+theorem checked184 : quarticRectangleCheck TrigTable.entry input rectangle184 = true := block256.1.1.2.1.1.2
+theorem checked199 : quarticRectangleCheck TrigTable.entry input rectangle199 = true := block256.1.1.2.1.2.1
+theorem checked121 : quarticRectangleCheck TrigTable.entry input rectangle121 = true := block256.1.1.2.1.2.2
+theorem checked072 : quarticRectangleCheck TrigTable.entry input rectangle072 = true := block256.1.1.2.2.1.1
+theorem checked073 : quarticRectangleCheck TrigTable.entry input rectangle073 = true := block256.1.1.2.2.1.2
+theorem checked079 : quarticRectangleCheck TrigTable.entry input rectangle079 = true := block256.1.1.2.2.2.1
+theorem checked274 : quarticRectangleCheck TrigTable.entry input rectangle274 = true := block256.1.1.2.2.2.2
+theorem checked298 : quarticRectangleCheck TrigTable.entry input rectangle298 = true := block256.1.2.1.1.1.1
+theorem checked185 : quarticRectangleCheck TrigTable.entry input rectangle185 = true := block256.1.2.1.1.1.2
+theorem checked197 : quarticRectangleCheck TrigTable.entry input rectangle197 = true := block256.1.2.1.1.2.1
+theorem checked299 : quarticRectangleCheck TrigTable.entry input rectangle299 = true := block256.1.2.1.1.2.2
+theorem checked122 : quarticRectangleCheck TrigTable.entry input rectangle122 = true := block256.1.2.1.2.1.1
+theorem checked123 : quarticRectangleCheck TrigTable.entry input rectangle123 = true := block256.1.2.1.2.1.2
+theorem checked074 : quarticRectangleCheck TrigTable.entry input rectangle074 = true := block256.1.2.1.2.2.1
+theorem checked136 : quarticRectangleCheck TrigTable.entry input rectangle136 = true := block256.1.2.1.2.2.2
+theorem checked198 : quarticRectangleCheck TrigTable.entry input rectangle198 = true := block256.1.2.2.1.1.1
+theorem checked275 : quarticRectangleCheck TrigTable.entry input rectangle275 = true := block256.1.2.2.1.1.2
+theorem checked186 : quarticRectangleCheck TrigTable.entry input rectangle186 = true := block256.1.2.2.1.2.1
+theorem checked200 : quarticRectangleCheck TrigTable.entry input rectangle200 = true := block256.1.2.2.1.2.2
+theorem checked300 : quarticRectangleCheck TrigTable.entry input rectangle300 = true := block256.1.2.2.2.1.1
+theorem checked301 : quarticRectangleCheck TrigTable.entry input rectangle301 = true := block256.1.2.2.2.1.2
+theorem checked124 : quarticRectangleCheck TrigTable.entry input rectangle124 = true := block256.1.2.2.2.2.1
+theorem checked125 : quarticRectangleCheck TrigTable.entry input rectangle125 = true := block256.1.2.2.2.2.2
+theorem checked276 : quarticRectangleCheck TrigTable.entry input rectangle276 = true := block256.2.1.1.1.1.1
+theorem checked201 : quarticRectangleCheck TrigTable.entry input rectangle201 = true := block256.2.1.1.1.1.2
+theorem checked302 : quarticRectangleCheck TrigTable.entry input rectangle302 = true := block256.2.1.1.1.2.1
+theorem checked187 : quarticRectangleCheck TrigTable.entry input rectangle187 = true := block256.2.1.1.1.2.2
+theorem checked303 : quarticRectangleCheck TrigTable.entry input rectangle303 = true := block256.2.1.1.2.1.1
+theorem checked304 : quarticRectangleCheck TrigTable.entry input rectangle304 = true := block256.2.1.1.2.1.2
+theorem checked305 : quarticRectangleCheck TrigTable.entry input rectangle305 = true := block256.2.1.1.2.2.1
+theorem checked306 : quarticRectangleCheck TrigTable.entry input rectangle306 = true := block256.2.1.1.2.2.2
+theorem checked318 : quarticRectangleCheck TrigTable.entry input rectangle318 = true := block256.2.1.2.1.1.1
+theorem checked319 : quarticRectangleCheck TrigTable.entry input rectangle319 = true := block256.2.1.2.1.1.2
+theorem checked307 : quarticRectangleCheck TrigTable.entry input rectangle307 = true := block256.2.1.2.1.2.1
+theorem checked320 : quarticRectangleCheck TrigTable.entry input rectangle320 = true := block256.2.1.2.1.2.2
+theorem checked321 : quarticRectangleCheck TrigTable.entry input rectangle321 = true := block256.2.1.2.2.1.1
+theorem checked308 : quarticRectangleCheck TrigTable.entry input rectangle308 = true := block256.2.1.2.2.1.2
+theorem checked309 : quarticRectangleCheck TrigTable.entry input rectangle309 = true := block256.2.1.2.2.2.1
+theorem checked322 : quarticRectangleCheck TrigTable.entry input rectangle322 = true := block256.2.1.2.2.2.2
+theorem checked323 : quarticRectangleCheck TrigTable.entry input rectangle323 = true := block256.2.2.1.1.1.1
+theorem checked310 : quarticRectangleCheck TrigTable.entry input rectangle310 = true := block256.2.2.1.1.1.2
+theorem checked311 : quarticRectangleCheck TrigTable.entry input rectangle311 = true := block256.2.2.1.1.2.1
+theorem checked324 : quarticRectangleCheck TrigTable.entry input rectangle324 = true := block256.2.2.1.1.2.2
+theorem checked325 : quarticRectangleCheck TrigTable.entry input rectangle325 = true := block256.2.2.1.2.1.1
+theorem checked313 : quarticRectangleCheck TrigTable.entry input rectangle313 = true := block256.2.2.1.2.1.2
+theorem checked314 : quarticRectangleCheck TrigTable.entry input rectangle314 = true := block256.2.2.1.2.2.1
+theorem checked326 : quarticRectangleCheck TrigTable.entry input rectangle326 = true := block256.2.2.1.2.2.2
+theorem checked327 : quarticRectangleCheck TrigTable.entry input rectangle327 = true := block256.2.2.2.1.1.1
+theorem checked312 : quarticRectangleCheck TrigTable.entry input rectangle312 = true := block256.2.2.2.1.1.2
+theorem checked202 : quarticRectangleCheck TrigTable.entry input rectangle202 = true := block256.2.2.2.1.2.1
+theorem checked328 : quarticRectangleCheck TrigTable.entry input rectangle328 = true := block256.2.2.2.1.2.2
+theorem checked315 : quarticRectangleCheck TrigTable.entry input rectangle315 = true := block256.2.2.2.2.1.1
+theorem checked203 : quarticRectangleCheck TrigTable.entry input rectangle203 = true := block256.2.2.2.2.1.2
+theorem checked329 : quarticRectangleCheck TrigTable.entry input rectangle329 = true := block256.2.2.2.2.2.1
+theorem checked316 : quarticRectangleCheck TrigTable.entry input rectangle316 = true := block256.2.2.2.2.2.2
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem block320 : (((((lit 206 208 138 140 = true ∧ lit 206 208 140 144 = true) ∧ (lit 206 208 144 146 = true ∧ lit 208 210 136 138 = true)) ∧ ((lit 208 210 138 140 = true ∧ lit 208 210 140 144 = true) ∧ (lit 208 210 144 146 = true ∧ lit 210 212 136 140 = true))) ∧ (((lit 210 212 140 144 = true ∧ lit 212 214 136 140 = true) ∧ (lit 212 214 140 142 = true ∧ lit 212 214 142 144 = true)) ∧ ((lit 214 216 134 136 = true ∧ lit 214 216 136 140 = true) ∧ (lit 214 216 140 142 = true ∧ lit 214 216 142 144 = true)))) ∧ ((((lit 216 218 134 136 = true ∧ lit 216 218 136 140 = true) ∧ (lit 216 218 140 142 = true ∧ lit 218 220 134 136 = true)) ∧ ((lit 218 220 136 140 = true ∧ lit 218 220 140 142 = true) ∧ (lit 220 222 134 136 = true ∧ lit 220 222 136 140 = true))) ∧ (((lit 222 224 132 134 = true ∧ lit 222 224 134 136 = true) ∧ (lit 222 224 136 138 = true ∧ lit 222 224 138 140 = true)) ∧ ((lit 224 226 132 134 = true ∧ lit 224 226 134 136 = true) ∧ (lit 226 228 132 134 = true ∧ lit 226 228 134 136 = true))))) := by
+  decide +kernel
+theorem checked317 : quarticRectangleCheck TrigTable.entry input rectangle317 = true := block320.1.1.1.1.1
+theorem checked204 : quarticRectangleCheck TrigTable.entry input rectangle204 = true := block320.1.1.1.1.2
+theorem checked330 : quarticRectangleCheck TrigTable.entry input rectangle330 = true := block320.1.1.1.2.1
+theorem checked332 : quarticRectangleCheck TrigTable.entry input rectangle332 = true := block320.1.1.1.2.2
+theorem checked333 : quarticRectangleCheck TrigTable.entry input rectangle333 = true := block320.1.1.2.1.1
+theorem checked206 : quarticRectangleCheck TrigTable.entry input rectangle206 = true := block320.1.1.2.1.2
+theorem checked347 : quarticRectangleCheck TrigTable.entry input rectangle347 = true := block320.1.1.2.2.1
+theorem checked205 : quarticRectangleCheck TrigTable.entry input rectangle205 = true := block320.1.1.2.2.2
+theorem checked207 : quarticRectangleCheck TrigTable.entry input rectangle207 = true := block320.1.2.1.1.1
+theorem checked208 : quarticRectangleCheck TrigTable.entry input rectangle208 = true := block320.1.2.1.1.2
+theorem checked334 : quarticRectangleCheck TrigTable.entry input rectangle334 = true := block320.1.2.1.2.1
+theorem checked335 : quarticRectangleCheck TrigTable.entry input rectangle335 = true := block320.1.2.1.2.2
+theorem checked331 : quarticRectangleCheck TrigTable.entry input rectangle331 = true := block320.1.2.2.1.1
+theorem checked209 : quarticRectangleCheck TrigTable.entry input rectangle209 = true := block320.1.2.2.1.2
+theorem checked336 : quarticRectangleCheck TrigTable.entry input rectangle336 = true := block320.1.2.2.2.1
+theorem checked337 : quarticRectangleCheck TrigTable.entry input rectangle337 = true := block320.1.2.2.2.2
+theorem checked338 : quarticRectangleCheck TrigTable.entry input rectangle338 = true := block320.2.1.1.1.1
+theorem checked210 : quarticRectangleCheck TrigTable.entry input rectangle210 = true := block320.2.1.1.1.2
+theorem checked343 : quarticRectangleCheck TrigTable.entry input rectangle343 = true := block320.2.1.1.2.1
+theorem checked339 : quarticRectangleCheck TrigTable.entry input rectangle339 = true := block320.2.1.1.2.2
+theorem checked211 : quarticRectangleCheck TrigTable.entry input rectangle211 = true := block320.2.1.2.1.1
+theorem checked344 : quarticRectangleCheck TrigTable.entry input rectangle344 = true := block320.2.1.2.1.2
+theorem checked340 : quarticRectangleCheck TrigTable.entry input rectangle340 = true := block320.2.1.2.2.1
+theorem checked212 : quarticRectangleCheck TrigTable.entry input rectangle212 = true := block320.2.1.2.2.2
+theorem checked341 : quarticRectangleCheck TrigTable.entry input rectangle341 = true := block320.2.2.1.1.1
+theorem checked342 : quarticRectangleCheck TrigTable.entry input rectangle342 = true := block320.2.2.1.1.2
+theorem checked345 : quarticRectangleCheck TrigTable.entry input rectangle345 = true := block320.2.2.1.2.1
+theorem checked346 : quarticRectangleCheck TrigTable.entry input rectangle346 = true := block320.2.2.1.2.2
+theorem checked348 : quarticRectangleCheck TrigTable.entry input rectangle348 = true := block320.2.2.2.1.1
+theorem checked349 : quarticRectangleCheck TrigTable.entry input rectangle349 = true := block320.2.2.2.1.2
+theorem checked350 : quarticRectangleCheck TrigTable.entry input rectangle350 = true := block320.2.2.2.2.1
+theorem checked351 : quarticRectangleCheck TrigTable.entry input rectangle351 = true := block320.2.2.2.2.2
+end EHP.QuarticCertificates.S2P096
+end
