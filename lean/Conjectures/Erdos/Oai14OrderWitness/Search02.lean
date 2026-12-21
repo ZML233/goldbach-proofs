@@ -1,0 +1,387 @@
+import Conjectures.Erdos.Oai14OrderWitness.Scan
+import Conjectures.Erdos.Oai14OrderWitness.Inv0
+import Conjectures.Erdos.Oai14OrderWitness.Inv2
+/-
+SPDX-License-Identifier: Apache-2.0
+
+Checked intervals for tags 0 and 0, marked addend.
+-/
+
+namespace OrderTriple.Witness
+open Packed
+noncomputable section
+
+def z18TagCode := markedList 2 198 203 64 150 library2 [0x3be003be0036f9036f003a9b037a303fb903d6e0265f0265f007990079900b0000a47010e800a850283b023e0,0x3e6603e6603dc103db803f0b03df00400003fbf02de002de00102301023014ab0138b01dc70142403848032b2,0x35e9035e901d8501d8502225020e702bb50223603ab1039a000de900de90004b0004b0005100036003a900377004ee0010e0121d00f4d,0x39d7039d702be502be502ed502e060350802ea403d3e03c1d0138901389001ae001ae0028d0025d00858005f500bd2005d001f7001c75,0x3cc103cc1036b2036b2038490377c03c5a037ac03ff203ec001b1901b190069500695008600082100fbc00c5c0146b00cc302d8c02a64]
+set_option maxRecDepth 32000 in
+def z18Tag : Cache z18TagCode := fromSum (Eq.refl (1+z18TagCode))
+
+def z18M : Nat := (0x1e0000000240000026c00000080000002bc02bc00f400f402a402a4018c012402d402d4019001a002b002e4019801d4029c034401a002500274031c01a402880298039401ac03040000044400000384000004080000038c0000040000000394000003c00000039c000003b0000003a000000374000003a80000035c000003b00000033c000003b <<< 12290)
+def z18R : Nat := 0x71389c2e170381bedf6f379badd6e371b6db6d369b2d96c361aed76b359aad569b4da4d268b459ecf673399ecc67b2d9cc866b1596c46530d90c26330588c0
+def z18TCode := makeCrate true 4127 15 13 z18Tag.val
+set_option maxRecDepth 32000 in
+def z18T : Cache z18TCode := fromSum (Eq.refl (1+z18TCode))
+
+def z18UCode := makeCrate true 4127 12 5 (fetch false z18M shelves0)
+set_option maxRecDepth 32000 in
+def z18U : Cache z18UCode := fromSum (Eq.refl (1+z18UCode))
+
+def z18VCode := makeCrate false 4127 11 3 (fetch true z18M shelves0)
+set_option maxRecDepth 32000 in
+def z18V : Cache z18VCode := fromSum (Eq.refl (1+z18VCode))
+
+def z18B : Bundle := ⟨4127,13,5,3,z18T.val,z18U.val,z18V.val⟩
+
+def z18J := schedule false z18B
+set_option maxRecDepth 32000 in
+theorem z18P : patrol ⟨0,0,false⟩ ⟨198,203,64,150,0,228⟩ z18M z18R z18B 105618184 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z18C0 : intervalOK 4127 z18J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z18C1 : intervalOK 4127 z18J 18000000 36000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z18C2 : intervalOK 4127 z18J 36000000 54000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z18C3 : intervalOK 4127 z18J 54000000 72000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z18C4 : intervalOK 4127 z18J 72000000 90000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z18C5 : intervalOK 4127 z18J 90000000 105618184 = true := by decide +kernel
+
+theorem z18Part0 : Scan 4127 z18J 0 105618184 :=
+  (Scan.join (Scan.join (Scan.part z18C0) (Scan.join (Scan.part z18C1) (Scan.part z18C2))) (Scan.join (Scan.part z18C3) (Scan.join (Scan.part z18C4) (Scan.part z18C5))))
+theorem z18Passed : Scan 4127 z18J 0 105618184 :=
+  z18Part0
+
+def z19R : Nat := 0x71389c2e170381bedf6f379badd6e371b6db6d369b2d96c361aed76b359aad569b4da4d268b459ecf673399acd6633196cb6532992c9
+set_option maxRecDepth 12000 in
+theorem z19None : profileOK ⟨0,0,false⟩ ⟨198,203,150,8192,0,228⟩ 0 z19R = true := by decide +kernel
+
+def z20TagCode := markedList 2 203 209 0 21 library2 [0x3e7003e7003dd403dd403dcd03dcd03e1403e1403ff203ff2024cd024cd00f3c00f3c01176011760162501625015690156902d8c02d8c,0x2fee02fee01ca701ca701ee601ee6023cf023cf023bd023bd03d4a03d4a00da700da70050b0050b0031900319000de000de004aa004aa00380003800017000170004b4004b4,0x36880368802b2202b2202c9c02c9c030720307202e3202e3203e2303e2301205012050061f0061f0049a0049a002e0002e00072b0072b006490064900818008180124301243,0x3b4303b430363b0363b036bd036bd0391a0391a036df036df03f0803f08016810168100a8400a84009a6009a6008810088100d6f00d6f00c4b00c4b0104201042020a4020a4,0x3e2703e2703d8603d8603d7203d7203e7603e7603e7703e7703ffb03ffb01b2901b29012a8012a80124a0124a011da011da016b4016b40153a0153a019910199102fde02fde,0x20000200001e5901e5901f5101f5101f1e01f1e0240a0240a0223602236028db028db0400004000002d2002d2000100001000075000750026b0026b00277002770034400344003420034200a3f00a3f00000000000000000000]
+set_option maxRecDepth 32000 in
+def z20Tag : Cache z20TagCode := fromSum (Eq.refl (1+z20TagCode))
+
+theorem z20Empty : z20Tag.val = 1 := by decide +kernel
+
+def z21TagCode := markedList 2 203 209 21 64 library2 [0x3e7003e7003dd403dd403dcd03dcd03e1403e1403ffa03ff2024cd024cd00f3c00f3c011760117601625016250163201569039f102d8c,0x2fee02fee01ca701ca701ee601ee6023cf023cf02495023bd03e2303d4a00da700da70050b0050b0031900319000de000de004aa004aa00380003800017000170010ff004b4,0x36880368802b2202b2202c9c02c9c030720307202f1702e3203f0803e2301205012050061f0061f0049a0049a002e0002e00072b0072b0064900649008180081801f4c01243,0x3b4303b430363b0363b036bd036bd0391a0391a037d2036df03ffb03f08016810168100a8400a84009a6009a6008810088100d6f00d6f00c4b00c4b010420104202e71020a4,0x3e2703e2703d8603d8603d7203d7203e7603e7603e7c03e770400003ffb01b2901b29012a8012a80124a0124a011da011da016b4016b40153a0153a01b8b0199103e7e02fde,0x20000200001e5901e5901f5101f5101f1e01f1e0240a0240a022360223602afc028db0400004000002d2002d2000100001000075000750026b0026b0027700277003440034400342003420135800a3f00333000000033200000]
+set_option maxRecDepth 32000 in
+def z21Tag : Cache z21TagCode := fromSum (Eq.refl (1+z21TagCode))
+
+def z21M : Nat := (0x640000000b00000060000000198000006e006e002c801f80930068004a802f808c0079004b80358086807c004c804580800080004d004c007b808a804e005c00780091804f006b807380ab804f8072800000af00000082800000b400000092000000b9800000a1800000ba800000ab000000b5000000ac000000aa000000ac800000a9000000ad8000009e000000ae8000009c000000af00000093000000b00000008a000000b <<< 12357)
+def z21R : Nat := 0x71389c2e170381bedf6f379badd6e371b6db6cb65b0d86bb5daad56a351a4d26a345a8ce69b2da4c7683199ec566b1196c364b098cc1
+def z21TCode := makeCrate true 10607 15 4 z21Tag.val
+set_option maxRecDepth 32000 in
+def z21T : Cache z21TCode := fromSum (Eq.refl (1+z21TCode))
+
+def z21UCode := makeCrate true 10607 13 4 (fetch false z21M shelves0)
+set_option maxRecDepth 32000 in
+def z21U : Cache z21UCode := fromSum (Eq.refl (1+z21UCode))
+
+def z21VCode := makeCrate false 10607 12 3 (fetch true z21M shelves0)
+set_option maxRecDepth 32000 in
+def z21V : Cache z21VCode := fromSum (Eq.refl (1+z21VCode))
+
+def z21B : Bundle := ⟨10607,4,4,3,z21T.val,z21U.val,z21V.val⟩
+
+def z21J := schedule false z21B
+set_option maxRecDepth 32000 in
+theorem z21P : patrol ⟨0,0,false⟩ ⟨203,209,21,64,0,228⟩ z21M z21R z21B 147840366 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C0 : intervalOK 10607 z21J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C1 : intervalOK 10607 z21J 18000000 36000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C2 : intervalOK 10607 z21J 36000000 54000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C3 : intervalOK 10607 z21J 54000000 72000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C4 : intervalOK 10607 z21J 72000000 90000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C5 : intervalOK 10607 z21J 90000000 108000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C6 : intervalOK 10607 z21J 108000000 126000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C7 : intervalOK 10607 z21J 126000000 144000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z21C8 : intervalOK 10607 z21J 144000000 147840366 = true := by decide +kernel
+
+theorem z21Part0 : Scan 10607 z21J 0 147840366 :=
+  (Scan.join (Scan.join (Scan.join (Scan.part z21C0) (Scan.part z21C1)) (Scan.join (Scan.part z21C2) (Scan.part z21C3))) (Scan.join (Scan.join (Scan.part z21C4) (Scan.part z21C5)) (Scan.join (Scan.part z21C6) (Scan.join (Scan.part z21C7) (Scan.part z21C8)))))
+theorem z21Passed : Scan 10607 z21J 0 147840366 :=
+  z21Part0
+
+def z22TagCode := markedList 2 203 209 64 128 library2 [0x3e7003e7003dd403dd403dde03dcd03f1603e140400003ffa024cd024cd00f3c00f3c01176011760182e01625020dd0163203d4a039f1,0x2fee02fee01ca701ca701ee601ee6025d0023cf02d190249503e2303e2300da700da70050b0050b0031900319000de000de004df004aa0038500380007970017001243010ff,0x36880368802b2202b2202c9c02c9c030d703072035e802f1703f0803f0801205012050061f0061f0049a0049a002e0002e0008100072b008710064900fba00818020a401f4c,0x3b4303b430363b0363b036bd036bd039560391a03dde037d203ffb03ffb016810168100a8400a84009a6009a6008810088100e6c00d6f00f4200c4b019000104202fde02e71,0x3e2703e2703d8603d8603d7203d7203e8b03e7603fc803e7c040000400001b2901b29012a8012a80124a0124a011da011da017e7016b401a070153a0284201b8b0400003e7e,0x20000200001e5901e5901f5101f5101f1e01f1e025240240a0283b022360312002afc0400004000002d2002d200010000100007500075002a10026b0028a00277003440034400968003420168a0135800333003330033200332]
+set_option maxRecDepth 32000 in
+def z22Tag : Cache z22TagCode := fromSum (Eq.refl (1+z22TagCode))
+
+def z22M : Nat := (0xc800000016000000c000000033000000b800dc0034003f00af00d00036005f00a900f20038006b00a100f80039008b009b00fd003b009100af00f7003d0093000000eb00000094000000e200000096000000d800000098000000d100000099000000c30000009b000000c00000009b <<< 12800)
+def z22R : Nat := 0x71389c2e170381bedf6f379badd6e371b6db6cb65b0d86bb5daad56a351a4d26a345a8ce69b35a4cc6832d9eca66b2596c8
+def z22TCode := makeCrate true 5387 15 12 z22Tag.val
+set_option maxRecDepth 32000 in
+def z22T : Cache z22TCode := fromSum (Eq.refl (1+z22TCode))
+
+def z22UCode := makeCrate true 5387 12 3 (fetch false z22M shelves0)
+set_option maxRecDepth 32000 in
+def z22U : Cache z22UCode := fromSum (Eq.refl (1+z22UCode))
+
+def z22VCode := makeCrate false 5387 11 2 (fetch true z22M shelves0)
+set_option maxRecDepth 32000 in
+def z22V : Cache z22VCode := fromSum (Eq.refl (1+z22VCode))
+
+def z22B : Bundle := ⟨5387,12,3,2,z22T.val,z22U.val,z22V.val⟩
+
+def z22J := schedule false z22B
+set_option maxRecDepth 32000 in
+theorem z22P : patrol ⟨0,0,false⟩ ⟨203,209,64,128,0,228⟩ z22M z22R z22B 84134166 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z22C0 : intervalOK 5387 z22J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z22C1 : intervalOK 5387 z22J 18000000 36000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z22C2 : intervalOK 5387 z22J 36000000 54000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z22C3 : intervalOK 5387 z22J 54000000 72000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z22C4 : intervalOK 5387 z22J 72000000 84134166 = true := by decide +kernel
+
+theorem z22Part0 : Scan 5387 z22J 0 84134166 :=
+  (Scan.join (Scan.join (Scan.part z22C0) (Scan.part z22C1)) (Scan.join (Scan.part z22C2) (Scan.join (Scan.part z22C3) (Scan.part z22C4))))
+theorem z22Passed : Scan 5387 z22J 0 84134166 :=
+  z22Part0
+
+def z23R : Nat := 0x1c4e270b85c0e06fb7dbcde6eb75b8dc6db6db2d96c361aed76ab55a8d469b4da4d268b45a0d067b3d9cce
+set_option maxRecDepth 12000 in
+theorem z23None : profileOK ⟨0,0,false⟩ ⟨203,209,128,8192,0,228⟩ 0 z23R = true := by decide +kernel
+
+def z24TagCode := markedList 2 209 213 0 17 library2 [0x20000200002c1102c1102d0302d0302cd602cd60304f0304f02e5f02e5f031200312004000040000050200502001a8001a80026500265004fa004fa004e8004e8006570065700968009680168a0168a00333003330033200332,0x20000200003657036570374303743036f3036f3038ca038ca03765037650387a0387a040000400000a8400a840070000700007eb007eb00b3b00b3b00b6000b6000c3600c36010ee010ee023930239300696006960069500695,0x20000200003cee03cee03dce03dce03d7303d7303e7303e7303db703db703f7303f730400004000013bd013bd010260102601157011570144d0144d0157f0157f01476014760197e0197e031600316000a2c00a2c00a2c00a2c,(0x10550105500ee900ee900f6b00f6b010cc810cc811b5811b581092810928144c0144c0200002000006fc806fc806fc806fc80168001680006b8006b801fa801fa803f3803f3800fb000fb00272002720005700057000b8000b80051f0051f <<< 161)]
+set_option maxRecDepth 32000 in
+def z24Tag : Cache z24TagCode := fromSum (Eq.refl (1+z24TagCode))
+
+theorem z24Empty : z24Tag.val = 1 := by decide +kernel
+
+def z25TagCode := markedList 2 209 213 17 81 library2 [0x20000200002c1102c1102d0302d0302cd602cd60304f0304f02e5f02e5f0352c0312004000040000050200502001a8001a80026500265004fa004fa004e8004e800657006570096800968023930168a00696003330069500332,0x20000200003657036570374303743036f3036f3038ca038ca037650376503cc50387a040000400000a8400a840070000700007eb007eb00b3b00b3b00b6000b6000c3600c36010ee010ee031600239300a2c0069600a2c00695,0x20000200003cee03cee03dce03dce03d7303d7303e7303e7303db703db703f8903f730400004000013bd013bd010260102601157011570144d0144d0157f0157f014760147601df40197e040000316000df900a2c00df900a2c,0x20aa020aa01dd201dd201ed601ed602199021990236b0236b021250212502d6902898040000400000df900df900df900df9002d0002d0000d7000d7003f5003f5007e7007e7001f6001f6004e4004e4000ae000ae00170001700135700a3e0033300000003320000000407000000040700000]
+set_option maxRecDepth 32000 in
+def z25Tag : Cache z25TagCode := fromSum (Eq.refl (1+z25TagCode))
+
+def z25M : Nat := (0xb20000000f000000e40000002c0000010300da0052003900f900f90054005800ee010a0056006500e401260057008400dc01320059009200000138000000b100000156000000d000000149000000d30000013c000000d500000131000000d600000123000000d800000119000000d90000010b000000d9 <<< 12992)
+def z25R : Nat := 0x1c4e270b85c0e06fb7dbadd6e371b6db6cb65b0d86b359b0d56c349accf6ab39a6cd68b319ecb
+def z25TCode := makeCrate true 6323 15 7 z25Tag.val
+set_option maxRecDepth 32000 in
+def z25T : Cache z25TCode := fromSum (Eq.refl (1+z25TCode))
+
+def z25UCode := makeCrate true 6323 12 4 (fetch false z25M shelves0)
+set_option maxRecDepth 32000 in
+def z25U : Cache z25UCode := fromSum (Eq.refl (1+z25UCode))
+
+def z25VCode := makeCrate false 6323 11 2 (fetch true z25M shelves0)
+set_option maxRecDepth 32000 in
+def z25V : Cache z25VCode := fromSum (Eq.refl (1+z25VCode))
+
+def z25B : Bundle := ⟨6323,7,4,2,z25T.val,z25U.val,z25V.val⟩
+
+def z25J := schedule false z25B
+set_option maxRecDepth 32000 in
+theorem z25P : patrol ⟨0,0,false⟩ ⟨209,213,17,81,0,228⟩ z25M z25R z25B 90564329 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z25C0 : intervalOK 6323 z25J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z25C1 : intervalOK 6323 z25J 18000000 36000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z25C2 : intervalOK 6323 z25J 36000000 54000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z25C3 : intervalOK 6323 z25J 54000000 72000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z25C4 : intervalOK 6323 z25J 72000000 90000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z25C5 : intervalOK 6323 z25J 90000000 90564329 = true := by decide +kernel
+
+theorem z25Part0 : Scan 6323 z25J 0 90564329 :=
+  (Scan.join (Scan.join (Scan.part z25C0) (Scan.join (Scan.part z25C1) (Scan.part z25C2))) (Scan.join (Scan.part z25C3) (Scan.join (Scan.part z25C4) (Scan.part z25C5))))
+theorem z25Passed : Scan 6323 z25J 0 90564329 :=
+  z25Part0
+
+def z26R : Nat := 0x71389c2e170381bedf6eb75b8dc6db6db2d96c361acd66ab55a8d469b4da4d2
+set_option maxRecDepth 12000 in
+theorem z26None : profileOK ⟨0,0,false⟩ ⟨209,213,81,8192,0,228⟩ 0 z26R = true := by decide +kernel
+
+def z27TagCode := markedList 2 213 215 0 21 library2 [0x2dc102dc102c3902c3902cbc02cbc02e4e02e4e030640306402cf002cf0030f6030f6040000400000df900df900df900df9002ef002ef00248002480057c0057c009fb009fb004940049400744007440040d0040d0079600796014f0014f00033300333003320033200407004070040700407,0x377603776036ee036ee0371d0371d0375403754039370393703624036240388c0388c040000400000df900df900df900df90035300353007700077000a8500a8500f6000f6000b2000b2000d7700d7700a2d00a2d00f6000f600204802048006960069600695006950084c0084c0084b0084b]
+set_option maxRecDepth 32000 in
+def z27Tag : Cache z27TagCode := fromSum (Eq.refl (1+z27TagCode))
+
+theorem z27Empty : z27Tag.val = 1 := by decide +kernel
+
+def z28TagCode := markedList 2 213 215 21 64 library2 [0x2dc102dc102c3902c3902cbc02cbc02e4e02e4e030640306402cf002cf0033ce030f6040000400000df900df900df900df9002ef002ef00248002480057c0057c009fb009fb004940049400744007440040d0040d007960079601a51014f0006960033300695003320084c004070084b00407,0x377603776036ee036ee0371d0371d03754037540393703937036240362403b8f0388c040000400000df900df900df900df90035300353007700077000a8500a8500f6000f6000b2000b2000d7700d7700a2d00a2d00f6000f60025fa0204800a2c0069600a2c0069500cd10084c00cd10084b]
+set_option maxRecDepth 32000 in
+def z28Tag : Cache z28TagCode := fromSum (Eq.refl (1+z28TagCode))
+
+def z28M : Nat := (0xc30000000c000000f900000029000000ee0000002a000000e4010f002c005500000103000000610000014300000081000001320000008700000126000000890000011a0000008b0000010e0000008b <<< 13440)
+def z28R : Nat := 0x71389c2e16fb7dbcde6eb75b6db6d369b0d86cb5db2d46bb4daad2
+def z28TCode := makeCrate true 2843 14 7 z28Tag.val
+set_option maxRecDepth 32000 in
+def z28T : Cache z28TCode := fromSum (Eq.refl (1+z28TCode))
+
+def z28UCode := makeCrate true 2843 11 4 (fetch false z28M shelves0)
+set_option maxRecDepth 32000 in
+def z28U : Cache z28UCode := fromSum (Eq.refl (1+z28UCode))
+
+def z28VCode := makeCrate false 2843 10 1 (fetch true z28M shelves0)
+set_option maxRecDepth 32000 in
+def z28V : Cache z28VCode := fromSum (Eq.refl (1+z28VCode))
+
+def z28B : Bundle := ⟨2843,7,4,1,z28T.val,z28U.val,z28V.val⟩
+
+def z28J := schedule false z28B
+set_option maxRecDepth 32000 in
+theorem z28P : patrol ⟨0,0,false⟩ ⟨213,215,21,64,0,228⟩ z28M z28R z28B 24432742 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z28C0 : intervalOK 2843 z28J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z28C1 : intervalOK 2843 z28J 18000000 24432742 = true := by decide +kernel
+
+theorem z28Part0 : Scan 2843 z28J 0 24432742 :=
+  (Scan.join (Scan.part z28C0) (Scan.part z28C1))
+theorem z28Passed : Scan 2843 z28J 0 24432742 :=
+  z28Part0
+
+def z29R : Nat := 0x71389c2e16fb7dbcde6eb75b6db6d369b0d86bb5dacd6
+set_option maxRecDepth 12000 in
+theorem z29None : profileOK ⟨0,0,false⟩ ⟨213,215,64,8192,0,228⟩ 0 z29R = true := by decide +kernel
+
+def z30TagCode := markedList 2 215 218 0 13 library2 [0x3d9f03d9f03dc303dc303d9603d9603dcb03dcb03e7703e7703d5903d5903fda03fda040000400000df900df900df900df90041c0041c01060010600135c0135c0176201762014ed014ed017440174401279012790185d0185d02c4a02c4a00a2c00a2c00a2c00a2c00cd100cd100cd100cd1,(0x2aa002aa00eeb00eeb0100c0100c0118b8118b81183811838123d0123d00fc900fc9013f6013f601d4a01d4a006fc806fc806fc806fc808cd808cd808cd808cd80337003370013b0013b003ce003ce0022a0022a0006c0006c00164801648034f0034f <<< 241),0x6770067702c3602c3602d8f02d8f02ee802ee802fec02fec030e1030e102ba502ba5030c6030c603c4503c4500df900df900df900df90119b0119b0119b0119b0072800728004be004be00966009660069b0069b0047500475008840088400fb700fb7003330033300332003320040700407004070040700513005130051300513]
+set_option maxRecDepth 32000 in
+def z30Tag : Cache z30TagCode := fromSum (Eq.refl (1+z30TagCode))
+
+theorem z30Empty : z30Tag.val = 1 := by decide +kernel
+
+def z31TagCode := markedList 2 215 218 13 55 library2 [0x3d9f03d9f03dc303dc303d9603d9603dcb03dcb03e7703e7703d5903d5903fda03fda040000400000df900df900df900df90041c0041c01060010600135c0135c0176201762014ed014ed017440174401279012790185d0185d02c4a02c4a00df900a2c00df900a2c0119b00cd10119b00cd1,0x5540055401dd601dd60201802018023170231702307023070247a0247a01f9201f92027ec027ec03a9403a9400df900df900df900df90119b0119b0119b0119b0066e0066e00276002760079c0079c0045400454000d8000d8002c9002c90069e0069e000000000000000000000040700000004070000000513000000051300000,0x6770067702c3602c3602d8f02d8f02ee802ee802fec02fec030e1030e102ba502ba5030c6030c603c4503c4500df900df900df900df90119b0119b0119b0119b0072800728004be004be00966009660069b0069b0047500475008840088400fb700fb7003330033300332003320084c004070084b0040700a730051300a7300513]
+set_option maxRecDepth 32000 in
+def z31Tag : Cache z31TagCode := fromSum (Eq.refl (1+z31TagCode))
+
+def z31M : Nat := (0xde000000070000011a000000240000010f000000250000010401350027005000f901280029005d000001570000007c0000015d000000820000014d00000084000001430000008600000132000000870000012600000087 <<< 13568)
+def z31R : Nat := 0x70b85c0e06f379badd6db6db8da6e35db6d66cb55aed4
+def z31TCode := makeCrate true 4127 14 4 z31Tag.val
+set_option maxRecDepth 32000 in
+def z31T : Cache z31TCode := fromSum (Eq.refl (1+z31TCode))
+
+def z31UCode := makeCrate true 4127 12 4 (fetch false z31M shelves0)
+set_option maxRecDepth 32000 in
+def z31U : Cache z31UCode := fromSum (Eq.refl (1+z31UCode))
+
+def z31VCode := makeCrate false 4127 11 1 (fetch true z31M shelves0)
+set_option maxRecDepth 32000 in
+def z31V : Cache z31VCode := fromSum (Eq.refl (1+z31VCode))
+
+def z31B : Bundle := ⟨4127,4,4,1,z31T.val,z31U.val,z31V.val⟩
+
+def z31J := schedule false z31B
+set_option maxRecDepth 32000 in
+theorem z31P : patrol ⟨0,0,false⟩ ⟨215,218,13,55,0,228⟩ z31M z31R z31B 35706804 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z31C0 : intervalOK 4127 z31J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z31C1 : intervalOK 4127 z31J 18000000 35706804 = true := by decide +kernel
+
+theorem z31Part0 : Scan 4127 z31J 0 35706804 :=
+  (Scan.join (Scan.part z31C0) (Scan.part z31C1))
+theorem z31Passed : Scan 4127 z31J 0 35706804 :=
+  z31Part0
+
+def z32R : Nat := 0x70b85c0e06f379badd6db6db4da6cb65b0d8
+set_option maxRecDepth 12000 in
+theorem z32None : profileOK ⟨0,0,false⟩ ⟨215,218,55,8192,0,228⟩ 0 z32R = true := by decide +kernel
+
+def z33TagCode := markedList 2 218 219 0 21 library2 [0x75e0075e036db036db03793037930376e0376e038c4038c4039610396103537035370388c0388c03e1003e1000df900df900df900df90119b0119b0119b0119b009120091200b3f00b3f00f4800f4800c6100c6100a9200a9201033010330195d0195d006960069600695006950084c0084c0084b0084b00a7300a7300a7300a73]
+set_option maxRecDepth 32000 in
+def z33Tag : Cache z33TagCode := fromSum (Eq.refl (1+z33TagCode))
+
+theorem z33Empty : z33Tag.val = 1 := by decide +kernel
+
+def z34TagCode := markedList 2 218 219 21 42 library2 [0x75e0075e036db036db03793037930376e0376e038c4038c4039610396103537035370388c0388c03e1003e1000df900df900df900df90119b0119b0119b0119b009120091200b3f00b3f00f4800f4800c6100c6100a9200a9201033010330195d0195d0069600696006950069500cd10084c00cd10084b0102500a730102500a73]
+set_option maxRecDepth 32000 in
+def z34Tag : Cache z34TagCode := fromSum (Eq.refl (1+z34TagCode))
+
+def z34M : Nat := (0xe700000005000000de0000000700000000000000000000000001430000004e000001350000005000000128000000500000011c0000005 <<< 13892)
+def z34R : Nat := 0x70b85bedf6f379b8dc6eb6db8d9
+def z34TCode := makeCrate true 2411 13 4 z34Tag.val
+set_option maxRecDepth 32000 in
+def z34T : Cache z34TCode := fromSum (Eq.refl (1+z34TCode))
+
+def z34UCode := makeCrate true 2411 11 2 (fetch false z34M shelves0)
+set_option maxRecDepth 32000 in
+def z34U : Cache z34UCode := fromSum (Eq.refl (1+z34UCode))
+
+def z34VCode := makeCrate false 2411 9 1 (fetch true z34M shelves0)
+set_option maxRecDepth 32000 in
+def z34V : Cache z34VCode := fromSum (Eq.refl (1+z34VCode))
+
+def z34B : Bundle := ⟨2411,4,2,1,z34T.val,z34U.val,z34V.val⟩
+
+def z34J := schedule false z34B
+set_option maxRecDepth 32000 in
+theorem z34P : patrol ⟨0,0,false⟩ ⟨218,219,21,42,0,228⟩ z34M z34R z34B 4925673 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z34C0 : intervalOK 2411 z34J 0 4925673 = true := by decide +kernel
+
+theorem z34Part0 : Scan 2411 z34J 0 4925673 :=
+  (Scan.part z34C0)
+theorem z34Passed : Scan 2411 z34J 0 4925673 :=
+  z34Part0
+
+def z35R : Nat := 0x1c2e16fb7dbcde6e371b6db
+set_option maxRecDepth 12000 in
+theorem z35None : profileOK ⟨0,0,false⟩ ⟨218,219,42,8192,0,228⟩ 0 z35R = true := by decide +kernel
+
+def z36TagCode := markedList 2 219 223 0 17 library2 [0x7e1007e103db503db503db703db703d8e03d8e03e9103e9103e5303e5303d1803d1803fda03fda03ff603ff600df900df900df900df90119b0119b0119b0119b00ca000ca001491014910189d0189d015de015de01260012600194401944023940239400a2c00a2c00a2c00a2c00cd100cd100cd100cd101025010250102501025,(0x8fd008fd010db810db812be012be011748117480fa000fa00143f0143f0192c0192c006fc806fc806fc806fc808cd808cd808cd808cd80b1700b1700b1700b17008fd808fd8010500105 <<< 321),0x17990179902ecd02ecd031e5031e502f8302f8302af402af403184031840369b0369b00df900df900df900df90119b0119b0119b0119b0162e0162e0162e0162e011fb011fb0071d0071d00333003330033200332004070040700407004070051300513005130051300665006650066400664,0x1c2001c200377a0377a03a0903a09038a0038a003477034770390d0390d03b1f03b1f00df900df900df900df90119b0119b0119b0119b0162e0162e0162e0162e016f8016f800c7e00c7e006960069600695006950084c0084c0084b0084b00a7300a7300a7300a7300d2b00d2b00d2a00d2a]
+set_option maxRecDepth 32000 in
+def z36Tag : Cache z36TagCode := fromSum (Eq.refl (1+z36TagCode))
+
+theorem z36Empty : z36Tag.val = 1 := by decide +kernel
+
+def z37TagCode := markedList 2 219 223 17 38 library2 [0x7e1007e103db503db503db703db703d8e03d8e03e9103e9103e5303e5303d1803d1803fda03fda03ff603ff600df900df900df900df90119b0119b0119b0119b00ca000ca001491014910189d0189d015de015de01260012600194401944023940239400a2c00a2c00a2c00a2c00cd100cd100cd100cd10162e010250162e01025,0x11fa011fa021b7021b70257c0257c022e9022e901f4001f400287e0287e032580325800df900df900df900df90119b0119b0119b0119b0162e0162e0162e0162e011fb011fb0020a0020a00000000000000000000000000000000000000000000000000000000000000665000000066400000,0x17990179902ecd02ecd031e5031e502f8302f8302af402af403184031840369b0369b00df900df900df900df90119b0119b0119b0119b0162e0162e0162e0162e011fb011fb0071d0071d00333003330033200332004070040700407004070051300513005130051300d2b0066500d2a00664,0x1c2001c200377a0377a03a0903a09038a0038a003477034770390d0390d03b1f03b1f00df900df900df900df90119b0119b0119b0119b0162e0162e0162e0162e016f8016f800c7e00c7e006960069600695006950084c0084c0084b0084b00a7300a7300a7300a730145800d2b0145700d2a]
+set_option maxRecDepth 32000 in
+def z37Tag : Cache z37TagCode := fromSum (Eq.refl (1+z37TagCode))
+
+def z37M : Nat := (0x84000000008000007e0000000100000079000000020000007380b780028024800000b000000025800000a800000026000000a1800000270000009a800000270000009400000027 <<< 13953)
+def z37R : Nat := 0x1bedf70375bedc6f36dbada
+def z37TCode := makeCrate true 3119 14 5 z37Tag.val
+set_option maxRecDepth 32000 in
+def z37T : Cache z37TCode := fromSum (Eq.refl (1+z37TCode))
+
+def z37UCode := makeCrate true 3119 11 3 (fetch false z37M shelves0)
+set_option maxRecDepth 32000 in
+def z37U : Cache z37UCode := fromSum (Eq.refl (1+z37UCode))
+
+def z37VCode := makeCrate false 3119 10 1 (fetch true z37M shelves0)
+set_option maxRecDepth 32000 in
+def z37V : Cache z37VCode := fromSum (Eq.refl (1+z37VCode))
+
+def z37B : Bundle := ⟨3119,5,3,1,z37T.val,z37U.val,z37V.val⟩
+
+def z37J := schedule false z37B
+set_option maxRecDepth 32000 in
+theorem z37P : patrol ⟨0,0,false⟩ ⟨219,223,17,38,0,228⟩ z37M z37R z37B 24499745 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z37C0 : intervalOK 3119 z37J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z37C1 : intervalOK 3119 z37J 18000000 24499745 = true := by decide +kernel
+
+theorem z37Part0 : Scan 3119 z37J 0 24499745 :=
+  (Scan.join (Scan.part z37C0) (Scan.part z37C1))
+theorem z37Passed : Scan 3119 z37J 0 24499745 :=
+  z37Part0
+
+def z38R : Nat := 0x6fb7dbcde6eb75b8dc
+set_option maxRecDepth 12000 in
+theorem z38None : profileOK ⟨0,0,false⟩ ⟨219,223,38,8192,0,228⟩ 0 z38R = true := by decide +kernel
+
+def z39TagCode := markedList 2 223 224 0 21 library2 [0x1efc01efc03da303da303ec203ec203e0a03e0a03ce203ce203fdc03fdc03fe803fe800df900df900df900df90119b0119b0119b0119b0162e0162e0162e0162e01e9801e98012300123000a2c00a2c00a2c00a2c00cd100cd100cd100cd10102501025010250102501458014580145701457]
+set_option maxRecDepth 32000 in
+def z39Tag : Cache z39TagCode := fromSum (Eq.refl (1+z39TagCode))
+
+theorem z39Empty : z39Tag.val = 1 := by decide +kernel
+
+theorem z40Tail : beyond ⟨0,0,false⟩ ⟨223,224,21,8192,0,228⟩ = true := by decide +kernel
+
+theorem z41Tail : beyond ⟨0,0,false⟩ ⟨224,228,0,8192,0,228⟩ = true := by decide +kernel
+
+end
+end OrderTriple.Witness

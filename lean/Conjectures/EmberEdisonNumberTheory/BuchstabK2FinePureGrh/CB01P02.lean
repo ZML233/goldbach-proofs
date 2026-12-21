@@ -1,0 +1,34 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FinePureGrh.CellBothCore
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedEnvCerts.BuchstabSwitchingK2.FiniteSlabs.Certs_Chunk01
+
+namespace BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks
+open BuchstabSwitchingK2.FiniteSlabs
+
+private theorem b_51 : checkCellBothSlice inv128Val 1 64 128 ((chunk01.certs.drop 51).take 2) ((missIds_01.drop 51).take 2) = true := by decide +kernel
+private theorem b_53 : checkCellBothSlice inv128Val 1 64 64 ((chunk01.certs.drop 53).take 2) ((missIds_01.drop 53).take 2) = true := by decide +kernel
+private theorem b_55 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 55).take 4) ((missIds_01.drop 55).take 4) = true := by decide +kernel
+private theorem b_59 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 59).take 3) ((missIds_01.drop 59).take 3) = true := by decide +kernel
+private theorem b_62 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 62).take 3) ((missIds_01.drop 62).take 3) = true := by decide +kernel
+private theorem b_65 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 65).take 4) ((missIds_01.drop 65).take 4) = true := by decide +kernel
+private theorem b_69 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 69).take 4) ((missIds_01.drop 69).take 4) = true := by decide +kernel
+private theorem b_73 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 73).take 1) ((missIds_01.drop 73).take 1) = true := by decide +kernel
+private theorem b_74 : checkCellBothSlice inv128Val 1 64 64 ((chunk01.certs.drop 74).take 1) ((missIds_01.drop 74).take 1) = true := by decide +kernel
+private theorem b_75 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 75).take 1) ((missIds_01.drop 75).take 1) = true := by decide +kernel
+private theorem b_76 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 76).take 3) ((missIds_01.drop 76).take 3) = true := by decide +kernel
+private theorem b_79 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 79).take 1) ((missIds_01.drop 79).take 1) = true := by decide +kernel
+private theorem b_80 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 80).take 3) ((missIds_01.drop 80).take 3) = true := by decide +kernel
+private theorem b_83 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 83).take 2) ((missIds_01.drop 83).take 2) = true := by decide +kernel
+private theorem b_85 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 85).take 2) ((missIds_01.drop 85).take 2) = true := by decide +kernel
+private theorem b_87 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 87).take 1) ((missIds_01.drop 87).take 1) = true := by decide +kernel
+private theorem b_88 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 88).take 4) ((missIds_01.drop 88).take 4) = true := by decide +kernel
+private theorem b_92 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 92).take 1) ((missIds_01.drop 92).take 1) = true := by decide +kernel
+private theorem b_93 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 93).take 1) ((missIds_01.drop 93).take 1) = true := by decide +kernel
+private theorem b_94 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 94).take 1) ((missIds_01.drop 94).take 1) = true := by decide +kernel
+private theorem b_95 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 95).take 1) ((missIds_01.drop 95).take 1) = true := by decide +kernel
+private theorem b_96 : checkCellBothSlice inv128Val 1 32 64 ((chunk01.certs.drop 96).take 4) ((missIds_01.drop 96).take 4) = true := by decide +kernel
+private theorem b_100 : checkCellBothSlice inv128Val 1 64 32 ((chunk01.certs.drop 100).take 2) ((missIds_01.drop 100).take 2) = true := by decide +kernel
+
+theorem cellBoth_01_p02_ok : ∀ c ∈ (chunk01.certs.drop 51).take 51, CellCheckValid inv128Val 1 c ∧ CellSmoothedF1RoundedValid inv128Val 1 c :=
+  (list_take_mem_split 51 28 23 (list_take_mem_split 51 14 14 (list_take_mem_split 51 4 10 (list_take_mem_split 51 2 2 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 127) ⟨2, rfl⟩ ⟨1, rfl⟩ b_51) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 63) ⟨2, rfl⟩ ⟨2, rfl⟩ b_53)) (list_take_mem_split 55 4 6 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_55) (list_take_mem_split 59 3 3 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_59) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_62)))) (list_take_mem_split 65 9 5 (list_take_mem_split 65 4 5 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_65) (list_take_mem_split 69 4 1 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_69) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_73))) (list_take_mem_split 74 1 4 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 63) ⟨2, rfl⟩ ⟨2, rfl⟩ b_74) (list_take_mem_split 75 1 3 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_75) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_76))))) (list_take_mem_split 79 13 10 (list_take_mem_split 79 6 7 (list_take_mem_split 79 1 5 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_79) (list_take_mem_split 80 3 2 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_80) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_83))) (list_take_mem_split 85 2 5 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_85) (list_take_mem_split 87 1 4 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_87) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_88)))) (list_take_mem_split 92 3 7 (list_take_mem_split 92 1 2 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_92) (list_take_mem_split 93 1 1 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_93) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_94))) (list_take_mem_split 95 1 6 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_95) (list_take_mem_split 96 4 2 (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 31) (Nat.zero_lt_succ 63) ⟨4, rfl⟩ ⟨2, rfl⟩ b_96) (checkCellBothSlice_mem_valid (Nat.zero_lt_succ 63) (Nat.zero_lt_succ 31) ⟨2, rfl⟩ ⟨4, rfl⟩ b_100))))))
+
+end BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks

@@ -1,0 +1,1130 @@
+import Conjectures.Goldbach.FcxSquareLarge.GWMeasure
+import Conjectures.Goldbach.FcxSquareLarge.GWPrecision
+import Conjectures.Goldbach.FcxSquareLarge.GWMass
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from Conjectures.Erdos.Oai14OrderTriple (OpenAI NumberTheory).
+Three intervals of orders one, two and one on [8,23).
+-/
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+
+def centralGW (h : H) : Profile K α := meanField a.base (extraOrderGW a h) (rank h)
+
+omit [LinearOrder H] [Fintype H] [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma central_oneGW (h : H) (u : α) (σ : Gal(K/ℚ)) :
+    ∑ i : N (rank h), (a.orders u σ ⟨h,i⟩:ℝ) =
+      (rank h + 1:ℝ) * centralGW G a h u σ := by
+  simp only [TariffGW.orders,countAt,TariffGW.profile,Nat.cast_add,Nat.cast_mul,sum_add_distrib,
+    sum_const,card_univ,nsmul_eq_mul,← sum_mul,sum_coords,centralGW,meanField,extraOrderGW]
+  simp only [N,Fintype.card_fin,Nat.cast_add,Nat.cast_one]
+  ring
+
+omit [LinearOrder H] [Fintype H] [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma central_squareGW (h : H) (u : α) (σ : Gal(K/ℚ)) :
+    ∑ i : N (rank h), (a.orders u σ ⟨h,i⟩:ℝ)^2 =
+      (rank h + 1:ℝ) * (centralGW G a h u σ)^2 + index (rank h)/2 * (a.base u:ℝ)^2 := by
+  let m := centralGW G a h u σ
+  let l (i : N (rank h)) := (i.val:ℝ)-(rank h:ℝ)/2
+  have h₀ : ∑ i, l i = 0 := by
+    simp only [l,sum_sub_distrib,sum_coords,sum_const,card_univ,nsmul_eq_mul]
+    simp only [N,Fintype.card_fin,Nat.cast_add,Nat.cast_one]; ring
+  have h₁ : ∑ i, (l i)^2 = index (rank h)/2 := by rw [index_square]; unfold l; ring
+  have he (i : N (rank h)) : (a.orders u σ ⟨h,i⟩:ℝ)^2 =
+      m^2 + 2*m*a.base u * l i + (l i)^2 * (a.base u:ℝ)^2 := by
+    simp only [TariffGW.orders,countAt,TariffGW.profile,Nat.cast_add,Nat.cast_mul,m,
+      centralGW,meanField,extraOrderGW,l]
+    ring
+  simp only [he,sum_add_distrib,← mul_sum,h₀,mul_zero,add_zero,← sum_mul,h₁,
+    sum_const,nsmul_eq_mul,card_univ]
+  simp [m,N]
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+omit [LinearOrder H] [Fintype H] [IsTotallyComplex K] in
+lemma central_massGW (hs : Function.Surjective a.residueGW) (h : H) :
+    mass (tile G a.origin) (centralGW G a h) = finrank ℚ K * a.discount h := by
+  let L (x : (ZMod a.m)ˣ) : Layers α := ⟨a.profile.band,a.offset h x⟩
+  have he (σ : Gal(K/ℚ)) :
+      ∑ i, (tile G a.origin i).width * centralGW G a h i σ =
+      (L (a.residueGW σ)).R + (rank h:ℝ) * (a.profile.R/2) := by
+    simp only [Layers.R,sum_div,mul_sum,← sum_add_distrib,centralGW,meanField,L,extraOrderGW]
+    refine sum_congr rfl fun i _ => ?_
+    change (tile G a.origin i).width * _ =
+      (a.offset h (a.residueGW σ) i:ℝ) * (tile G a.origin i).width +
+      (rank h:ℝ) * ((a.base i:ℝ) * (tile G a.origin i).width / 2)
+    ring
+  simp only [mass,mul_sum]
+  rw [sum_comm]
+  simp only [he,sum_add_distrib,sum_const,card_univ,nsmul_eq_mul,
+    quotient_average a.residueGW hs (fun j => (L j).R)]
+  rw [← Nat.card_eq_fintype_card,IsGalois.card_aut_eq_finrank,TariffGW.discount,Short.delta,
+    Scalar.mean,mul_add]
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+
+include D in
+omit [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma trace_oneGW (u : α) (σ : Gal(K/ℚ)) :
+    ∑ j, packet (Y (sym j).val) u σ = ∑ h, (rank h+1:ℝ) * centralGW G a h u σ := by
+  have ht := trace_power (D u σ).toPassage 1
+  simp only [pow_one,count_output,Fintype.sum_sigma,central_oneGW] at ht
+  exact ht
+
+include D in
+omit [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma trace_twoGW (u : α) (σ : Gal(K/ℚ)) :
+    ∑ j, packet (Y (sym j).val) u σ * packet (Y (sym j).val) u σ =
+      (∑ h, (rank h+1:ℝ) * (centralGW G a h u σ * centralGW G a h u σ)) +
+      totalIndex rank/2 * (a.base u:ℝ)^2 := by
+  have ht := trace_power (D u σ).toPassage 2
+  simp only [count_output,Fintype.sum_sigma,central_squareGW,sum_add_distrib,
+    ← sum_mul,← sum_div] at ht
+  simp only [← sq]
+  exact ht
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+include D in
+omit [IsTotallyComplex K] in
+lemma row_squaresGW :
+    (∑ j, inner (tile G a.origin) (packet (Y (sym j).val)) (packet (Y (sym j).val))) =
+    (∑ h, (rank h+1:ℝ) * inner (tile G a.origin) (centralGW G a h) (centralGW G a h)) +
+    totalIndex rank/2 * (finrank ℚ K * squareR (tile G a.origin) a.base) := by
+  let f := tile G a.origin
+  let y (j : J) := packet (Y (sym j).val)
+  let g (j : J) : Profile K α := fun i σ => y j i σ * y j i σ
+  let p (h : H) : Profile K α := fun i σ => centralGW G a h i σ * centralGW G a h i σ
+  let m (h : H) : Profile K α := fun i σ => (rank h+1:ℝ) * p h i σ
+  let b : Profile K α := fun i _ => (a.base i:ℝ)^2
+  have he : (fun i σ => ∑ j, g j i σ) =
+      fun i σ => (∑ h, m h i σ) + totalIndex rank/2 * b i σ :=
+    funext fun i => funext fun σ => trace_twoGW G Y sym a D i σ
+  have hm (h : H) : mass f (m h) = (rank h+1:ℝ) * mass f (p h) := mass_times f (p h) _
+  change ∑ j, mass f (g j) = _
+  rw [← mass_family,he,mass_plus f _ (fun i σ => totalIndex rank/2 * b i σ),mass_family,
+    mass_times f b]
+  simp only [hm,b,flat_square]
+  rfl
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+omit [LinearOrder H] [Fintype H] [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma central_lengthGW (h : H) :
+    (∑ i : N (rank h), assigned G a.orders ⟨h,i⟩) =
+      (rank h + 1:ℝ)*length (tile G a.origin) (centralGW G a h) := by
+  unfold assigned length
+  rw [sum_comm,mul_sum]
+  refine sum_congr rfl fun u _ => ?_
+  rw [sum_comm]
+  have he : (tile G a.origin u).len = G.step u := by rw [Press.tile,Arc.band_len]; rfl
+  rw [he,mul_sum,mul_sum]
+  exact sum_congr rfl fun σ _ => by rw [← mul_sum,central_oneGW,mul_left_comm]
+
+omit [LinearOrder H] [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma central_payGW :
+    intervalPayGW a =
+      ∑ h, (rank h+1:ℝ) * (a.discount h * length (tile G a.origin) (centralGW G a h)) := by
+  rw [intervalPayGW,Fintype.sum_sigma]
+  exact sum_congr rfl fun h _ => by dsimp only; rw [← mul_sum,central_lengthGW,mul_left_comm]
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+include D in
+omit [IsTotallyComplex K] in
+lemma row_volumesGW (hs : Function.Surjective a.residueGW) :
+    (∑ j, mass (tile G a.origin) (packet (Y (sym j).val))) = fullRateGW a := by
+  let f := tile G a.origin
+  let y (j : J) := packet (Y (sym j).val)
+  let m (h : H) : Profile K α := fun i σ => (rank h+1:ℝ) * centralGW G a h i σ
+  have he : (fun i σ => ∑ j, y j i σ) = fun i σ => ∑ h, m h i σ :=
+    funext fun i => funext fun σ => trace_oneGW G Y sym a D i σ
+  change ∑ j, mass f (y j) = _
+  rw [← mass_family,he,mass_family,fullRateGW,Fintype.sum_sigma,mul_sum]
+  refine sum_congr rfl fun h _ => ?_
+  rw [show mass f (m h) = _ from mass_times f (centralGW G a h) (rank h+1:ℝ),
+    central_massGW G a hs]
+  dsimp only
+  rw [sum_const,card_univ,nsmul_eq_mul,mul_left_comm]
+  simp [N]
+
+include D in
+omit [IsTotallyComplex K] in
+lemma match_rowsGW (hs : Function.Surjective a.residueGW) (hem : ∀ k, Y 0 k = ∅) :
+    MatchesGW a Y sym := by
+  rw [MatchesGW,pure_volumes rank hem,volumes]
+  simpa only [packet_mass] using! row_volumesGW G Y sym a D hs
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+
+def exposureGW (E : EndowmentGW K) :=
+  (finrank ℚ K:ℝ) * ∑ v ∈ E.core, v.place.weight * (E.flag v).w
+
+omit [IsGalois ℚ K] [IsTotallyComplex K] [LinearOrder H] in
+lemma flags_boundGW (E : EndowmentGW K) (rank : H → ℕ) (hq : E.core ⊆ places K Q) :
+    localSum Q (flagErrorGW E rank) ≤ exposureGW E * spanSize rank := by
+  have he (v : FinPlace K) : v.place.weight * flagErrorGW E rank v ≤
+      (finrank ℚ K:ℝ) * (v.place.weight * (E.flag v).w) * spanSize rank := by
+    have h := mul_le_mul_of_nonneg_left (unsigned_bound rank (E.flag v))
+      (mul_nonneg v.place.weight_pos.le (Nat.cast_nonneg (finrank ℚ K)))
+    unfold flagErrorGW
+    linear_combination h
+  rw [exposureGW,mul_sum,sum_mul]
+  refine (sum_le_sum (s:=places K Q) fun v _ => he v).trans ?_
+  apply le_of_eq
+  symm
+  apply sum_subset hq
+  intro v _ hv
+  have hz : (E.flag v).w = 0 := mul_eq_zero_of_left (E.core_includes v hv) _
+  simp [hz]
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+variable (U : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin))
+open OrderTriple.Mass
+variable [Nonempty J] {w B Z : ℝ} {r : FinPlace K → ℝ}
+omit [IsTotallyComplex K] [Nonempty J] in
+include D in
+lemma allowance_boundGW (hs : Function.Surjective a.residueGW) :
+    ∀ᶠ Q in atTop, allowanceGW a Q ≤ (∑ j, mass (tile G a.origin) (packet (Y (sym j).val))) +
+      exposureGW E * spanSize rank := by
+  filter_upwards [enough_primes E.finite] with Q hQ
+  rw [Press.allowanceGW,row_volumesGW G Y sym a D hs]
+  exact add_le_add le_rfl (flags_boundGW Q E rank
+    (fun v hv => hQ v (Set.Finite.mem_toFinset _ |>.mp hv)))
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable (U : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin))
+
+omit [LinearOrder H] [IsTotallyComplex K] in
+lemma mean_accountGW (hs : Function.Surjective a.residueGW) :
+    2 * (intervalPayGW a -
+      localSum Q (fun v => means ((ground v).prism K) (U v) rank a.base (extraOrderGW a))) ≤
+    (∑ h, (rank h + 1:ℝ) * blockCost (tile G a.origin) (augmented U ground hζ Q) (centralGW G a h))
+      - duty (ground (K:=K)) Q *
+        ∑ h, (rank h+1:ℝ) * inner (tile G a.origin) (centralGW G a h) (centralGW G a h) := by
+  rw [central_payGW]
+  simp only [means,local_sum,local_mul,mul_sum,← sum_sub_distrib]
+  refine sum_le_sum fun h _ => ?_
+  have hb := basic_le U ground hζ Q (centralGW G a h)
+  rw [basic,joint,debt_spectrum,central_massGW G a hs] at hb
+  have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
+  rw [mul_div_cancel_left₀ _ hn,div_mul_eq_mul_div,← mul_assoc,mul_right_comm _ (finrank ℚ K:ℝ),
+    mul_div_cancel_right₀ _ hn] at hb
+  unfold blockCost
+  change 2 * (_ - (rank h + 1:ℝ) * localSum Q (fun v =>
+    Graph.spectrum (U v) ((ground v).prism K) (centralGW G a h))) ≤ _
+  linear_combination (rank h + 1:ℝ) * hb
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+variable (U : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin))
+omit [LinearOrder H] [DecidableEq J] in
+include hζ in
+lemma decomposeGW (he : DepictsGW (tile G a.origin) a.base E.cover) :
+    2 * (Press.creditGW a Y sym - Press.residueGW a Y sym U Q) =
+      2 * netInput G a.origin Q U Y sym rank +
+      2 * (intervalPayGW a - localSum Q
+        (fun v => means ((ground v).prism K) (U v) rank a.base (extraOrderGW a))) -
+      duty (ground (K:=K)) Q *
+        (totalIndex rank/2 * (finrank ℚ K * squareR (tile G a.origin) a.base)) := by
+  have hb : localSum Q (fun v => totalIndex rank * (finrank ℚ K *
+        (Energy.contactGW E.cover v.resPrime/2) + residualBase (U v) (ground v) a.base)) * 2 =
+      duty (ground (K:=K)) Q *
+        (totalIndex rank/2 * (finrank ℚ K * squareR (tile G a.origin) a.base)) := by
+    rw [localSum,duty,sum_mul,sum_mul]
+    exact sum_congr rfl fun v _ => by rw [base_debitGW (hζ:=hζ) _ _ he]; ring
+  unfold Press.creditGW Press.residueGW netInput
+  simp only [residualAtGW,local_add,local_sub]
+  rw [← hb]
+  ring
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+variable (U : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin))
+
+include D in
+theorem balance_creditGW (he : DepictsGW (tile G a.origin) a.base E.cover)
+    (hs : Function.Surjective a.residueGW) (hem : ∀ k, Y 0 k = ∅) :
+    ∀ᶠ Q in atTop, 2 * (Press.creditGW a Y sym - Press.residueGW a Y sym U Q) ≤
+      totalCost (tile G a.origin) (augmented U ground hζ Q)
+        (fun j => Y (sym j).val) rank (centralGW G a) := by
+  filter_upwards [duty_lower (ground (K:=K))] with Q hQ
+  rw [decomposeGW G Q Y sym hζ a U he,totalCost]
+  have hp := whole_input G a.origin Q U Y sym hζ rank hem hQ
+  rw [row_squaresGW G Y sym a D] at hp
+  have hm := mean_accountGW G Q hζ a U hs
+  linear_combination hp + hm
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+variable (U : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin))
+
+omit [IsGalois ℚ K] [IsTotallyComplex K] in
+lemma includes_eventuallyGW (E : EndowmentGW K) :
+    ∀ᶠ Q in atTop, E.includes (places K Q) := by
+  filter_upwards [enough_primes E.finite] with Q hQ v hv
+  exact of_not_not fun h => hv (hQ v h)
+
+include D in
+omit [IsTotallyComplex K] in
+lemma open_sessionGW (hs : Function.Surjective a.residueGW) (hem : ∀ k, Y 0 k = ∅)
+    (hb : BalancedRows (fun j => Y (sym j).val)) : ∀ᶠ Q in atTop, SessionGW a Y sym Q := by
+  filter_upwards [prime_product,includes_eventuallyGW E] with Q hQ hi
+  refine ⟨match_rowsGW G Y sym a D hs hem,?_,hi,hem,hQ⟩
+  intro l τ f
+  simp only [Graph.symbols,Fintype.sum_sum_type,Sum.elim_inl,Sum.elim_inr,Fin.val_zero]
+  rw [show (∑ j, ∑ i ∈ row (Y (sym j).val) l τ, f i) = _ from hb l τ f]
+  simp [row,hem]
+
+end OrderTriple.Torus
+end
+
+noncomputable section
+namespace OrderTriple.Torus
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.PowerPrice
+open OAI.NumberTheory.Transcendence.Arith
+open Placement OrderTriple.Tree Edges Broad Real Finset Filter NumberField
+open scoped Classical Topology BigOperators
+open OrderTriple.Press ProbeCalculus Module Atlas Relief Terrace OrderTriple.Graph
+variable {K α : Type} [Field K] [NumberField K] [LinearOrder α] [Fintype α] {T : Layout}
+    (G : Mesh α) (z : ℝ) (Y : Row K α) (l : T.Loc)
+open OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Transcendence.Arith.Local
+variable [IsGalois ℚ K] [IsTotallyComplex K] (Q : Finset Nat.Primes)
+    (V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G z)) (L : ∀ v : FinPlace K, Fontaine v.resPrime)
+    (X : Pattern T K α)
+variable {H J : Type} [Fintype H] [Fintype J] [LinearOrder H] [DecidableEq J]
+    {n : ℕ} {rank : H → ℕ} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+    {E : EndowmentGW K} {A₁ : TariffGW E G rank}
+variable {M : ℕ} [Fact M.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ M)
+open OrderTriple.Sym OrderTriple.Short
+variable (a : TariffGW E G rank)
+variable {C : RationalForms K J rank} (D : Delivery C E.z Y sym a.orders)
+variable (U : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin))
+open OrderTriple.Mass
+variable [Nonempty J] {w B Z : ℝ} {r : FinPlace K → ℝ}
+def roomGW (E : EndowmentGW K) (f : α → Band) (X : J → Pattern T K α) (rank : H → ℕ) :=
+  (∑ j, mass f (packet (X j))) + exposureGW E * spanSize rank
+
+include D in
+theorem compare_allGW (he : DepictsGW (tile G a.origin) a.base E.cover)
+    (hs : Function.Surjective a.residueGW) (hem : ∀ k, Y 0 k = ∅)
+    (hb : BalancedRows (fun j => Y (sym j).val))
+    (hc : (Fintype.card (Channel J rank):ℝ) ≤ exp w)
+    (hF : StableFrame C .square Z) (hg : 0 ≤ w) (hz : 0 ≤ Z)
+    (hpay : ∀ v, AcceptGW E.cover E.y v (E.w v) (r v) (E.f v))
+    (hfin : r.HasFiniteSupport)
+    (hp : ∀ {A} (e : Enlargement C (Reduction.bare G Y (Graph.symbols rank sym)) A),
+      totalPrice D e G a.origin ≤ quotaGW a + B) :
+    ∃ V : ∀ v : FinPlace K, Mosaic v.resPrime (tile G a.origin),
+    ∀ᶠ Q in atTop, 2 * mainSize K rank * pressureGW E r ≤
+      totalCost (tile G a.origin) (augmented V ground hζ Q)
+        (fun j => Y (sym j).val) rank (centralGW G a) +
+      2 * (B + (Z+w+1+w) * roomGW E (tile G a.origin) (fun j => Y (sym j).val) rank) := by
+  obtain ⟨V,hV⟩ := witnessesGW (A₁:=a) hpay he
+  refine ⟨V,?_⟩
+  have ht := metric_transferGW D hV (open_sessionGW G Y sym a D hs hem hb) hc hF hg
+    (depicts_massGW he (tile_apart' G a.origin)) hpay hfin hp
+  filter_upwards [ht,balance_creditGW G Y sym hζ a D V he hs hem,
+    allowance_boundGW G Y sym a D hs] with Q ht' hu ha
+  unfold roomGW
+  have h₁ := mul_le_mul_of_nonneg_left ha (by positivity : 0 ≤ Z+w+1+w)
+  linear_combination 2 * ht' + hu + 2 * h₁
+
+end OrderTriple.Torus
+end
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from Conjectures.Erdos.Oai14OrderTriple (OpenAI NumberTheory).
+Three intervals of orders one, two and one on [8,23).
+-/
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press
+lemma mean_logsizeGW (z : K) (i : N n) :
+    (𝔼 φ : K →+* ℂ, logsize (radialGW φ z) i) = logsize (heightRowGW z) i := by
+  simp only [logsize,slopeLog,radialGW,heightRowGW,expect_add_distrib,Fintype.expect_const,
+    ← mul_expect,← expect_div]
+
+lemma ReferenceGW.major (R : ReferenceGW z n) (σ : Gal(K/ℚ)) (i : N n) :
+    atInfinity (acted σ R.A⁻¹ i i) ≤ logsize (heightRowGW z) i := by
+  rw [acted_apply,at_invariant]
+  have ha : -logsize (heightRowGW z) i ≤ atInfinity (R.A i i) := by
+    rw [← mean_logsizeGW,← expect_neg_distrib,atInfinity]
+    refine Finset.expect_le_expect fun φ _ => ?_
+    have h := (R.aim φ).1 i
+    exact (lt_log_iff_exp_lt ((exp_pos _).trans h)).mpr h |>.le
+  have he := upper_unit R.upper R.unit i
+  have hn := he.trans_ne one_ne_zero
+  have ht := times_log (left_ne_zero_of_mul hn) (right_ne_zero_of_mul hn)
+  rw [he,unit_log] at ht
+  linarith
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press
+structure BlockFormGW (z : K) (n : ℕ) where
+  face : Gal(K/ℚ) → Matrix (N n) (N n) K
+  raw : Matrix (N n) (N n) K
+  good : ∀ φ : K →+* ℂ, Good (raw.map φ * lens .square n) 2
+  via : Gal(K/ℚ) → Matrix (N n) (N n) K
+  rev : Gal(K/ℚ) → Matrix (N n) (N n) K
+  right : ∀ σ, via σ * rev σ = 1
+  left : ∀ σ, rev σ * via σ = 1
+  pv : ∀ σ, (via σ).IsUpperTriangular
+  pr : ∀ σ, (rev σ).IsUpperTriangular
+  major : ∀ σ i, atInfinity (via σ i i) ≤ logsize (heightRowGW z) i
+  correct : ∀ σ, via σ * face σ * raw = route n z σ
+
+def ReferenceGW.block (R : ReferenceGW z n) (g : Gal(K/ℚ))
+    (hc : (Fintype.card (N n):ℝ) ≤ exp (w-4)) : BlockFormGW z n where
+  face σ := acted g⁻¹ ((R.bases hc).mat (g*σ))
+  raw := acted g⁻¹ R.raw
+  good := good_acted _ R.normalized _
+  via σ := acted σ R.A⁻¹
+  rev σ := acted σ R.A
+  right σ := by rw [← acted_mul,Matrix.nonsing_inv_mul _ R.unit,acted_one]
+  left σ := by rw [← acted_mul,Matrix.mul_nonsing_inv _ R.unit,acted_one]
+  pv σ := acted_upper σ (upper_inverse R.upper R.unit)
+  pr σ := acted_upper σ R.upper
+  major := R.major
+  correct σ := by
+    have hh := congrArg (acted g⁻¹) (R.correct (g*σ) hc)
+    rwa [acted_mul,acted_mul,acted_mul_action,acted_route,inv_mul_cancel_left] at hh
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+
+lemma lens_zeroGW : lens .square 0 = 1 := by
+  have he : (baseLog : N 0 → ℝ) = 0 := funext base_zero
+  rw [lens,rep_scalar,he,scale_zero,Matrix.one_mul]
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+def scalarBlockGW (z : K) : BlockFormGW z 0 where
+  face _ := 1
+  raw := 1
+  good φ := by
+    rw [lens_zeroGW,Matrix.map_one _ (map_zero φ) (map_one φ),Matrix.mul_one]
+    have h : Controls (1 : Matrix (N 0) (N 0) ℂ) 2 :=
+      (Controls.orthogonal (by simp)).widen (by norm_num)
+    exact ⟨by simp,h,by simpa using h⟩
+  via _ := 1
+  rev _ := 1
+  right _ := Matrix.one_mul _
+  left _ := Matrix.one_mul _
+  pv _ := fun i j h => Matrix.one_apply_ne (ne_of_gt h)
+  pr _ := fun i j h => Matrix.one_apply_ne (ne_of_gt h)
+  major _ i := by simp [logsize_zero]
+  correct _ := by simp [route,rep_scalar]
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+
+def correctionGW (hb : Rising b) (τ : Gal(K/ℚ)) : Passage K b b where
+  via := blockDiagonal' (fun h => (B h).via τ)
+  rev := blockDiagonal' (fun h => (B h).rev τ)
+  right := by rw [← blockDiagonal'_mul]; simp only [BlockFormGW.right]; exact blockDiagonal'_one
+  left := by rw [← blockDiagonal'_mul]; simp only [BlockFormGW.left]; exact blockDiagonal'_one
+  support := block_rises hb _ (fun h => (B h).pv τ)
+  reverse := block_rises hb _ (fun h => (B h).pr τ)
+
+def rawFormGW (C : RationalForms K J rank) := C * blockDiagonal' (fun h => (B h).raw)
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+lemma cut_boundGW (D : BlockFormGW z n) (g : N n → ℕ) (τ : Gal(K/ℚ)) (l : ℕ) :
+    atInfinity (trim g l (D.via τ) (Equiv.refl _)).det ≤
+      ∑ i, if l < g i then logsize (heightRowGW z) i else 0 := by
+  have ht : (trim g l (D.via τ) (Equiv.refl _)).IsUpperTriangular := by
+    intro i j hij
+    rw [trim_apply]
+    split
+    · exact D.pv τ hij
+    exact Matrix.one_apply_ne (ne_of_gt hij)
+  have hn : ∀ i, D.via τ i i ≠ 0 := by
+    have hh := congrArg Matrix.det (D.right τ)
+    rw [det_mul,det_one,det_of_isUpperTriangular (D.pv τ)] at hh
+    exact fun i => prod_ne_zero_iff.mp (left_ne_zero_of_mul (ne_zero_of_eq_one hh)) i (mem_univ _)
+  rw [det_of_isUpperTriangular ht,prod_log]
+  · refine sum_le_sum fun i _ => ?_
+    rw [trim_apply]
+    split
+    · exact D.major τ i
+    simp
+  intro i _
+  rw [trim_apply]
+  split
+  · exact hn i
+  simp
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+def FacesAtGW (τ : Gal(K/ℚ)) (L : Lift K b q) (C : RationalForms K J rank) :=
+  ∀ i j, i.fst ≤ j.fst → (L.via * C) i j = blockDiagonal' (fun h => (B h).face τ) i j
+
+lemma face_eqGW (hb : Rising b) (L : Lift K b q) (ha : FacesAtGW B τ L C)
+    (i j : BlockIndex rank) (h : i.fst ≤ j.fst) :
+    ((correctionGW B hb τ).via * L.via * rawFormGW B C) i j =
+      blockDiagonal' (fun k => route (rank k) z τ) i j := by
+  rw [rawFormGW,← Matrix.mul_assoc,Matrix.mul_assoc (correctionGW B hb τ).via L.via C]
+  rw [show (correctionGW B hb τ).via = blockDiagonal' (fun k => (B k).via τ) from rfl,
+    sandwich _ _ ha i j h,← blockDiagonal'_mul,← blockDiagonal'_mul]
+  simp only [BlockFormGW.correct]
+
+def chartGW (hb : Rising b) (L : Lift K b q) (ha : FacesAtGW B τ L C) :
+    Tableau (rawFormGW B C) z τ q b where
+  toPassage := compose (correctionGW B hb τ) L.toPassage
+  block := by
+    rintro ⟨a,i⟩ ⟨d,j⟩ h
+    exact (face_eqGW B hb L ha _ _ h.le).trans (blockDiagonal'_apply_ne _ _ _ h.ne)
+  diag k i j := (face_eqGW B hb L ha ⟨k,i⟩ ⟨k,j⟩ le_rfl).trans (blockDiagonal'_apply_eq _ _ _ _)
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+lemma correct_logGW (hb : Rising b) (τ : Gal(K/ℚ)) (l : ℕ) :
+    atInfinity (trim b l (correctionGW B hb τ).via (Equiv.refl _)).det ≤
+      ∑ i : BlockIndex rank, if l < b i then logsize (heightRowGW z) i.snd else 0 := by
+  let g := fun (h : H) (i : N (rank h)) => b ⟨h,i⟩
+  let U := fun h => (B h).via τ
+  let e := fun h => Equiv.refl (N (rank h))
+  have hn := trim_ne (correctionGW B hb τ) l (Equiv.refl _) (fun _ => rfl)
+  have he : trim b l (correctionGW B hb τ).via (Equiv.refl _) =
+      blockDiagonal' (fun h => trim (g h) l (U h) (e h)) := block_trim (c:=g) U e l
+  rw [he,block_prod] at hn ⊢
+  rw [prod_log _ _ (prod_ne_zero_iff.mp hn),Fintype.sum_sigma]
+  exact sum_le_sum fun h _ => cut_boundGW (B h) (g h) τ l
+
+lemma chart_logGW (hb : Rising b) (L : Lift K b q) (ha : FacesAtGW B τ L C)
+    {l : ℕ} (d : Belt b l ≃ Belt q l) :
+    atInfinity (cutMatrix (chartGW B hb L ha).via d).det ≤
+      ∑ i : BlockIndex rank, if l < b i then logsize (heightRowGW z) i.snd else 0 := by
+  let U := correctionGW B hb τ
+  let e := Equiv.refl (BlockIndex rank)
+  have he : ∀ i, b i = b (e i) := fun i => rfl
+  rw [cut_log _ (e.trans L.tag) L.aligned]
+  change atInfinity (trim b l (U.via * L.via) (e.trans L.tag)).det ≤ _
+  rw [trim_mul _ b _ _ _ _ _ he U.support,det_mul,det_submatrix_equiv_self,
+      times_log (trim_ne U l e he) (trim_ne L.toPassage l _ L.aligned),L.clean,add_zero]
+  exact correct_logGW B hb τ l
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+
+def regular_blocksGW (φ : K →+* ℂ) :
+    Graph.Regular ((blockDiagonal' (fun h => (B h).raw)).map φ * metric .square rank) 2 := by
+  rw [blockDiagonal'_map _ _ (map_zero φ),metric,← blockDiagonal'_mul]
+  let g := fun h => ((B h).good φ).asRegular
+  exact {
+    inv := blockDiagonal' (fun h => (g h).inv)
+    left := by rw [← blockDiagonal'_mul]; simp only [fun h => (g h).left]; exact blockDiagonal'_one
+    right := by rw [← blockDiagonal'_mul]; simp only [fun h => (g h).right]; exact blockDiagonal'_one
+    ok := blocks_controls _ (fun h => (g h).ok)
+    back := blocks_controls _ (fun h => (g h).back)
+  }
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+lemma stable_formGW {D : ℝ} (hc : (Fintype.card (BlockIndex rank):ℝ) ≤ exp w)
+    (hC : Hinge C D) : StableFrame (rawFormGW B C) .square (D+2+w) := by
+  intro φ
+  rw [atField,rawFormGW,mapped_mul,Matrix.mul_assoc]
+  let x := hC.view φ
+  let y := regular_blocksGW B φ
+  exact ⟨{
+    inv := y.inv * x.inv
+    left := by rw [← Matrix.mul_assoc,Matrix.mul_assoc y.inv,x.left,Matrix.mul_one,y.left]
+    right := by rw [← Matrix.mul_assoc,Matrix.mul_assoc (C.map φ),y.right,Matrix.mul_one,x.right]
+    ok := x.ok.mul y.ok hc
+    back := (y.back.mul x.back hc).widen (by rw [add_comm (2:ℝ)])
+  }⟩
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+lemma chart_priceGW (hb : Rising b) (L : Lift K b q) (ha : FacesAtGW B τ L C)
+    {size : Channel J rank → ℝ} {A : ℝ} (e : Enlargement (rawFormGW B C) size A)
+    (m : ℕ) (hq : ∀ j, q j ≤ m) :
+    (chartGW B hb L ha).price e m ≤
+      ∑ i : BlockIndex rank, (b i:ℝ) * logsize (heightRowGW z) i.snd := by
+  apply (sum_le_sum (s:=range m) (fun l _ =>
+    chart_logGW B hb L ha ((chartGW B hb L ha).prepared e |>.label l))).trans_eq
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ => ?_
+  have h : b i ≤ m := (L.aligned i).trans_le (hq _)
+  have he : (range m).filter (fun l => l < b i) = range (b i) := by
+    ext l
+    simp only [mem_filter,mem_range]
+    exact and_iff_right_of_imp fun a => a.trans_le h
+  rw [← sum_filter,he,sum_const,card_range,nsmul_eq_mul]
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+open OrderTriple.Torus OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OrderTriple.Tree Placement Placement.Terrace Module
+variable {α : Type} [Fintype α] [LinearOrder α] {G : Mesh α} {E : EndowmentGW K}
+  {T : Layout} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+  (a : TariffGW E G rank)
+omit [LinearOrder H] [Fintype H] in
+lemma orders_risingGW (u : α) (τ : Gal(K/ℚ)) : Rising (a.orders u τ) := by
+  intro h i j hij
+  exact Nat.add_le_add_left (Nat.mul_le_mul_right _ hij) _
+
+omit [LinearOrder H] in
+lemma orders_logGW (u : α) (τ : Gal(K/ℚ)) :
+    ∑ i : BlockIndex rank, (a.orders u τ i:ℝ) * logsize (heightRowGW E.z) i.snd =
+      totalIndex rank * a.base u * heightRowGW E.z +
+      ∑ h, centralGW G a h u τ * totalLog (rank h) := by
+  rw [Fintype.sum_sigma,totalIndex,sum_mul,sum_mul,← sum_add_distrib]
+  refine sum_congr rfl fun h _ => ?_
+  change ∑ i : N (rank h), ((a.offset h (a.residueGW τ) u + i.val*a.base u : ℕ):ℝ)
+    * logsize (heightRowGW E.z) i = _
+  simp only [Nat.cast_add,Nat.cast_mul]
+  simp_rw [add_comm (a.offset h (a.residueGW τ) u:ℝ),mul_comm _ (a.base u:ℝ)]
+  simpa only [centralGW,meanField,extraOrderGW,mul_comm (a.base u:ℝ) (Sym.index (rank h))]
+    using packet_logsize (rank h) (heightRowGW E.z) (a.base u) (a.offset h (a.residueGW τ) u)
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+open OrderTriple.Torus OAI.NumberTheory.Beal.Cone OAI.NumberTheory.Beal.WindowPrice
+open OrderTriple.Tree Placement Placement.Terrace Module
+variable {α : Type} [Fintype α] [LinearOrder α] {G : Mesh α} {E : EndowmentGW K}
+  {T : Layout} (Y : ℕ → Pattern T K α) (sym : J → Fin (n+1))
+  (a : TariffGW E G rank)
+variable (F : ∀ h, BlockFormGW E.z (rank h))
+   (L : ∀ u τ, Lift K (a.orders u τ) (Graph.counts Y sym u τ))
+   (ha : ∀ u τ, FacesAtGW F τ (L u τ) C)
+def assemblyGW (ha : ∀ u τ, FacesAtGW F τ (L u τ) C) : Delivery (rawFormGW F C) E.z Y sym a.orders :=
+  fun u τ => chartGW F (orders_risingGW a u τ) (L u τ) (ha u τ)
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+variable {α : Type}
+def fullModelGW (b : α → Gal(K/ℚ) → BlockIndex rank → ℕ) :
+    Space K (α × Gal(K/ℚ)) (BlockIndex rank) where
+  ord ω := b ω.1 ω.2
+  face ω := blockDiagonal' (fun h => (B h).face ω.2)
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+variable {I' J' : Type}
+variable {α S : Type} (χ : Gal(K/ℚ) → S)
+    (R : ReferenceGW z n) (hc : (Fintype.card (N n):ℝ) ≤ exp (w-4))
+    (a d : α → ℕ) (o : I → Gal(K/ℚ) → S → α → ℕ)
+
+def formsAtGW (I : Type) (R : ReferenceGW z n) (hc : (Fintype.card (N n):ℝ) ≤ exp (w-4)) :
+    ∀ h : Parts K I, BlockFormGW z (mixed n h)
+  | .inl g => R.block g hc
+  | .inr _ => scalarBlockGW z
+
+def mainFamilyGW (R : ReferenceGW z n) (hc : (Fintype.card (N n):ℝ) ≤ exp (w-4))
+    (a d : α → ℕ) := (R.bases hc).live Prod.snd (progression n a d)
+
+end OrderTriple.Exchange
+end
+
+noncomputable section
+namespace OrderTriple.Exchange
+open OrderTriple.Sym OrderTriple.Graph Matrix Finset NumberField Real Filter
+open OAI.NumberTheory.Beal OAI.NumberTheory.Beal.Cyclic OAI.NumberTheory.Beal.Spectral
+open scoped Classical BigOperators Matrix Topology ComplexConjugate
+variable {K I J : Type} [Field K] [NumberField K] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  {n : ℕ} {z : K} {w : ℝ} {σ τ : Gal(K/ℚ)} {v : InfinitePlace K}
+open OrderTriple.Neutral OrderTriple.Short
+variable {φ : K →+* ℂ} {i j : N n}
+open OrderTriple.Press OAI.NumberTheory.Beal.Jets OAI.NumberTheory.Beal.Jets.Prism
+variable {H : Type} [Fintype H] [LinearOrder H] {rank : H → ℕ}
+  {b : BlockIndex rank → ℕ} {q : J → ℕ}
+  {C : RationalForms K J rank} (B : ∀ h, BlockFormGW z (rank h))
+variable {I' J' : Type}
+variable {α S : Type} (χ : Gal(K/ℚ) → S)
+    (R : ReferenceGW z n) (hc : (Fintype.card (N n):ℝ) ≤ exp (w-4))
+    (a d : α → ℕ) (o : I → Gal(K/ℚ) → S → α → ℕ)
+variable [LinearOrder (Parts K I)]
+def togetherFinalGW (R : ReferenceGW z n) (hc : (Fintype.card (N n):ℝ) ≤ exp (w-4))
+    (a d : α → ℕ) (o : I → Gal(K/ℚ) → S → α → ℕ) :
+    Same (fullModelGW (formsAtGW I R hc) (prescribed χ a d o n))
+      ((shiftedFamily (mainFamilyGW R hc a d)).plus (finalRows χ o)) where
+  e := flattenMixed n
+  ord := by
+    rintro ω ⟨g|b,i⟩
+    · rfl
+    have hi : i = (0 : N 0) := @Subsingleton.elim (Fin 1) _ i _
+    rw [hi]
+    change o b.fst b.snd (χ ω.2) ω.1 + 0*a ω.1 = o b.fst b.snd (χ ω.2) ω.1
+    simp
+  face := by
+    rintro ω ⟨g|b,i⟩ ⟨g'|b',j⟩
+    · by_cases h : g = g'
+      · subst g'
+        simp [fullModelGW,flattenMixed,shiftedFamily,Space.plus,Space.family]
+        erw [blockDiagonal'_apply_eq]; rfl
+      simp [fullModelGW,flattenMixed,shiftedFamily,Space.plus,Space.family,blockDiagonal'_apply',h]
+      erw [blockDiagonal'_apply_ne _ _ _ h]
+    · simp [fullModelGW,flattenMixed,Space.plus,blockDiagonal'_apply']
+    · simp [fullModelGW,flattenMixed,Space.plus,blockDiagonal'_apply']
+    let : DecidableEq (Parts K I) := LinearOrder.toDecidableEq
+    have hi : i = (0 : N 0) := @Subsingleton.elim (Fin 1) _ i _
+    have hj : j = (0 : N 0) := @Subsingleton.elim (Fin 1) _ j _
+
+    simp only [fullModelGW,flattenMixed,Space.plus,finalRows,Space.family,Equiv.coe_fn_mk,
+      fromBlocks_apply₂₂,decoded,Space.plain]
+    by_cases h : b = b'
+    · subst b'; rw [blockDiagonal'_apply_eq,show i = j from hi.trans hj.symm]; change (1 : Matrix (N 0) (N 0) K) j j = _; exact (Matrix.one_apply_eq _).trans (congrArg (fun A : Matrix (Σ _ : I, Gal(K/ℚ)) (Σ _ : I, Gal(K/ℚ)) K => A b b) (blockDiagonal'_one (m':=fun _ : I => Gal(K/ℚ))) |>.trans (Matrix.one_apply_eq _)).symm
+    rw [blockDiagonal'_apply_ne _ _ _ (show (Sum.inr b : Parts K I) ≠ .inr b' by simp [h])]
+    exact ((congrArg (fun A : Matrix (Σ _ : I, Gal(K/ℚ)) (Σ _ : I, Gal(K/ℚ)) K => A b b') (blockDiagonal'_one (m':=fun _ : I => Gal(K/ℚ)))).trans (Matrix.one_apply_ne h)).symm
+
+end OrderTriple.Exchange
+end

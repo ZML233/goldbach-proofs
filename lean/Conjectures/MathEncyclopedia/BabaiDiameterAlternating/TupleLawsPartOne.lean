@@ -1,0 +1,1868 @@
+import Conjectures.MathEncyclopedia.BabaiDiameterAlternating.PrefixMixing
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Analysis.Complex.ExponentialBounds
+
+/-
+Adapted from the proof by Matija Bucić, BabaiDiameter/TupleLaws.lean.
+https://github.com/mbucic4/polynomial-diameter-palomar/tree/9834e442632fb44b1041533d8567e115e70bf31a
+Apache License 2.0, distributed in the repository LICENSE.
+https://www.apache.org/licenses/LICENSE-2.0
+Mathematics by Matija Bucić, Fankang He and Filip Kučerák,
+https://hexagonmath.org/2612.04299v2 (CC BY 4.0).
+
+Modified for this contribution. Ported to Mathlib 4.36, with reorganized
+modules, revised declarations and proofs, and condensed documentation.
+-/
+namespace BabaiDiameter
+
+section
+
+namespace InvariantEntries
+open Finset LowDegree MatrixTransfer BabaiDiameter.Complement
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {m i s : ℕ}
+
+def lift (x : Tuple V i) (z : Fin s ↪ ↥(outside x)) : Tuple V s :=
+  ⟨fun k => (z k).val, fun _ _ h => z.injective (Subtype.ext h)⟩
+
+theorem invariant (M : Rows (Entry V m s)) (x : Tuple V i)
+    (u : Equiv.Perm ↥(outside x)) (z t : Fin s ↪ ↥(outside x)) :
+    relabel i (uniformWeight _) M
+      (index x,lift x (onTuple s u z),lift x (onTuple s u t)) =
+    relabel i (uniformWeight _) M (index x,lift x z,lift x t) := by
+  let r := Equiv.refl {a : V // a ∉ outside x}
+  let p := Equiv.Perm.subtypeCongr (p := fun a => a ∈ outside x) u r
+  have hp (a : V) (ha : a ∈ (index x).val) : p a = a := by
+    have hn : a ∉ outside x := by
+      rw [index_val] at ha
+      simpa only [outside, mem_compl, not_not] using ha
+    exact Equiv.Perm.subtypeCongr.right_apply u r hn
+  have hP : onLayer i p (index x) = index x := by
+    apply Subtype.ext
+    change (index x).val.map p.toEmbedding = (index x).val
+    ext a
+    rw [mem_map]
+    constructor
+    · rintro ⟨b,hb,h⟩
+      change p b = a at h
+      rw [hp b hb] at h
+      exact h ▸ hb
+    · exact fun ha => ⟨a,ha,hp a ha⟩
+  have hT (v : Fin s ↪ ↥(outside x)) :
+      onTuple s p (lift x v) = lift x (onTuple s u v) := by
+    apply Function.Embedding.ext
+    intro j
+    exact Equiv.Perm.subtypeCongr.left_apply_subtype u r (v j)
+  have he : onEntry i s p (index x,lift x z,lift x t) =
+      (index x,lift x (onTuple s u z),lift x (onTuple s u t)) := by
+    change (onLayer i p (index x), onTuple s p (lift x z), onTuple s p (lift x t)) = _
+    rw [hP, hT, hT]
+  rw [← he]
+  exact uniform_invariant (onEntry i s) (onEntry_mul i s) _ p _
+
+lemma supported_sum (x : Tuple V i) (v : (Fin s → V) → ℝ)
+    (hv : PrefixMixing.harmonic prefixRow x v) (F : (Fin s → V) → ℝ)
+    (hF : ∀ z, v z = 0 → F z = 0) :
+    (∑ z, F z) = ∑ z : Fin s ↪ ↥(outside x), F (lift x z) := by
+  classical
+  let embed := fun z : Fin s ↪ ↥(outside x) => (lift x z : Fin s → V)
+  have he : (∑ z ∈ univ.image embed, F z) =
+      ∑ z : Fin s ↪ ↥(outside x), F (lift x z) := by
+    rw [sum_image]
+    intro a _ b _ h
+    exact Function.Embedding.ext fun k => Subtype.ext (congrFun h k)
+  rw [← he]
+  symm
+  apply sum_subset (subset_univ _)
+  intro z _ hz
+  apply hF
+  apply hv.1
+  intro h
+  let w : Fin s ↪ ↥(outside x) :=
+    ⟨fun k => ⟨z k, mem_outside.mpr (h.2 k)⟩, fun _ _ heq => h.1 (congrArg Subtype.val heq)⟩
+  exact hz (mem_image.mpr ⟨w, mem_univ _, rfl⟩)
+
+theorem form_eq (Z : Rows (Entry V i s)) (x : Tuple V i) (v : (Fin s → V) → ℝ)
+    (hv : PrefixMixing.harmonic prefixRow x v) :
+    PrefixMixing.form (block Z (index x)) v =
+      ∑ z : Fin s ↪ ↥(outside x), ∑ t : Fin s ↪ ↥(outside x),
+        Z (index x,lift x z,lift x t) * (restrict x v z * restrict x v t) := by
+  let F := fun z t => block Z (index x) z t * (v z * v t)
+  have h₁ : ∀ z, v z = 0 → (∑ t, F z t) = 0 := by
+    intro z hz
+    simp [F,hz]
+  have h₂ (z : Fin s → V) : ∀ t, v t = 0 → F z t = 0 := by
+    intro t ht
+    simp [F,ht]
+  change (∑ z, ∑ t, F z t) = _
+  rw [supported_sum x v hv _ h₁]
+  apply sum_congr rfl
+  intro z _
+  rw [supported_sum x v hv _ (h₂ (lift x z))]
+  apply sum_congr rfl
+  intro t _
+  unfold F block
+  rw [dite_eq_left (lift x z).injective, dite_eq_left (lift x t).injective]
+  rfl
+
+end InvariantEntries
+
+end
+
+section
+
+open Finset LowDegree MatrixTransfer ConditionalMixing BabaiDiameter.Complement BoundaryDecay
+namespace QuotientExpansion
+noncomputable section
+variable {V Ω : Type*} [Fintype V] [DecidableEq V] [Fintype Ω] {i m s : ℕ}
+
+structure Data (Ω : Type*) [Fintype Ω] (Z : Rows (Entry V i s)) (a : ℝ) where
+  diag : Tuple V i → ℝ
+  diagonal : ∀ x, diag x ≤ a
+  perm : ∀ x : Tuple V i, Ω → Equiv.Perm ↥(outside x)
+  mass : Tuple V i → Ω → ℝ
+  nonneg : ∀ x j, 0 ≤ mass x j
+  total : ∀ x, ∑ j, mass x j ≤ 1
+  few : ∀ x j, mass x j ≠ 0 → 2 * (fixed (perm x j)).card ≤ Fintype.card V - i
+  entries : ∀ x : Tuple V i, ∀ z t : Fin s ↪ ↥(outside x),
+    Z (index x,InvariantEntries.lift x z,InvariantEntries.lift x t) =
+      InvariantMixture.kernel (diag x) (mass x) (perm x) z t
+
+def toQuotients {a : ℝ} {M : Rows (Entry V m s)}
+    (Q : Data Ω (relabel i (uniformWeight _) M) a) :
+    Quotients Ω (relabel i (uniformWeight _) M) a where
+  diag := Q.diag
+  diagonal := Q.diagonal
+  perm := Q.perm
+  mass := Q.mass
+  nonneg := Q.nonneg
+  total := Q.total
+  few := Q.few
+  expansion x v hv := by
+    rw [InvariantEntries.form_eq _ x v hv, ← Complement.sq_eq hv]
+    simp only [Q.entries]
+    apply InvariantMixture.average (Q.diag x) (Q.mass x) (Q.perm x) (restrict x v)
+    intro h z t
+    rw [← Q.entries, ← Q.entries, InvariantEntries.invariant]
+
+end
+end QuotientExpansion
+
+end
+
+section
+
+namespace WordBall
+open Finset BoundaryDecay
+noncomputable section
+variable {V : Type*} [Fintype V] [DecidableEq V] {W : ℕ}
+
+def spells (S : Finset (Equiv.Perm V)) (W : ℕ) (g : Equiv.Perm V) : Prop :=
+  ∃ l : List (Equiv.Perm V), (∀ a ∈ l, a ∈ S) ∧ l.length ≤ W ∧ l.prod = g
+
+def ball (S : Finset (Equiv.Perm V)) (W : ℕ) : Finset (Equiv.Perm V) := by
+  classical
+  exact univ.filter (spells S W)
+
+variable {S : Finset (Equiv.Perm V)} {a b : Equiv.Perm V}
+
+@[simp] theorem mem_ball : a ∈ ball S W ↔ spells S W a := by
+  classical
+  simp [ball]
+
+theorem one_mem (S : Finset (Equiv.Perm V)) (W : ℕ) : 1 ∈ ball S W :=
+  mem_ball.mpr ⟨[],by simp⟩
+
+instance (S : Finset (Equiv.Perm V)) (W : ℕ) : Nonempty ↥(ball S W) := ⟨⟨1,one_mem S W⟩⟩
+
+theorem mul_mem {R : ℕ} (ha : a ∈ ball S W) (hb : b ∈ ball S R) :
+    a*b ∈ ball S (W+R) := by
+  obtain ⟨u,hu,hU,rfl⟩ := mem_ball.mp ha
+  obtain ⟨v,hv,hV,rfl⟩ := mem_ball.mp hb
+  refine mem_ball.mpr ⟨u ++ v, ?_, ?_, List.prod_append⟩
+  · intro c hc
+    exact (List.mem_append.mp hc).elim (hu c) (hv c)
+  · rw [List.length_append]
+    exact Nat.add_le_add hU hV
+
+theorem inv_mem (hs : ∀ g ∈ S, g⁻¹ ∈ S) (ha : a ∈ ball S W) : a⁻¹ ∈ ball S W := by
+  obtain ⟨u,hu,hU,rfl⟩ := mem_ball.mp ha
+  refine mem_ball.mpr ⟨(u.reverse.map fun g => g⁻¹), ?_, by simpa, ?_⟩
+  · intro c hc
+    obtain ⟨g,hg,rfl⟩ := List.mem_map.mp hc
+    exact hs g (hu g (List.mem_reverse.mp hg))
+  · clear hu hU ha
+    induction u with
+    | nil => simp
+    | cons x u ih =>
+      rw [List.reverse_cons,List.map_append,List.prod_append,ih]
+      simp
+
+theorem quotient_mem (hs : ∀ g ∈ S, g⁻¹ ∈ S) (ha : a ∈ ball S W) (hb : b ∈ ball S W) :
+    b⁻¹*a ∈ ball S (2*W) := by
+  rw [two_mul]
+  exact mul_mem (inv_mem hs hb) ha
+
+def NoSmall (S : Finset (Equiv.Perm V)) (W : ℕ) : Prop :=
+  ∀ g ∈ ball S (2*W), g ≠ 1 →
+    51 * Fintype.card V < 100 * (univ.filter (fun v => g v ≠ v)).card
+
+theorem fixed_lt (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    (a b : ↥(ball S W)) (hne : a ≠ b) :
+    100 * (fixed (b.val⁻¹*a.val)).card < 49 * Fintype.card V := by
+  have hd : b.val⁻¹ * a.val ≠ 1 := by
+    intro he
+    exact hne (Subtype.ext (inv_mul_eq_one.mp he).symm)
+  have hp := h _ (quotient_mem hs a.property b.property) hd
+  have he := card_filter_add_card_filter_not (s := (univ : Finset V))
+    (fun v => (b.val⁻¹ * a.val) v = v)
+  rw [card_univ] at he
+  change 51 * Fintype.card V <
+    100 * (univ.filter (fun v => ¬ (b.val⁻¹ * a.val) v = v)).card at hp
+  unfold fixed
+  omega
+
+end
+end WordBall
+
+end
+
+section
+
+namespace RestrictedQuotient
+open Finset LowDegree BabaiDiameter.Complement BoundaryDecay
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {i s : ℕ}
+
+def agreements (a b : Equiv.Perm V) := univ.filter (fun v => a v = b v)
+
+theorem mem_agreements {a b : Equiv.Perm V} {v : V} :
+    v ∈ agreements a b ↔ a v = b v := by simp [agreements]
+
+def ambient (h a b : Equiv.Perm V) : Equiv.Perm V :=
+  h.trans (a.trans (b.symm.trans h.symm))
+
+omit [Fintype V] [DecidableEq V] in
+lemma ambient_eq (h a b : Equiv.Perm V) (v w : V) :
+    ambient h a b v = w ↔ a (h v) = b (h w) := by
+  change h.symm (b.symm (a (h v))) = w ↔ _
+  rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq]
+
+lemma preserves (x : Tuple V i) (h a b : Equiv.Perm V)
+    (hag : ∀ j, a (h (x j)) = b (h (x j))) (v : V) :
+    v ∈ outside x ↔ ambient h a b v ∈ outside x := by
+  have hf (j : Fin i) : ambient h a b (x j) = x j := (ambient_eq _ _ _ _ _).mpr (hag j)
+  rw [mem_outside, mem_outside]
+  constructor
+  · intro hv j hEq
+    exact hv j ((ambient h a b).injective (hEq.trans (hf j).symm))
+  · intro hv j hEq
+    exact hv j ((congrArg (ambient h a b) hEq).trans (hf j))
+
+noncomputable def perm (x : Tuple V i) (h a b : Equiv.Perm V) : Equiv.Perm ↥(outside x) :=
+  if hag : ∀ j, a (h (x j)) = b (h (x j)) then
+    (ambient h a b).subtypeEquiv (preserves x h a b hag)
+  else Equiv.refl _
+
+theorem perm_eq (x : Tuple V i) (h a b : Equiv.Perm V)
+    (hag : ∀ j, a (h (x j)) = b (h (x j))) (v w : ↥(outside x)) :
+    perm x h a b v = w ↔ a (h v.val) = b (h w.val) := by
+  rw [perm, dite_eq_left hag, ← ambient_eq h a b v.val w.val]
+  exact ⟨fun e => congrArg Subtype.val e, fun e => Subtype.ext e⟩
+
+theorem action (x : Tuple V i) (h a b : Equiv.Perm V)
+    (hag : ∀ j, a (h (x j)) = b (h (x j))) (z t : Fin s ↪ ↥(outside x)) :
+    onTuple s (perm x h a b) z = t ↔
+      onTuple s a (onTuple s h (InvariantEntries.lift x z)) =
+      onTuple s b (onTuple s h (InvariantEntries.lift x t)) := by
+  constructor
+  · intro he
+    apply Function.Embedding.ext
+    intro k
+    apply (perm_eq x h a b hag (z k) (t k)).mp
+    exact congrArg (fun y : Fin s ↪ ↥(outside x) => y k) he
+  · intro he
+    apply Function.Embedding.ext
+    intro k
+    apply (perm_eq x h a b hag (z k) (t k)).mpr
+    exact congrArg (fun y : Tuple V s => y k) he
+
+theorem fixed_count (x : Tuple V i) (h a b : Equiv.Perm V)
+    (hag : ∀ j, a (h (x j)) = b (h (x j))) :
+    (fixed (perm x h a b)).card + i = (agreements a b).card := by
+  let S := univ.image x
+  let E := agreements (h.trans a) (h.trans b)
+  have hc : S.card = i := by
+    unfold S
+    rw [card_image_of_injective _ x.injective, card_univ, Fintype.card_fin]
+  have hsub : S ⊆ E := by
+    intro v hv
+    obtain ⟨j, _, rfl⟩ := mem_image.mp hv
+    exact mem_agreements.mpr (hag j)
+  have he : E.card = (agreements a b).card := by
+    refine card_bij' (fun v _ => h v) (fun v _ => h.symm v) ?_ ?_
+      (fun v _ => h.symm_apply_apply v) (fun v _ => h.apply_symm_apply v)
+    · intro v hv
+      exact mem_agreements.mpr ((mem_agreements (a := h.trans a) (b := h.trans b) (v := v)).mp hv)
+    · intro v hv
+      apply mem_agreements.mpr
+      change a (h (h.symm v)) = b (h (h.symm v))
+      rw [h.apply_symm_apply]
+      exact mem_agreements.mp hv
+  have hf : (fixed (perm x h a b)).card = (E \ S).card := by
+    refine card_bij (fun v _ => v.val) ?_ (fun _ _ _ _ e => Subtype.ext e) ?_
+    · intro v hv
+      refine mem_sdiff.mpr ⟨?_, mem_compl.mp v.property⟩
+      exact mem_agreements.mpr ((perm_eq x h a b hag v v).mp (mem_filter.mp hv).2)
+    · intro v hv
+      obtain ⟨he',hs⟩ := mem_sdiff.mp hv
+      let w : ↥(outside x) := ⟨v,mem_compl.mpr hs⟩
+      exact ⟨w, mem_filter.mpr ⟨mem_univ _, (perm_eq x h a b hag w w).mpr
+        ((mem_agreements (a := h.trans a) (b := h.trans b) (v := v)).mp he')⟩, rfl⟩
+  rw [hf, card_sdiff_of_subset hsub, ← hc, Nat.sub_add_cancel (card_le_card hsub), he]
+
+end RestrictedQuotient
+
+end
+
+section
+
+namespace PairWeights
+open Finset LowDegree
+variable {V A L : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+    [Nonempty A] [Fintype L] [DecidableEq L] {i m : ℕ}
+
+abbrev Idx (V A L : Type*) (m : ℕ) := Equiv.Perm V × Layer V m × L × A × A
+
+noncomputable def raw (label : Layer V m → A → L) (x : Tuple V i)
+    (j : Idx V A L m) : ℝ :=
+  let u := BallMixing.weights label (uniformWeight A)
+  let (h,Q,l,b,c) := j
+  ClassWalk.coeff i m (uniformWeight _) x h Q * (u Q l b * u Q l c / (∑ k, u Q l k))
+
+noncomputable def diag (label : Layer V m → A → L) (x : Tuple V i) : ℝ :=
+  ∑ j : Idx V A L m, if j.2.2.2.1 = j.2.2.2.2 then raw label x j else 0
+
+noncomputable def mass (label : Layer V m → A → L) (x : Tuple V i)
+    (j : Idx V A L m) : ℝ :=
+  if j.2.2.2.1 = j.2.2.2.2 then 0 else raw label x j
+
+omit [DecidableEq A] [Nonempty A] [Fintype L] in
+theorem raw_nonneg (label : Layer V m → A → L) (x : Tuple V i)
+    (j : Idx V A L m) : 0 ≤ raw label x j := by
+  obtain ⟨h,Q,l,b,c⟩ := j
+  have hu (d : A) : 0 ≤ BallMixing.weights label (uniformWeight A) Q l d := by
+    unfold BallMixing.weights uniformWeight
+    split
+    · exact inv_nonneg.mpr (Nat.cast_nonneg _)
+    · exact le_rfl
+  exact mul_nonneg (ClassWalk.coeff_nonneg (uniformWeight _)
+    (fun _ => inv_nonneg.mpr (Nat.cast_nonneg _)) x h Q)
+    (div_nonneg (mul_nonneg (hu b) (hu c)) (sum_nonneg fun k _ => hu k))
+
+omit [Nonempty A] [Fintype L] in
+theorem nonneg (label : Layer V m → A → L) (x : Tuple V i)
+    (j : Idx V A L m) : 0 ≤ mass label x j := by
+  unfold mass
+  split
+  · exact le_rfl
+  · exact raw_nonneg label x j
+
+omit [Nonempty A] in
+theorem diag_nonneg (label : Layer V m → A → L) (x : Tuple V i) :
+    0 ≤ diag label x := by
+  refine sum_nonneg fun j _ => ?_
+  split
+  · exact raw_nonneg label x j
+  · exact le_rfl
+
+omit [DecidableEq A] in
+theorem raw_sum (hi : i ≤ m) (hm : m ≤ Fintype.card V)
+    (label : Layer V m → A → L) (x : Tuple V i) :
+    ∑ j, raw label x j = 1 := by
+  have hw (Q : Layer V m) :
+      ∑ l, ∑ b, BallMixing.weights label (uniformWeight A) Q l b = 1 := by
+    rw [sum_comm]
+    simp only [BallMixing.weights, sum_ite_eq, mem_univ, ↓reduceIte, uniformWeight_sum]
+  simp only [Fintype.sum_prod_type, raw, ← mul_sum, ClassField.class_mass, hw,
+    mul_one, ClassWalk.coeff_sum hi hm, uniformWeight_sum]
+
+theorem diag_add_mass (hi : i ≤ m) (hm : m ≤ Fintype.card V)
+    (label : Layer V m → A → L) (x : Tuple V i) :
+    diag label x + (∑ j, mass label x j) = 1 := by
+  rw [diag, ← sum_add_distrib, ← raw_sum hi hm label x]
+  apply sum_congr rfl
+  intro j _
+  unfold mass
+  split <;> simp
+
+theorem total (hi : i ≤ m) (hm : m ≤ Fintype.card V)
+    (label : Layer V m → A → L) (x : Tuple V i) :
+    ∑ j, mass label x j ≤ 1 := by
+  rw [← diag_add_mass hi hm label x]
+  exact le_add_of_nonneg_left (diag_nonneg label x)
+
+omit [Nonempty A] in
+theorem diagonal (hi : i ≤ m) (hm : m ≤ Fintype.card V)
+    (label : Layer V m → A → L) (x : Tuple V i) :
+    diag label x ≤ (Fintype.card L : ℝ) / Fintype.card A := by
+  let r := (Fintype.card L : ℝ) / Fintype.card A
+  have havg : (∑ h, ∑ Q, ClassWalk.coeff i m (uniformWeight _) x h Q * r) = r := by
+    simp only [← sum_mul, ClassWalk.coeff_sum hi hm, uniformWeight_sum, one_mul]
+  refine le_trans ?_ havg.le
+  simp only [diag, Fintype.sum_prod_type, sum_ite_eq, mem_univ, ↓reduceIte, raw, ← mul_sum]
+  refine sum_le_sum fun h _ => sum_le_sum fun Q _ => ?_
+  apply mul_le_mul_of_nonneg_left _ (ClassWalk.coeff_nonneg (uniformWeight _)
+    (fun _ => inv_nonneg.mpr (Nat.cast_nonneg _)) x h Q)
+  apply ClassField.diagonal_mass_le (BallMixing.weights label (uniformWeight A) Q)
+  intro l b
+  unfold BallMixing.weights uniformWeight
+  split
+  · exact Or.inr (one_div _).symm
+  · exact Or.inl rfl
+
+end PairWeights
+
+end
+
+section
+
+open Finset LowDegree BabaiDiameter.Complement MatrixTransfer PairWeights
+namespace PairKernel
+noncomputable section
+variable {V A L : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    [DecidableEq L] {i m s : ℕ}
+
+def hit (a : A → Equiv.Perm V) (z t : Tuple V s) (j : Idx V A L m) : Prop :=
+  onTuple s (a j.2.2.2.1) (onTuple s j.1 z) =
+    onTuple s (a j.2.2.2.2) (onTuple s j.1 t)
+
+instance (a : A → Equiv.Perm V) (z t : Tuple V s) (j : Idx V A L m) :
+    Decidable (hit a z t j) := by unfold hit; infer_instance
+
+theorem support (a : A → Equiv.Perm V) (label : Layer V m → A → L)
+    (ha : ∀ Q b c, label Q b = label Q c → ∀ v ∈ Q.val, a b v = a c v)
+    (x : Tuple V i) (h : Equiv.Perm V) (Q : Layer V m) (l : L) (b c : A)
+    (hne : raw label x (h,Q,l,b,c) ≠ 0) :
+    ∀ j, a b (h (x j)) = a c (h (x j)) := by
+  have hsub : (onLayer i h (index x)).val ⊆ Q.val := by
+    by_contra hn
+    simp [raw,ClassWalk.coeff,hn] at hne
+  have hb : label Q b = l := by
+    by_contra hn
+    simp [raw,BallMixing.weights,hn] at hne
+  have hc : label Q c = l := by
+    by_contra hn
+    simp [raw,BallMixing.weights,hn] at hne
+  intro j
+  apply ha Q b c (hb.trans hc.symm)
+  apply hsub
+  change h (x j) ∈ (index x).val.map h.toEmbedding
+  rw [index_val]
+  exact mem_map.mpr ⟨x j,mem_image_of_mem _ (mem_univ j),rfl⟩
+
+variable [Fintype L]
+
+def field (s i : ℕ) (a : A → Equiv.Perm V) (label : Layer V m → A → L) :=
+  relabel i (uniformWeight _) (ClassField.field s a (BallMixing.weights label (uniformWeight A)))
+
+theorem expansion (a : A → Equiv.Perm V) (label : Layer V m → A → L)
+    (x : Tuple V i) (z t : Tuple V s) :
+    field s i a label (index x,z,t) =
+      ∑ j : Idx V A L m, if hit a z t j then raw label x j else 0 := by
+  let u := BallMixing.weights label (uniformWeight A)
+  unfold field relabel
+  rw [walk_apply,Fintype.sum_prod_type]
+  apply sum_congr rfl
+  intro h _
+  change uniformWeight _ h * (1 / ((Fintype.card V - i).choose (m-i) : ℝ) *
+    ∑ Q : Layer V m, if (onLayer i h (index x)).val ⊆ Q.val then
+      ClassField.field s a u (Q,onTuple s h z,onTuple s h t) else 0) = _
+  rw [← mul_assoc,mul_one_div,mul_sum,Fintype.sum_prod_type]
+  apply sum_congr rfl
+  intro Q _
+  by_cases hs : (onLayer i h (index x)).val ⊆ Q.val
+  · rw [ite_eq_left hs,ClassField.field_apply]
+    simp only [Fintype.sum_prod_type,hit,raw,ClassWalk.coeff,hs,↓reduceIte,mul_sum,
+      mul_ite,mul_zero,u]
+  · simp [hs,raw,ClassWalk.coeff]
+
+end
+end PairKernel
+
+end
+
+section
+
+open Finset LowDegree BabaiDiameter.Complement MatrixTransfer PairWeights InvariantEntries
+namespace PairKernel
+noncomputable section
+variable {V A L : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+  [DecidableEq L] {i m s : ℕ}
+
+def quotient (a : A → Equiv.Perm V) (x : Tuple V i) (j : Idx V A L m) :
+    Equiv.Perm ↥(outside x) :=
+  RestrictedQuotient.perm x j.1 (a j.2.2.2.1) (a j.2.2.2.2)
+
+variable (a : A → Equiv.Perm V) (label : Layer V m → A → L)
+    (ha : ∀ Q b c, label Q b = label Q c → ∀ v ∈ Q.val, a b v = a c v)
+
+omit [Fintype A] [DecidableEq A] [DecidableEq L] in
+lemma hit_self (x : Tuple V i) (z t : Fin s ↪ ↥(outside x))
+    (h : Equiv.Perm V) (Q : Layer V m) (l : L) (b : A) :
+    hit a (lift x z) (lift x t) (h,Q,l,b,b) ↔ z = t := by
+  unfold hit
+  rw [Equiv.apply_eq_iff_eq,Equiv.apply_eq_iff_eq]
+  constructor
+  · intro he
+    exact Function.Embedding.ext fun j => Subtype.ext
+      (congrArg (fun w : Tuple V s => w j) he)
+  · exact congrArg (lift x)
+
+include ha in
+lemma term (x : Tuple V i) (z t : Fin s ↪ ↥(outside x)) (j : Idx V A L m) :
+    (if hit a (lift x z) (lift x t) j then raw label x j else 0) =
+    (if z = t then (if j.2.2.2.1 = j.2.2.2.2 then raw label x j else 0) else 0) +
+    (if onTuple s (quotient a x j) z = t then mass label x j else 0) := by
+  obtain ⟨h,Q,l,b,c⟩ := j
+  by_cases he : b = c
+  · subst c
+    simp only [mass,↓reduceIte,hit_self,ite_self,add_zero]
+  · by_cases hw : raw label x (h,Q,l,b,c) = 0
+    · simp [mass,hw]
+    · have hag := support a label ha x h Q l b c hw
+      have hh : onTuple s (quotient a x (h,Q,l,b,c)) z = t ↔
+          hit a (lift x z) (lift x t) (h,Q,l,b,c) :=
+        RestrictedQuotient.action x h (a b) (a c) hag z t
+      simp only [mass,he,↓reduceIte,ite_self,zero_add,hh]
+
+include ha in
+theorem fixed_card (x : Tuple V i) (j : Idx V A L m) (hj : mass label x j ≠ 0) :
+    (BoundaryDecay.fixed (quotient a x j)).card + i =
+      (RestrictedQuotient.agreements (a j.2.2.2.1) (a j.2.2.2.2)).card := by
+  obtain ⟨h,Q,l,b,c⟩ := j
+  have hr : raw label x (h,Q,l,b,c) ≠ 0 := by
+    intro he
+    simp [mass,he] at hj
+  exact RestrictedQuotient.fixed_count x h (a b) (a c) (support a label ha x h Q l b c hr)
+
+variable [Fintype L]
+include ha in
+theorem entries (x : Tuple V i) (z t : Fin s ↪ ↥(outside x)) :
+    field s i a label (index x,lift x z,lift x t) =
+      InvariantMixture.kernel (PairWeights.diag label x) (mass label x) (quotient a x) z t := by
+  rw [expansion]
+  simp only [term a label ha, sum_add_distrib,InvariantMixture.kernel]
+  by_cases he : z = t <;> simp [he,PairWeights.diag]
+
+end
+end PairKernel
+
+end
+
+section
+
+open Finset LowDegree BoundaryDecay RestrictedQuotient
+namespace WordBall
+noncomputable section
+variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)} {W m : ℕ}
+
+def enumerate (Q : Layer V m) : Fin m ≃ ↥Q.val :=
+  Fintype.equivOfCardEq (by rw [Fintype.card_fin,Fintype.card_coe,Q.property])
+
+def label (Q : Layer V m) (a : ↥(ball S W)) : Tuple V m where
+  toFun k := a.val (enumerate Q k).val
+  inj' _ _ h := (enumerate Q).injective (Subtype.ext (a.val.injective h))
+
+theorem label_iff (Q : Layer V m) (a b : ↥(ball S W)) :
+    label Q a = label Q b ↔ ∀ v ∈ Q.val, a.val v = b.val v := by
+  constructor
+  · intro he v hv
+    obtain ⟨k,hk⟩ := (enumerate Q).surjective ⟨v,hv⟩
+    have hh : a.val (enumerate Q k).val = b.val (enumerate Q k).val :=
+      congrArg (fun z : Tuple V m => z k) he
+    rwa [hk] at hh
+  · intro h
+    exact Function.Embedding.ext fun k => h _ (enumerate Q k).property
+
+theorem label_card (V : Type*) [Fintype V] (m : ℕ) :
+    Fintype.card (Tuple V m) = (Fintype.card V).descFactorial m := by
+  unfold Tuple
+  rw [Fintype.card_embedding_eq,Fintype.card_fin]
+
+theorem agreements_eq (a b : Equiv.Perm V) :
+    agreements a b = fixed (b⁻¹*a) := by
+  ext v
+  rw [mem_agreements, fixed, mem_filter, and_iff_right (mem_univ _)]
+  change a v = b v ↔ b.symm (a v) = v
+  exact (b.symm_apply_eq).symm
+
+theorem agreements_lt (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    (a b : ↥(ball S W)) (hne : a ≠ b) :
+    100 * (agreements a.val b.val).card < 49 * Fintype.card V := by
+  rw [agreements_eq]
+  exact fixed_lt hs h a b hne
+
+end
+end WordBall
+
+end
+
+section
+
+namespace BallBounds
+
+theorem identity_bound (n m B : ℕ) (hn : 1 < n) (hB : 0 < B) :
+    (n.descFactorial m : ℝ) / B ≤
+      (n : ℝ) ^ ((m : ℝ) - Real.log (B : ℝ) / Real.log (n : ℝ)) := by
+  have hn' : (1 : ℝ) < n := by exact_mod_cast hn
+  have hp : 0 < (n : ℝ) := by positivity
+  have hlog := (Real.log_pos hn').ne'
+  have he : (n : ℝ) ^ (Real.log (B : ℝ) / Real.log (n : ℝ)) = B := by
+    rw [Real.rpow_def_of_pos hp, mul_div_cancel₀ _ hlog, Real.exp_log (by positivity)]
+  rw [Real.rpow_sub hp, Real.rpow_natCast, he]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  exact_mod_cast Nat.descFactorial_le_pow n m
+
+theorem gap_of_floor (D J : ℕ) (T η α : ℝ) (hη : 0 ≤ η)
+    (hα : 100000 * α = η) (hD : D ≤ J) (hT : 0 ≤ T)
+    (hJ : (J : ℝ) ≤ (1 - η) * T) :
+    50000 * (α * D) ≤ T - ((J + ⌊η * D / 2⌋₊ : ℕ) : ℝ) := by
+  have hd : (D : ℝ) ≤ J := by exact_mod_cast hD
+  have ht : (D : ℝ) ≤ T := by nlinarith
+  have hfloor := Nat.floor_le (show 0 ≤ η * (D : ℝ) / 2 by positivity)
+  rw [Nat.cast_add]
+  linarith [mul_le_mul_of_nonneg_left ht hη, congrArg (fun x : ℝ => x * D) hα]
+
+theorem identity_gap (n m : ℕ) (T A : ℝ) (hlog : 1 ≤ Real.log (n : ℝ))
+    (hA : 0 ≤ A) (hgap : 50000 * A ≤ T - m) :
+    (n : ℝ) ^ ((m : ℝ) - T) ≤ Real.exp (-50000 * A) := by
+  have hn : 0 < n := Nat.pos_of_ne_zero (by intro h; subst n; norm_num at hlog)
+  rw [Real.rpow_def_of_pos (by positivity), Real.exp_le_exp]
+  linarith [mul_le_mul_of_nonneg_right hlog (show 0 ≤ T - m by linarith)]
+
+theorem theta_of_errors (s : ℕ) (A a δ : ℝ) (hA : 1 ≤ A) (hs : 1 ≤ s)
+    (hsize : (s : ℝ) ≤ 2 * A) (ha : a ≤ Real.exp (-100 * A))
+    (hδ : δ ≤ Real.exp (-100 * A)) :
+    Real.exp (-(s : ℝ) / 8) + a + δ ≤ Real.exp (-(s : ℝ) / 10) := by
+  have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
+  have he : 80 * Real.exp (-100 * A) ≤ Real.exp (-(s : ℝ) / 8) := calc
+    _ ≤ Real.exp (100 * A - s / 8) * Real.exp (-100 * A) := by
+      apply mul_le_mul_of_nonneg_right _ (Real.exp_pos _).le
+      exact le_trans (by linarith) (Real.add_one_le_exp _)
+    _ = _ := by rw [← Real.exp_add]; congr 1; ring
+  have ht : (1 + 1/40) * Real.exp (-(s : ℝ) / 8) ≤ Real.exp (-(s : ℝ) / 10) := calc
+    _ ≤ Real.exp ((s : ℝ) / 40) * Real.exp (-(s : ℝ) / 8) := by
+      apply mul_le_mul_of_nonneg_right _ (Real.exp_pos _).le
+      exact le_trans (by linarith) (Real.add_one_le_exp _)
+    _ = _ := by rw [← Real.exp_add]; congr 1; ring
+  linarith
+
+theorem theta_bound (n m s : ℕ) (T A : ℝ) (hlog : 1 ≤ Real.log (n : ℝ))
+    (hgap : 50000 * A ≤ T - m) (hA : 1 ≤ A) (hs : 1 ≤ s)
+    (hsize : (s : ℝ) ≤ 2 * A) {δ : ℝ} (hδ : δ ≤ Real.exp (-100 * A)) :
+    Real.exp (-(s : ℝ) / 8) + (n : ℝ) ^ ((m : ℝ) - T) + δ ≤
+      Real.exp (-(s : ℝ) / 10) := by
+  apply theta_of_errors s A _ _ hA hs hsize _ hδ
+  exact (identity_gap n m T A hlog (by linarith) hgap).trans
+    (Real.exp_le_exp.mpr (by linarith))
+
+theorem rate_log_bound (n m s : ℕ) (T A : ℝ) (hlog : 1 ≤ Real.log (n : ℝ))
+    (hgap : 50000 * A ≤ T - m)
+    (hA : 1 ≤ A) (hs : 1 ≤ s) (hsize : (s : ℝ) ≤ 2 * A) :
+    (n : ℝ) ^ ((m : ℝ) - T) + (4/5 : ℝ)^s + Real.exp (-100 * A) ≤
+      Real.exp (-(s : ℝ) / 20)^2 := by
+  have hc : (4/5 : ℝ)^s ≤ Real.exp (-(s : ℝ) / 8) := by
+    rw [show -(s : ℝ)/8 = (s : ℝ) * (-1/8) by ring, Real.exp_nat_mul]
+    apply pow_le_pow_left₀ (by norm_num)
+    exact le_trans (by norm_num) (Real.add_one_le_exp (-1/8))
+  rw [sq, ← Real.exp_add, show -(s : ℝ)/20 + -(s : ℝ)/20 = -(s : ℝ)/10 by ring]
+  refine le_trans ?_ (theta_bound n m s _ A hlog hgap hA hs hsize le_rfl)
+  rw [add_comm (Real.exp _)]
+  exact add_le_add (add_le_add le_rfl hc) le_rfl
+
+theorem rate_bound (n m B s : ℕ) (A : ℝ) (hn : 1 < n) (hB : 0 < B)
+    (hlog : 1 ≤ Real.log (n : ℝ))
+    (hgap : 50000 * A ≤ Real.log (B : ℝ) / Real.log (n : ℝ) - m)
+    (hA : 1 ≤ A) (hs : 1 ≤ s) (hsize : (s : ℝ) ≤ 2 * A) :
+    (n.descFactorial m : ℝ) / B + (4/5 : ℝ)^s + Real.exp (-100 * A) ≤
+      Real.exp (-(s : ℝ) / 20)^2 := by
+  refine le_trans ?_ (rate_log_bound n m s _ A hlog hgap hA hs hsize)
+  exact add_le_add (add_le_add (identity_bound n m B hn hB) le_rfl) le_rfl
+
+open LayerNorm
+
+theorem beta_bound (m i d : ℕ) (A : ℝ) (hm : 0 < m) (hd : m ≤ 4 * (d+1))
+    (hgap : 32000 * A ≤ ((m - i : ℕ) : ℝ)) :
+    beta m i d ≤ Real.exp (-4000 * A) := by
+  have hp : 0 < (m : ℝ) := by exact_mod_cast hm
+  have hd' : (m : ℝ) ≤ 4 * ((d+1 : ℕ) : ℝ) := by exact_mod_cast hd
+  have hfrac : (1 : ℝ)/4 ≤ ((d+1 : ℕ) : ℝ) / m := (le_div_iff₀ hp).mpr (by linarith)
+  have hx : max (1 - ((d+1 : ℕ) : ℝ) / m) 0 ≤ Real.exp (-1/4) :=
+    max_le (le_trans (by linarith) (Real.add_one_le_exp _)) (Real.exp_pos _).le
+  apply (sq_le_sq₀ (beta_nonneg _ _ _) (Real.exp_pos _).le).mp
+  rw [beta_sq]
+  refine le_trans (pow_le_pow_left₀ (le_max_right _ _) hx (m-i)) ?_
+  rw [← Real.exp_nat_mul, sq, ← Real.exp_add, Real.exp_le_exp]
+  linarith
+
+theorem error_sq (n m i D s : ℕ) (A : ℝ) (hn : 0 < n)
+    (hA : 1 ≤ A) (hD : 1000 * A ≤ D) (hm : 0 < m)
+    (hd : m ≤ 4 * (D - 2*s + 1))
+    (hgap : 32000 * A ≤ ((m - i : ℕ) : ℝ))
+    (hsize : (s : ℝ) * Real.log n ≤ 2 * A) :
+    (max (2 * Real.exp (-10 * D)) (beta m i (D - 2*s)))^2 * (n : ℝ)^s ≤
+      Real.exp (-1000 * A)^2 := by
+  have hξ : 2 * Real.exp (-10 * D) ≤ Real.exp (-4000 * A) := calc
+    _ ≤ Real.exp 1 * Real.exp (-10 * D) := by
+      apply mul_le_mul_of_nonneg_right _ (Real.exp_pos _).le
+      exact le_trans (by norm_num) (Real.add_one_le_exp (1 : ℝ))
+    _ ≤ _ := by rw [← Real.exp_add, Real.exp_le_exp]; linarith
+  have hx := max_le hξ (beta_bound m i _ A hm hd hgap)
+  have he : (n : ℝ)^s = Real.exp ((s : ℝ) * Real.log n) := by
+    rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+  refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀
+    (le_trans (beta_nonneg _ _ _) (le_max_right _ _)) hx 2) (by positivity)).trans ?_
+  rw [he, sq, sq, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  linarith
+
+theorem num_bound (n m i D s : ℕ) (A : ℝ) (hn : 0 < n)
+    (hA : 1 ≤ A) (hD : 1000 * A ≤ D) (hm : 0 < m)
+    (hd : m ≤ 4 * (D - 2*s + 1))
+    (hgap : 32000 * A ≤ ((m - i : ℕ) : ℝ))
+    (hsize : (s : ℝ) * Real.log n ≤ 2 * A) :
+    (max (2 * Real.exp (-10 * D)) (beta m i (D - 2*s)))^2 * (n : ℝ)^s ≤
+      Real.exp (-100 * A) * Real.exp (-100 * A)^2 := by
+  refine (error_sq n m i D s A hn hA hD hm hd hgap hsize).trans ?_
+  rw [sq, sq, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  linarith
+
+theorem walk_bound (n s q : ℕ) (A : ℝ) (hn : 0 < n)
+    (hlog : 1 ≤ Real.log (n : ℝ)) (hA : 100 * Real.log n ≤ A)
+    (hs : A ≤ 2 * (s : ℝ) * Real.log n)
+    (hq : 100000 * Real.log n ≤ (q : ℝ)) (hq' : (q : ℝ) ≤ 100000 * Real.log n + 1) :
+    (q : ℝ) * Real.exp (-100 * A) +
+      Real.exp (-(s : ℝ) / 20)^q * Real.sqrt ((n : ℝ)^s) ≤ Real.exp (-50 * A) := by
+  have hroot : Real.sqrt ((n : ℝ)^s) = Real.exp ((s : ℝ) * Real.log n / 2) := by
+    have he : (n : ℝ)^s = Real.exp ((s : ℝ) * Real.log n / 2)^2 := by
+      rw [sq, ← Real.exp_add, add_halves, Real.exp_nat_mul, Real.exp_log (by positivity)]
+    rw [he, Real.sqrt_sq (Real.exp_pos _).le]
+  have hw : Real.exp (-(s : ℝ) / 20)^q * Real.sqrt ((n : ℝ)^s) ≤
+      Real.exp (-100 * A) := by
+    rw [hroot, ← Real.exp_nat_mul, ← Real.exp_add, Real.exp_le_exp]
+    linarith [mul_le_mul_of_nonneg_left hq (show 0 ≤ (s : ℝ) by positivity)]
+  have hq1 : (q : ℝ) + 1 ≤ Real.exp (50 * A) := calc
+    _ ≤ (25 * A + 1)^2 := by
+      nlinarith [show 0 ≤ A * (A - 100) from mul_nonneg (by linarith) (by linarith)]
+    _ ≤ Real.exp (25 * A)^2 := by
+      exact pow_le_pow_left₀ (by linarith) (Real.add_one_le_exp _) _
+    _ = _ := by rw [sq, ← Real.exp_add]; congr 1; ring
+  calc
+    _ ≤ (q + 1 : ℝ) * Real.exp (-100 * A) := by rw [add_mul, one_mul]; exact add_le_add le_rfl hw
+    _ ≤ Real.exp (50 * A) * Real.exp (-100 * A) :=
+      mul_le_mul_of_nonneg_right hq1 (Real.exp_pos _).le
+    _ = _ := by rw [← Real.exp_add]; congr 1; ring
+
+theorem paper_bounds (n m i D J s q B : ℕ) (η α : ℝ)
+    (hn : 1 < n) (hB : 0 < B) (hlog : 1 ≤ Real.log (n : ℝ))
+    (hη : 0 ≤ η) (hη' : η ≤ 1) (hα : 100000 * α = η)
+    (hD : 100 * Real.log n ≤ α * D) (hJ : D ≤ J)
+    (hJ₁ : (J : ℝ) ≤ (1 + α/1000) * D)
+    (hJ₂ : (J : ℝ) ≤ (1 - η) * (Real.log B / Real.log n))
+    (hm : m = J + ⌊η * D / 2⌋₊) (hi : i ≤ J)
+    (hs : ⌊α * D / Real.log n⌋₊ ≤ s) (hs' : s ≤ 2 * ⌊α * D / Real.log n⌋₊)
+    (hq : q = ⌈100000 * Real.log n⌉₊) :
+    let A := α * D
+    ((n.descFactorial m : ℝ) / B + (4/5 : ℝ)^s + Real.exp (-100 * A) ≤
+      Real.exp (-(s : ℝ) / 20)^2) ∧
+    ((max (2 * Real.exp (-10 * D)) (beta m i (D - 2*s)))^2 * (n : ℝ)^s ≤
+      Real.exp (-100 * A) * Real.exp (-100 * A)^2) ∧
+    ((q : ℝ) * Real.exp (-100 * A) +
+      Real.exp (-(s : ℝ) / 20)^q * Real.sqrt ((n : ℝ)^s) ≤ Real.exp (-50 * A)) := by
+  let A := α * D
+  let L := Real.log (n : ℝ)
+  let t := ⌊A / L⌋₊
+  have hL : 0 < L := by unfold L; linarith only [hlog]
+  have hA : 1 ≤ A := by unfold A; linarith only [hD,hlog]
+  have hAL : 100 * L ≤ A := hD
+  have hηD : η * D = 100000 * A := by rw [← hα]; unfold A; ring
+  have hAD : 100000 * A ≤ D := by
+    rw [← hηD]
+    exact mul_le_of_le_one_left (by positivity) hη'
+  have hts : (t : ℝ) ≤ s := by exact_mod_cast (show t ≤ s from hs)
+  have hst : (s : ℝ) ≤ 2 * t := by exact_mod_cast (show s ≤ 2*t from hs')
+  have ht₁ : (t : ℝ) * L ≤ A := (le_div_iff₀ hL).mp
+    (Nat.floor_le (div_nonneg (by linarith only [hA]) hL.le))
+  have ht₂ : A < (t + 1 : ℝ) * L := (div_lt_iff₀ hL).mp (Nat.lt_floor_add_one _)
+  have hlow : A ≤ 2 * (s : ℝ) * L := by
+    linarith only [ht₂, hAL, hL, mul_le_mul_of_nonneg_right hts hL.le]
+  have hupp : (s : ℝ) * L ≤ 2 * A := by
+    linarith only [ht₁, mul_le_mul_of_nonneg_right hst hL.le]
+  have hs₁ : 1 ≤ s := Nat.pos_of_ne_zero (by
+    intro he
+    rw [he, Nat.cast_zero, mul_zero, zero_mul] at hlow
+    linarith only [hlow,hA])
+  have hs₂ : (s : ℝ) ≤ 2 * A :=
+    (le_mul_of_one_le_right (by positivity) hlog).trans hupp
+  have hT : 0 ≤ Real.log B / Real.log n :=
+    div_nonneg (Real.log_nonneg (by exact_mod_cast hB)) hL.le
+  have hgap := gap_of_floor D J _ η α hη hα hJ hT hJ₂
+  rw [← hm] at hgap
+  refine ⟨rate_bound n m B s A hn hB hlog hgap hA hs₁ hs₂, ?_, ?_⟩
+  · have hmi : 32000 * A ≤ ((m-i : ℕ) : ℝ) := by
+      have hi' : (i : ℝ) ≤ J := by exact_mod_cast hi
+      rw [Nat.cast_sub (by omega : i ≤ m), hm, Nat.cast_add]
+      linarith only [Nat.lt_floor_add_one (η * D / 2), hηD, hA, hi']
+    have hmd : m ≤ 2 * D := by
+      have hu : (m : ℝ) ≤ 2 * D := by
+        rw [hm, Nat.cast_add]
+        have hf := Nat.floor_le (show 0 ≤ η * D / 2 by positivity)
+        change 100000 * (α * D) ≤ D at hAD
+        change η * D = 100000 * (α * D) at hηD
+        linarith only [hJ₁,hf,hηD,hAD,show 0 ≤ (D : ℝ) by positivity]
+      exact_mod_cast hu
+    have hsd : 4 * s ≤ D := by
+      have hu : 4 * (s : ℝ) ≤ D := by linarith only [hs₂,hAD,hA]
+      exact_mod_cast hu
+    exact num_bound n m i D s A (by omega) hA (by linarith only [hAD,hA])
+      (by omega) (by omega) hmi hupp
+  · apply walk_bound n s q A (by omega) hlog hD hlow
+    · rw [hq]; exact Nat.le_ceil _
+    · rw [hq]; exact (Nat.ceil_lt_add_one (by positivity)).le
+
+end BallBounds
+
+end
+
+section
+
+open Finset LowDegree BoundaryDecay BabaiDiameter.Complement MatrixTransfer
+namespace WordBall
+noncomputable section
+variable {V : Type*} [Fintype V] [DecidableEq V]
+  {S : Finset (Equiv.Perm V)} {W m i s : ℕ}
+
+abbrev Choices (S : Finset (Equiv.Perm V)) (W m : ℕ) :=
+  PairWeights.Idx V ↥(ball S W) (Tuple V m) m
+
+def images (S : Finset (Equiv.Perm V)) (W m : ℕ) :
+    Layer V m → ↥(ball S W) → Tuple V m := label
+
+def element (S : Finset (Equiv.Perm V)) (W : ℕ) : ↥(ball S W) → Equiv.Perm V :=
+  Subtype.val
+
+theorem agree (S : Finset (Equiv.Perm V)) (W m : ℕ) (Q : Layer V m)
+    (b c : ↥(ball S W)) (he : images S W m Q b = images S W m Q c) :
+    ∀ v ∈ Q.val, element S W b v = element S W c v := (label_iff Q b c).mp he
+
+def identityCap (S : Finset (Equiv.Perm V)) (W m : ℕ) : ℝ :=
+  ((Fintype.card V).descFactorial m : ℝ) / (ball S W).card
+
+def exponent (S : Finset (Equiv.Perm V)) (W : ℕ) : ℝ :=
+  Real.log (ball S W).card / Real.log (Fintype.card V)
+
+theorem diag_bound (S : Finset (Equiv.Perm V)) (W : ℕ)
+    (hi : i ≤ m) (hm : m ≤ Fintype.card V) (x : Tuple V i) :
+    PairWeights.diag (images S W m) x ≤ identityCap S W m := by
+  have h := PairWeights.diagonal hi hm (images S W m) x
+  rw [label_card,Fintype.card_coe] at h
+  exact h
+
+theorem identity_bound (S : Finset (Equiv.Perm V)) (W : ℕ)
+    (hi : i ≤ m) (hm : m ≤ Fintype.card V) (hn : 1 < Fintype.card V) (x : Tuple V i) :
+    PairWeights.diag (images S W m) x ≤
+      (Fintype.card V : ℝ) ^ ((m : ℝ) - exponent S W) :=
+  (diag_bound S W hi hm x).trans
+    (BallBounds.identity_bound _ _ _ hn (card_pos.mpr ⟨1,one_mem S W⟩))
+
+theorem distinct (x : Tuple V i) (j : Choices S W m)
+    (hj : PairWeights.mass (images S W m) x j ≠ 0) : j.2.2.2.1 ≠ j.2.2.2.2 := by
+  intro he
+  exact hj (ite_eq_left he)
+
+theorem fixed_eq (x : Tuple V i) (j : Choices S W m)
+    (hj : PairWeights.mass (images S W m) x j ≠ 0) :
+    (fixed (PairKernel.quotient (element S W) x j)).card + i =
+      (fixed (j.2.2.2.2.val⁻¹ * j.2.2.2.1.val)).card := by
+  rw [← agreements_eq]
+  exact PairKernel.fixed_card (element S W) (images S W m) (agree S W m) x j hj
+
+theorem fixed_le {F : ℕ}
+    (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ F)
+    (x : Tuple V i) (j : Choices S W m)
+    (hj : PairWeights.mass (images S W m) x j ≠ 0) :
+    (fixed (PairKernel.quotient (element S W) x j)).card ≤ F-i := by
+  have he := fixed_eq x j hj
+  have hn : j.2.2.2.2.val⁻¹ * j.2.2.2.1.val ≠ 1 :=
+    fun h => distinct x j hj (Subtype.ext (inv_mul_eq_one.mp h).symm)
+  have hb := hF _ (quotient_mem hs j.2.2.2.1.property j.2.2.2.2.property) hn
+  omega
+
+theorem few (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    (x : Tuple V i) (j : Choices S W m)
+    (hj : PairWeights.mass (images S W m) x j ≠ 0) :
+    100 * (fixed (PairKernel.quotient (element S W) x j)).card <
+      49 * (Fintype.card V - i) := by
+  have he := fixed_eq x j hj
+  have hb := fixed_lt hs h _ _ (distinct x j hj)
+  omega
+
+theorem entries (S : Finset (Equiv.Perm V)) (W m : ℕ)
+    (x : Tuple V i) (z t : Fin s ↪ ↥(outside x)) :
+    PairKernel.field s i (element S W) (images S W m)
+      (index x,InvariantEntries.lift x z,InvariantEntries.lift x t) =
+    InvariantMixture.kernel (PairWeights.diag (images S W m) x)
+      (PairWeights.mass (images S W m) x)
+      (PairKernel.quotient (element S W) x) z t :=
+  PairKernel.entries (element S W) (images S W m) (agree S W m) x z t
+
+def quotientData (s : ℕ) (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    (hi : i ≤ m) (hm : m ≤ Fintype.card V) :
+    QuotientExpansion.Data (Choices S W m)
+      (PairKernel.field s i (element S W) (images S W m)) (identityCap S W m) where
+  diag := PairWeights.diag (images S W m)
+  diagonal := diag_bound S W hi hm
+  perm := PairKernel.quotient (element S W)
+  mass := PairWeights.mass (images S W m)
+  nonneg := PairWeights.nonneg (images S W m)
+  total := PairWeights.total hi hm (images S W m)
+  few x j hj := by
+    have hb := few hs h x j hj
+    omega
+  entries := entries S W m
+
+end
+end WordBall
+
+end
+
+section
+
+namespace RestrictionCount
+open Finset LowDegree WordBall
+noncomputable section
+variable {V : Type*} [Fintype V] [DecidableEq V] {m s : ℕ}
+    (S : Finset (Equiv.Perm V)) (W : ℕ) (Q : Layer V m)
+
+def labels : Finset (Tuple V m) := univ.image (images S W m Q)
+
+def fiber (l : Tuple V m) : Finset ↥(ball S W) :=
+  univ.filter (fun b => images S W m Q b = l)
+
+abbrev weight (Q : Layer V m) :=
+  BallMixing.weights (images S W m) (uniformWeight ↥(ball S W)) Q
+
+theorem unit_ne : (1 : ℝ) / (ball S W).card ≠ 0 :=
+  div_ne_zero one_ne_zero (Nat.cast_ne_zero.mpr (card_pos.mpr ⟨1,one_mem S W⟩).ne')
+
+theorem weight_eq (l : Tuple V m) (b : ↥(ball S W)) :
+    weight S W Q l b =
+      if images S W m Q b = l then (1 : ℝ) / (ball S W).card else 0 := by
+  simp only [weight, BallMixing.weights, uniformWeight, Fintype.card_coe, one_div]
+
+theorem fiber_mass (l : Tuple V m) :
+    (∑ b, weight S W Q l b) = (fiber S W Q l).card * ((1 : ℝ) / (ball S W).card) := by
+  simp only [weight_eq, ← sum_filter, sum_const, nsmul_eq_mul, fiber]
+
+theorem support :
+    (univ.filter fun l => (∑ b, weight S W Q l b) ≠ 0) = labels S W Q := by
+  ext l
+  simp only [mem_filter, mem_univ, true_and, fiber_mass, mul_ne_zero_iff,
+    and_iff_left (unit_ne S W), Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero, card_pos]
+  simp [Finset.Nonempty, fiber, labels]
+
+def diag : ℝ := ∑ l, ∑ b, weight S W Q l b * weight S W Q l b / (∑ k, weight S W Q l k)
+
+theorem diagonal : diag S W Q = ((labels S W Q).card : ℝ) / (ball S W).card := by
+  have hv (l : Tuple V m) (b : ↥(ball S W)) :
+      weight S W Q l b = 0 ∨ weight S W Q l b = 1 / (Fintype.card ↥(ball S W) : ℝ) := by
+    rw [weight_eq, Fintype.card_coe]
+    split
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  rw [diag, ClassField.diagonal_mass (weight S W Q) hv, support, Fintype.card_coe]
+
+theorem diagonal_le : diag S W Q ≤ identityCap S W m := by
+  rw [diagonal, identityCap, ← label_card]
+  exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (card_le_univ _)) (Nat.cast_nonneg _)
+
+theorem power_bound (hn : 1 < Fintype.card V) :
+    diag S W Q ≤ (Fintype.card V : ℝ) ^ ((m : ℝ) - exponent S W) :=
+  (diagonal_le S W Q).trans
+    (BallBounds.identity_bound _ _ _ hn (card_pos.mpr ⟨1,one_mem S W⟩))
+
+end
+end RestrictionCount
+
+end
+
+section
+
+namespace BlockNumbers
+
+theorem choices (D J i s : ℕ) (L η α : ℝ) (hL : 1 ≤ L) (ha : 0 < α)
+    (he : 100000 * α = η) (heta : η ≤ 1/2) (hA : 100 * L ≤ α * D)
+    (hJ : D ≤ J) (hJ' : 2*J ≤ 3*D) (hi : i ≤ J)
+    (hs : ⌊α * D / L⌋₊ ≤ s) (hs' : s ≤ 2 * ⌊α * D / L⌋₊) :
+    let m := J + ⌊η * D / 2⌋₊
+    i ≤ m ∧ 0 < m ∧ m ≤ 2 * D ∧ 1000 * (α * D) ≤ D ∧
+      32000 * (α * D) ≤ ((m-i : ℕ) : ℝ) ∧ 1 ≤ s ∧ 100 * s ≤ D ∧
+      (s : ℝ) * L ≤ 2 * (α * D) ∧ α * D ≤ 2 * (s : ℝ) * L := by
+  intro m
+  have hLp : 0 < L := by linarith only [hL]
+  have hη : 0 < η := by linarith only [he,ha]
+  have hηD : η * D = 100000 * (α * D) := by rw [← he, mul_assoc]
+  have hsmall : 200000 * (α * D) ≤ D := by
+    linarith only [hηD, mul_le_mul_of_nonneg_right heta (Nat.cast_nonneg (α := ℝ) D)]
+  have hD : 0 < D := Nat.cast_pos.mp (show (0 : ℝ) < D by linarith only [hL,hA,hsmall])
+  have hJm : J ≤ m := Nat.le_add_right _ _
+  have him := hi.trans hJm
+  have hlow : 1 ≤ s := by
+    apply le_trans _ hs
+    apply Nat.le_floor
+    rw [Nat.cast_one, le_div_iff₀ hLp]
+    linarith only [hA,hL]
+  have hsL : (s : ℝ) * L ≤ 2 * (α * D) := by
+    have htop : (s : ℝ) ≤ 2 * (⌊α * D / L⌋₊ : ℝ) := by exact_mod_cast hs'
+    have hfloor := (le_div_iff₀ hLp).mp (Nat.floor_le (show 0 ≤ α * D / L by positivity))
+    linarith only [hfloor,mul_le_mul_of_nonneg_right htop hLp.le]
+  refine ⟨him, hD.trans_le (hJ.trans hJm), ?_, ?_, ?_, hlow, ?_, hsL, ?_⟩
+  · have hJr : 2 * (J : ℝ) ≤ 3 * D := by exact_mod_cast hJ'
+    have hfloor := Nat.floor_le (show 0 ≤ η * D / 2 by positivity)
+    have hub : (J : ℝ) + (⌊η * D / 2⌋₊ : ℝ) ≤ 2 * D := by
+      linarith only [hJr,hfloor,hηD,hsmall,Nat.cast_nonneg (α := ℝ) D]
+    exact_mod_cast hub
+  · linarith only [hsmall,hA,hL]
+  · rw [Nat.cast_sub him]
+    unfold m
+    rw [Nat.cast_add]
+    have hir : (i : ℝ) ≤ J := Nat.cast_le.mpr hi
+    linarith only [hir,Nat.lt_floor_add_one (η * D / 2),hηD,hA,hL]
+  · have hub : 100 * (s : ℝ) ≤ D := by
+      linarith only [hsL,hsmall,hL,hA,
+        mul_le_mul_of_nonneg_left hL (Nat.cast_nonneg (α := ℝ) s)]
+    exact_mod_cast hub
+  · have hsr : (⌊α * D / L⌋₊ : ℝ) ≤ s := Nat.cast_le.mpr hs
+    have hfloor := (div_lt_iff₀ hLp).mp (Nat.lt_floor_add_one (α * D / L))
+    linarith only [hfloor,mul_le_mul_of_nonneg_right hsr hLp.le,hA,hL]
+
+end BlockNumbers
+
+end
+
+section
+
+namespace Accuracy
+open Finset LowDegree
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {D : ℕ}
+
+def Accurate (D : ℕ) (σ : Equiv.Perm V → ℝ) : Prop :=
+  ∀ z : Tuple V D, (∑ t : Tuple V D,
+    |(∑ g : Equiv.Perm V, if onTuple D g z = t then σ g else 0) -
+      (Fintype.card (Tuple V D) : ℝ)⁻¹|) / 2 ≤ Real.exp (-10 * D)
+
+noncomputable def entry (σ : Equiv.Perm V → ℝ) (z t : Tuple V D) : ℝ :=
+  (∑ g : Equiv.Perm V, if onTuple D g z = t then σ g else 0) -
+    (Fintype.card (Tuple V D) : ℝ)⁻¹
+
+lemma entry_symm (σ : Equiv.Perm V → ℝ) (hinv : ∀ g, σ g⁻¹ = σ g)
+    (z t : Tuple V D) : entry σ z t = entry σ t z := by
+  unfold entry
+  congr 1
+  apply Fintype.sum_equiv (Equiv.inv _)
+  intro g
+  change (if onTuple D g z = t then σ g else 0) =
+    (if onTuple D g⁻¹ t = z then σ g⁻¹ else 0)
+  have he : onTuple D g z = t ↔ onTuple D g⁻¹ t = z := by
+    constructor
+    · intro e
+      rw [← e, ← onTuple_mul, inv_mul_cancel, onTuple_one]
+    · intro e
+      rw [← e, ← onTuple_mul, mul_inv_cancel, onTuple_one]
+  simp only [he, hinv]
+
+lemma centered_action (σ : Equiv.Perm V → ℝ) (u : Rows (Tuple V D))
+    (hu : (∑ t, u t) = 0) (z : Tuple V D) :
+    walk σ (onTuple D) u z = ∑ t, entry σ z t * u t := by
+  rw [walk_apply]
+  unfold entry
+  simp only [sub_mul, sum_sub_distrib, ← mul_sum, hu, mul_zero, sub_zero]
+  simp only [sum_mul]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro g _
+  simp [ite_mul]
+
+lemma row_sq {X : Type*} [Fintype X] (a v : X → ℝ)
+    {r : ℝ} (hr : (∑ t, |a t|) ≤ r) :
+    (∑ t, a t * v t)^2 ≤ r * ∑ t, |a t| * (v t)^2 := by
+  have hcs := sum_mul_sq_le_sq_mul_sq univ
+    (fun t => Real.sqrt |a t|) (fun t => Real.sqrt |a t| * |v t|)
+  have he (t : X) : Real.sqrt |a t| * (Real.sqrt |a t| * |v t|) = |a t * v t| := by
+    rw [← mul_assoc, ← sq, Real.sq_sqrt (abs_nonneg _), abs_mul]
+  simp only [he, mul_pow, Real.sq_sqrt (abs_nonneg _), sq_abs] at hcs
+  calc
+    _ = |∑ t, a t * v t|^2 := (sq_abs _).symm
+    _ ≤ (∑ t, |a t * v t|)^2 := pow_le_pow_left₀ (abs_nonneg _) (abs_sum_le_sum_abs _ _) _
+    _ ≤ (∑ t, |a t|) * ∑ t, |a t| * (v t)^2 := hcs
+    _ ≤ _ := mul_le_mul_of_nonneg_right hr
+      (sum_nonneg fun _ _ => mul_nonneg (abs_nonneg _) (sq_nonneg _))
+
+lemma norm_sq {X : Type*} [Fintype X] (u : Rows X) :
+    ‖u‖ ^ 2 = ∑ t, (u t)^2 := by
+  rw [← real_inner_self_eq_norm_sq, PiLp.inner_apply]
+  simp only [Real.inner_apply, sq]
+
+theorem spectral (σ : Equiv.Perm V → ℝ) (hinv : ∀ g, σ g⁻¹ = σ g)
+    (h : Accurate D σ) (u : Rows (Tuple V D)) (hu : (∑ x, u x) = 0) :
+    ‖walk σ (onTuple D) u‖ ≤ (2 * Real.exp (-10 * D)) * ‖u‖ := by
+  let r := 2 * Real.exp (-10 * D)
+  have hr : 0 ≤ r := mul_nonneg (by norm_num) (Real.exp_pos _).le
+  have hrow (z : Tuple V D) : (∑ t, |entry σ z t|) ≤ r := by
+    unfold entry r
+    rw [mul_comm]
+    exact (div_le_iff₀ (by norm_num : (0:ℝ) < 2)).mp (h z)
+  have hcol (t : Tuple V D) : (∑ z, |entry σ z t|) ≤ r := by
+    simp_rw [fun z => entry_symm σ hinv z t]
+    exact hrow t
+  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hr (norm_nonneg _))).mp
+  rw [norm_sq, mul_pow, norm_sq]
+  calc
+    _ ≤ ∑ z, r * ∑ t, |entry σ z t| * (u t)^2 := by
+      apply sum_le_sum
+      intro z _
+      rw [centered_action σ u hu]
+      exact row_sq (entry σ z) (fun t => u t) (hrow z)
+    _ = r * ∑ t, (∑ z, |entry σ z t|) * (u t)^2 := by
+      rw [← mul_sum, sum_comm]
+      simp only [sum_mul]
+    _ ≤ r * ∑ t, r * (u t)^2 :=
+      mul_le_mul_of_nonneg_left
+        (sum_le_sum fun t _ => mul_le_mul_of_nonneg_right (hcol t) (sq_nonneg _)) hr
+    _ = _ := by rw [← mul_sum, ← mul_assoc, ← sq]
+
+end Accuracy
+
+end
+
+section
+
+open Finset LowDegree LayerNorm PrefixMixing MatrixTransfer
+namespace WordBall
+noncomputable section
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+    {W i m s D : ℕ}
+
+def experiment (S : Finset (Equiv.Perm V)) (W i s : ℕ)
+    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g) (hone : ∑ g, σ g = 1) :=
+  ClassWalk.walk i s (element S W) σ (uniformWeight _) hσ hone
+    (fun _ => inv_nonneg.mpr (Nat.cast_nonneg _)) uniformWeight_sum
+
+def tv (μ : Tuple V i → (Fin s → V) → ℝ) : ℝ :=
+  (∑ x, |(∑ z, μ x z) - (Fintype.card (Tuple V i) : ℝ)⁻¹|) / 2
+
+theorem step (S : Finset (Equiv.Perm V)) (W i s : ℕ)
+    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g) (hone : ∑ g, σ g = 1)
+    (f : Tuple V i → (Fin s → V) → ℝ) (x : Tuple V i) (z : Fin s → V) :
+    (experiment S W i s σ hσ hone).step f x z =
+      ∑ h, σ h * ((∑ a : ↥(ball S W),
+        f (onTuple i (h.trans a.val) x) (postperm (Fin s) (h.trans a.val) z)) /
+          (ball S W).card) := by
+  unfold Walk.step
+  rw [Fintype.sum_prod_type]
+  apply sum_congr rfl
+  intro h _
+  simp only [experiment,ClassWalk.walk,ClassWalk.move,element,uniformWeight,
+    Fintype.card_coe,div_eq_mul_inv,sum_mul,mul_sum]
+  apply sum_congr rfl
+  intro a _
+  ring
+
+theorem mean_test (hsymm : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    (hi : i ≤ m) (hm : m ≤ Fintype.card V) (hs : 2*s ≤ D) (hn : D ≤ Fintype.card V)
+    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g)
+    (hone : ∑ g, σ g = 1) (hinv : ∀ g, σ g⁻¹ = σ g) {ξ : ℝ} (hξ : 0 ≤ ξ)
+    (hmix : ∀ u : Rows (Tuple V D), (∑ x, u x) = 0 →
+      ‖walk σ (onTuple D) u‖ ≤ ξ * ‖u‖)
+    (p δ r : ℝ) (hδ : 0 < δ) (hr : 0 ≤ r)
+    (hrate : identityCap S W m + (4/5 : ℝ)^s + δ ≤ r^2)
+    (hnum : (max ξ (beta m i (D-2*s)))^2 * (Fintype.card V : ℝ)^s ≤ p * δ^2)
+    (hsize : 100*s ≤ Fintype.card V - i)
+    (q : ℕ) {f : Tuple V i → (Fin s → V) → ℝ} (hf : Walk.GoodTest (harmonic prefixRow) f)
+    (hf1 : ∀ x z, |f x z| ≤ 1)
+    (μ : Tuple V i → (Fin s → V) → ℝ) (hμ : ∀ x z, 0 ≤ μ x z)
+    (hprob : (∑ x, ∑ z, μ x z) = 1) :
+    (∑ x, ∑ z, μ x z * |((experiment S W i s σ hσ hone).step^[q] f) x z|) ≤
+      tv μ + (q : ℝ) * p + r^q * Real.sqrt ((Fintype.card V : ℝ)^s) := by
+  have hc : 0 < Fintype.card (Tuple V i) := by
+    rw [label_card,Nat.descFactorial_pos]
+    exact hi.trans hm
+  have hc1 : (∑ _x : Tuple V i, (Fintype.card (Tuple V i) : ℝ)⁻¹) = 1 := by
+    rw [sum_const,card_univ,nsmul_eq_mul,mul_inv_cancel₀ (by positivity)]
+  exact BallMixing.mean_test hi hm hs hn σ hσ hone hinv hξ hmix (element S W)
+    (uniformWeight _) (fun _ => inv_nonneg.mpr (Nat.cast_nonneg _)) uniformWeight_sum
+    (images S W m) (agree S W m) _ p δ _ r (by positivity) hc1 hδ hr hrate hnum
+    (QuotientExpansion.toQuotients (M := ClassField.field s (element S W)
+      (BallMixing.weights (images S W m) (uniformWeight _))) (quotientData s hsymm h hi hm))
+    hsize q hf hf1 μ hμ hprob
+
+theorem block_estimate (hsymm : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    {J : ℕ} (η α : ℝ) (ha : 0 < α) (he : 100000 * α = η) (heta : η ≤ 1/2)
+    (hn : 1 < Fintype.card V) (hlog : 1 ≤ Real.log (Fintype.card V))
+    (hlarge : 3*D ≤ Fintype.card V) (hD : 100 * Real.log (Fintype.card V) ≤ α * D)
+    (hJ : D ≤ J) (hJ₁ : (J : ℝ) ≤ (1 + α/1000) * D)
+    (hJ₂ : (J : ℝ) ≤ (1 - η) * exponent S W) (hi : i ≤ J)
+    (hs : ⌊α * D / Real.log (Fintype.card V)⌋₊ ≤ s)
+    (hs' : s ≤ 2 * ⌊α * D / Real.log (Fintype.card V)⌋₊)
+    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g)
+    (hone : ∑ g, σ g = 1) (hinv : ∀ g, σ g⁻¹ = σ g)
+    (hmix : Accuracy.Accurate D σ)
+    {f : Tuple V i → (Fin s → V) → ℝ} (hf : Walk.GoodTest (harmonic prefixRow) f)
+    (hf1 : ∀ x z, |f x z| ≤ 1)
+    (μ : Tuple V i → (Fin s → V) → ℝ) (hμ : ∀ x z, 0 ≤ μ x z)
+    (hprob : (∑ x, ∑ z, μ x z) = 1) :
+    let q := ⌈100000 * Real.log (Fintype.card V)⌉₊
+    (∑ x, ∑ z, μ x z * |((experiment S W i s σ hσ hone).step^[q] f) x z|) ≤
+      tv μ + Real.exp (-50 * (α * D)) := by
+  intro q
+  let m := J + ⌊η * D / 2⌋₊
+  have hη : 0 ≤ η := by linarith only [he,ha]
+  have hJ' : 2*J ≤ 3*D := by
+    have hle := mul_le_mul_of_nonneg_right
+      (show 1 + α/1000 ≤ (3:ℝ)/2 by linarith only [he,heta]) (Nat.cast_nonneg (α := ℝ) D)
+    have h' : 2 * (J : ℝ) ≤ 3 * D := by linarith only [hJ₁,hle]
+    exact_mod_cast h'
+  obtain ⟨him,_,hm,_,_,_,hsD,_,_⟩ :=
+    BlockNumbers.choices D J i s _ η α hlog ha he heta hD hJ hJ' hi hs hs'
+  change i ≤ m at him
+  change m ≤ 2 * D at hm
+  obtain ⟨hrate,hnum,hwalk⟩ := BallBounds.paper_bounds (Fintype.card V) m i D J s q
+    (ball S W).card η α hn (card_pos.mpr ⟨1,one_mem S W⟩) hlog hη
+    (by linarith only [heta]) he hD hJ hJ₁ hJ₂ rfl hi hs hs' rfl
+  have hb := mean_test hsymm h him (by omega) (by omega : 2*s ≤ D) (by omega)
+    σ hσ hone hinv (by positivity : 0 ≤ 2 * Real.exp (-10 * D)) (Accuracy.spectral σ hinv hmix)
+    (Real.exp (-100 * (α * D))) (Real.exp (-100 * (α * D))) (Real.exp (-(s : ℝ) / 20))
+    (Real.exp_pos _) (Real.exp_pos _).le hrate hnum (by omega) q hf hf1 μ hμ hprob
+  rw [add_assoc] at hb
+  exact hb.trans (add_le_add le_rfl hwalk)
+
+end
+end WordBall
+
+end
+
+section
+
+namespace ClassField
+open Finset LowDegree
+variable {V A L : Type*} [Fintype V] [DecidableEq V] [Fintype A] [Fintype L] {m s : ℕ}
+
+lemma weighted_sq (w v : L → A → ℝ) (hw : ∀ l b, 0 ≤ w l b)
+    (hone : (∑ l, ∑ b, w l b) = 1) :
+    (∑ l, ∑ b, w l b * v l b)^2 ≤ ∑ l, ∑ b, w l b * (v l b)^2 := by
+  let M := ∑ l, ∑ b, w l b * v l b
+  have hv : 0 ≤ ∑ l, ∑ b,
+      (w l b * (v l b)^2 - (2 * M) * (w l b * v l b) + M^2 * w l b) := by
+    apply sum_nonneg
+    intro l _
+    apply sum_nonneg
+    intro b _
+    convert mul_nonneg (hw l b) (sq_nonneg (v l b - M)) using 1
+    ring
+  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum, hone] at hv
+  unfold M at hv
+  linarith only [hv]
+
+noncomputable def pushed (a : A → Equiv.Perm V) (w : A → ℝ)
+    (z y : Tuple V s) : ℝ :=
+  ∑ b, if onTuple s (a b) z = y then w b else 0
+
+omit [Fintype V] in
+lemma row_expansion (a : A → Equiv.Perm V) (u : Layer V m → L → A → ℝ)
+    (Q : Layer V m) (z t : Tuple V s) :
+    field s a u (Q,z,t) =
+      ∑ l, ∑ b, u Q l b * (pushed a (u Q l) z (onTuple s (a b) t) / ∑ c, u Q l c) := by
+  rw [field_apply]
+  apply sum_congr rfl
+  intro l _
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro b _
+  unfold pushed
+  rw [← mul_div_assoc, mul_sum, sum_div]
+  apply sum_congr rfl
+  intro c _
+  split
+  · rw [mul_comm]
+  · simp
+
+lemma pushed_sq (a : A → Equiv.Perm V) (w : A → ℝ) (z : Tuple V s) :
+    (∑ y, pushed a w z y ^ 2) = ∑ b, w b * pushed a w z (onTuple s (a b) z) := by
+  calc
+    _ = ∑ y, ∑ b, (if onTuple s (a b) z = y then w b else 0) * pushed a w z y := by
+      apply sum_congr rfl
+      intro y _
+      rw [← sum_mul, pow_two]
+      rfl
+    _ = _ := by
+      rw [sum_comm]
+      apply sum_congr rfl
+      intro b _
+      simp [ite_mul]
+
+lemma class_second_moment (a : A → Equiv.Perm V) (w : A → ℝ) (z : Tuple V s) :
+    (∑ b, w b * ∑ t, (pushed a w z (onTuple s (a b) t) / ∑ c, w c)^2) =
+      ∑ b, w b * (pushed a w z (onTuple s (a b) z) / ∑ c, w c) := by
+  have he (b : A) : (∑ t, (pushed a w z (onTuple s (a b) t) / ∑ c, w c)^2) =
+      ∑ y, (pushed a w z y / ∑ c, w c)^2 :=
+    Equiv.sum_comp (onTuple s (a b)) (fun y => (pushed a w z y / ∑ c, w c)^2)
+  simp only [he, ← sum_mul]
+  simp only [div_pow, ← mul_div_assoc, ← sum_div]
+  rw [pushed_sq]
+  by_cases h : (∑ c, w c) = 0
+  · simp [h]
+  · rw [pow_two, mul_div_mul_left _ _ h]
+
+theorem row_sq_le_diag (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A → ℝ)
+    (hu : ∀ Q l b, 0 ≤ u Q l b) (h1 : ∀ Q, ∑ l, ∑ b, u Q l b = 1)
+    (Q : Layer V m) (z : Tuple V s) :
+    (∑ t, field s a u (Q,z,t)^2) ≤ field s a u (Q,z,z) := by
+  simp only [row_expansion]
+  calc
+    _ ≤ ∑ t, ∑ l, ∑ b, u Q l b *
+          (pushed a (u Q l) z (onTuple s (a b) t) / ∑ c, u Q l c)^2 := by
+      apply sum_le_sum
+      intro t _
+      exact weighted_sq (u Q) (fun l b =>
+        pushed a (u Q l) z (onTuple s (a b) t) / ∑ c, u Q l c) (hu Q) (h1 Q)
+    _ = _ := by
+      rw [sum_comm]
+      apply sum_congr rfl
+      intro l _
+      rw [sum_comm]
+      simp only [← mul_sum]
+      exact class_second_moment a (u Q l) z
+
+theorem frob_trace (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A → ℝ)
+    (hu : ∀ Q l b, 0 ≤ u Q l b) (h1 : ∀ Q, ∑ l, ∑ b, u Q l b = 1)
+    (Q : Layer V m) :
+    (∑ z, ∑ t, field s a u (Q,z,t)^2) ≤ ∑ z, field s a u (Q,z,z) :=
+  sum_le_sum fun z _ => row_sq_le_diag s a u hu h1 Q z
+
+end ClassField
+
+end
+
+section
+
+namespace WordBall
+open Finset LowDegree RestrictedQuotient
+variable {V : Type*} [Fintype V] [DecidableEq V] {m F : ℕ}
+    {S : Finset (Equiv.Perm V)} {W : ℕ}
+
+def single (z : V) : Tuple V 1 :=
+  ⟨fun _ => z, fun _ _ _ => Subsingleton.elim _ _⟩
+
+theorem trace_pair (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (BoundaryDecay.fixed g).card ≤ F)
+    (b c : ↥(ball S W)) (p : ℝ) (hp : 0 ≤ p) :
+    (∑ z : V, if onTuple 1 b.val (single z) = onTuple 1 c.val (single z)
+      then p else 0) ≤ (F : ℝ) * p + if b = c then (Fintype.card V : ℝ) * p else 0 := by
+  have hhit : (univ.filter (fun z : V =>
+      onTuple 1 b.val (single z) = onTuple 1 c.val (single z))) =
+      agreements b.val c.val := by
+    ext z
+    rw [mem_filter, and_iff_right (mem_univ _), mem_agreements]
+    exact ⟨fun he => congrArg (fun t : Tuple V 1 => t 0) he,
+      fun he => Function.Embedding.ext fun _ => he⟩
+  rw [← sum_filter, hhit, sum_const, nsmul_eq_mul]
+  by_cases he : b = c
+  · rw [ite_eq_left he]
+    exact le_trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (card_le_univ _)) hp)
+      (le_add_of_nonneg_left (mul_nonneg (Nat.cast_nonneg _) hp))
+  · have hne : c.val⁻¹ * b.val ≠ 1 :=
+      fun h => he (Subtype.ext (inv_mul_eq_one.mp h).symm)
+    rw [ite_eq_right he, add_zero, agreements_eq]
+    exact mul_le_mul_of_nonneg_right
+      (Nat.cast_le.mpr (hF _ (quotient_mem hs b.property c.property) hne)) hp
+
+theorem trace_le_diag (Q : Layer V m) (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (BoundaryDecay.fixed g).card ≤ F) :
+    (∑ z : V, ClassField.field 1 (element S W)
+      (BallMixing.weights (images S W m) (uniformWeight _)) (Q,single z,single z)) ≤
+        (F : ℝ) + (Fintype.card V : ℝ) * RestrictionCount.diag S W Q := by
+  let u := RestrictionCount.weight S W Q
+  let p (l : Tuple V m) (b c : ↥(ball S W)) := u l b * u l c / (∑ k, u l k)
+  have hu (l : Tuple V m) (b : ↥(ball S W)) : 0 ≤ u l b := by
+    unfold u
+    rw [RestrictionCount.weight_eq]
+    split
+    · exact div_nonneg zero_le_one (Nat.cast_nonneg _)
+    · exact le_rfl
+  have hp (l : Tuple V m) (b c : ↥(ball S W)) : 0 ≤ p l b c :=
+    div_nonneg (mul_nonneg (hu l b) (hu l c)) (sum_nonneg fun k _ => hu l k)
+  have ht : (∑ l, ∑ b, ∑ c, p l b c) = 1 := by
+    simp only [p, ClassField.class_mass]
+    rw [sum_comm]
+    simp only [u, RestrictionCount.weight, BallMixing.weights, sum_ite_eq,
+      mem_univ, ↓reduceIte, uniformWeight_sum]
+  calc
+    _ ≤ ∑ l, ∑ b, ∑ c, ((F : ℝ) * p l b c +
+        if b = c then (Fintype.card V : ℝ) * p l b c else 0) := by
+      simp only [ClassField.field_apply]
+      rw [sum_comm]
+      refine sum_le_sum fun l _ => ?_
+      rw [sum_comm]
+      refine sum_le_sum fun b _ => ?_
+      rw [sum_comm]
+      exact sum_le_sum fun c _ => trace_pair hs hF b c _ (hp l b c)
+    _ = _ := by
+      simp only [sum_add_distrib, sum_ite_eq, mem_univ, ↓reduceIte, ← mul_sum, ht, mul_one]
+      rfl
+
+theorem trace_le (Q : Layer V m) (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hn : 1 < Fintype.card V)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (BoundaryDecay.fixed g).card ≤ F) :
+    (∑ z : V, ClassField.field 1 (element S W)
+      (BallMixing.weights (images S W m) (uniformWeight _)) (Q,single z,single z)) ≤
+        (F : ℝ) + (Fintype.card V : ℝ) ^ ((1 : ℝ) + m - exponent S W) := by
+  have hn' : 0 < (Fintype.card V : ℝ) := Nat.cast_pos.mpr (by omega)
+  rw [add_sub_assoc, Real.rpow_add hn', Real.rpow_one]
+  exact (trace_le_diag Q hs hF).trans (add_le_add le_rfl
+    (mul_le_mul_of_nonneg_left (RestrictionCount.power_bound S W Q hn) hn'.le))
+
+end WordBall
+
+end
+
+end BabaiDiameter
+
+namespace BabaiDiameter
+
+section
+
+open Finset BoundaryDecay Conjugation
+namespace SingleLetter
+noncomputable section
+
+variable {V Ω : Type*} [Fintype V] [DecidableEq V] [Fintype Ω]
+
+def mean (w : Equiv.Perm V) (f : V → ℝ) (x : V) : ℝ :=
+  (∑ h : Equiv.Perm V, f (h.symm (w (h x)))) / (Fintype.card (Equiv.Perm V) : ℝ)
+
+def scalar (w : Equiv.Perm V) : ℝ :=
+  ((fixed w).card - 1 : ℝ) / ((Fintype.card V : ℝ) - 1)
+
+omit [Fintype V] in
+lemma eval_balanced (x : V) : Balanced (fun h : Equiv.Perm V => h x) := by
+  intro y z
+  let p := Equiv.swap y z
+  let e : Equiv.Perm (Equiv.Perm V) :=
+    { toFun h := h.trans p
+      invFun h := h.trans p.symm
+      left_inv := by intro h; ext; simp
+      right_inv := by intro h; ext; simp }
+  refine ⟨e, fun h => ?_⟩
+  change h x = y ↔ p (h x) = z
+  rw [← p.injective.eq_iff (a := h x) (b := y), show p y = z by simp [p]]
+
+theorem mean_eq (hn : 2 ≤ Fintype.card V) (w : Equiv.Perm V)
+    (f : V → ℝ) (hf : (∑ x, f x) = 0) (x : V) :
+    mean w f x = scalar w * f x := by
+  let u (h : Equiv.Perm V) := h.symm (w (h x))
+  let μ (t : V) := ∑ h, if u h = t then (1 : ℝ) else 0
+  let N := (Fintype.card V : ℝ)
+  let H := (Fintype.card (Equiv.Perm V) : ℝ)
+  let b := ((fixed w).card : ℝ)
+  have hn' : (2 : ℝ) ≤ N := by unfold N; exact_mod_cast hn
+  have hn0 : 0 < N := by linarith
+  have hd : μ x = H * (b / N) := by
+    have h := sum_balanced (eval_balanced x) (fun t => if w t = t then (1 : ℝ) else 0)
+    have hb : (∑ t, if w t = t then (1 : ℝ) else 0) = b := by
+      rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
+      rfl
+    rw [hb] at h
+    simpa only [μ, u, Equiv.symm_apply_eq] using h
+  let : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp hn
+  obtain ⟨y,hy⟩ := exists_ne x
+  let K := μ y
+  have hoff (t : V) (ht : t ≠ x) : μ t = K := by
+    let p := Equiv.swap y t
+    have hx : p x = x := Equiv.swap_apply_of_ne_of_ne hy.symm ht.symm
+    let e : Equiv.Perm (Equiv.Perm V) :=
+      { toFun h := p.symm.trans h
+        invFun h := p.trans h
+        left_inv := by intro h; ext; simp
+        right_inv := by intro h; ext; simp }
+    have hu (h : Equiv.Perm V) : u (e h) = p (u h) := by
+      change p (h.symm (w (h (p.symm x)))) = p (u h)
+      rw [show p.symm x = x from p.symm_apply_eq.mpr hx.symm]
+    unfold K μ
+    rw [← Equiv.sum_comp e (fun h => if u h = t then (1 : ℝ) else 0)]
+    apply sum_congr rfl
+    intro h _
+    have he : p (u h) = t ↔ u h = y := by
+      have hh := p.injective.eq_iff (a := u h) (b := y)
+      rw [show p y = t by simp [p]] at hh
+      exact hh
+    simp only [hu,he]
+  have hsum (g : V → ℝ) :
+      (∑ h, g (u h)) = (μ x - K) * g x + K * ∑ t, g t := by
+    calc
+      _ = ∑ h, ∑ t, (if u h = t then (1 : ℝ) else 0) * g t := by simp
+      _ = ∑ t, μ t * g t := by rw [sum_comm]; simp only [μ, sum_mul]
+      _ = ∑ t, ((if x = t then μ x - K else 0) + K) * g t := by
+        apply sum_congr rfl
+        intro t _
+        by_cases ht : t = x
+        · simp [ht]
+        · simp [Ne.symm ht, hoff t ht]
+      _ = _ := by simp [add_mul, sum_add_distrib, ite_mul, mul_sum]
+  have count : H = μ x - K + K * N := by
+    simpa only [sum_const,card_univ,nsmul_eq_mul,mul_one] using hsum (fun _ => 1)
+  have hh : H ≠ 0 := by unfold H; positivity
+  have hc : (μ x - K) / H = (b - 1) / (N - 1) := by
+    have hfix : μ x * N = H * b := by
+      rw [hd, mul_assoc, div_mul_cancel₀ _ hn0.ne']
+    apply (div_eq_div_iff hh (by linarith : N - 1 ≠ 0)).mpr
+    linarith
+  change (∑ h, f (u h)) / H = (b - 1) / (N - 1) * f x
+  rw [hsum, hf, mul_zero, add_zero, mul_div_right_comm, hc]
+
+theorem scalar_le (hn : 2 ≤ Fintype.card V) (w : Equiv.Perm V)
+    (F : ℕ) (hF : (fixed w).card ≤ F) :
+    |scalar w| ≤ (F + 1 : ℝ) / ((Fintype.card V : ℝ) - 1) := by
+  have hn' : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hn
+  have hF' : ((fixed w).card : ℝ) ≤ F := by exact_mod_cast hF
+  have hN : 0 ≤ (Fintype.card V : ℝ) - 1 := by linarith
+  rw [scalar,abs_div,abs_of_nonneg hN]
+  apply div_le_div_of_nonneg_right _ hN
+  rw [abs_le]
+  constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (fixed w).card]
+
+def mixture (d : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V) (f : V → ℝ) (x : V) :=
+  d * f x + ∑ j, b j * mean (w j) f x
+
+theorem mixture_eq (hn : 2 ≤ Fintype.card V)
+    (d : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V)
+    (f : V → ℝ) (hf : (∑ x, f x) = 0) (x : V) :
+    mixture d b w f x = (d + ∑ j, b j * scalar (w j)) * f x := by
+  simp only [mixture,mean_eq hn _ f hf,add_mul,sum_mul,mul_assoc]
+
+theorem mixture_scalar_le (hn : 2 ≤ Fintype.card V)
+    (d a : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V) (F : ℕ)
+    (hd : 0 ≤ d) (ha : d ≤ a) (hb : ∀ j, 0 ≤ b j) (ht : ∑ j, b j ≤ 1)
+    (hF : ∀ j, b j ≠ 0 → (fixed (w j)).card ≤ F) :
+    |d + ∑ j, b j * scalar (w j)| ≤ (F + 1 : ℝ) / ((Fintype.card V : ℝ) - 1) + a := by
+  let C := (F + 1 : ℝ) / ((Fintype.card V : ℝ) - 1)
+  have hn' : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hn
+  have hc : 0 ≤ C := div_nonneg (by positivity) (by linarith)
+  have hsum : |∑ j, b j * scalar (w j)| ≤ C := calc
+    _ ≤ ∑ j, |b j * scalar (w j)| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ j, b j * C := by
+      apply sum_le_sum
+      intro j _
+      by_cases hj : b j = 0
+      · simp [hj]
+      rw [abs_mul, abs_of_nonneg (hb j)]
+      exact mul_le_mul_of_nonneg_left (scalar_le hn _ F (hF j hj)) (hb j)
+    _ ≤ C := by rw [← sum_mul]; exact mul_le_of_le_one_left hc ht
+  rw [add_comm d]
+  exact (abs_add_le _ _).trans (add_le_add hsum ((abs_of_nonneg hd).le.trans ha))
+
+open LowDegree InvariantMixture
+
+theorem kernel_apply (hn : 2 ≤ Fintype.card V)
+    (d : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V)
+    (hi : ∀ h : Equiv.Perm V, ∀ z t : Tuple V 1,
+      kernel d b w (onTuple 1 h z) (onTuple 1 h t) = kernel d b w z t)
+    (v : (Fin 1 → V) → ℝ) (hv : (∑ x : V, v (fun _ => x)) = 0) (z : Tuple V 1) :
+    (∑ t : Tuple V 1, kernel d b w z t * v t) =
+      (d + ∑ j, b j * scalar (w j)) * v z := by
+  let f (x : V) := v (fun _ => x)
+  have hv' (t : Tuple V 1) : v t = f (t 0) := by
+    apply congrArg v
+    funext i
+    exact congrArg t (Subsingleton.elim _ _)
+  let T := (∑ t : Tuple V 1, kernel d b w z t * v t)
+  have hr (h : Equiv.Perm V) : T - d * v z =
+      ∑ j, b j * f (h.symm (w j (h (z 0)))) := by
+    have he (j : Ω) (t : Tuple V 1) :
+        onTuple 1 (w j) (onTuple 1 h z) = onTuple 1 h t ↔
+          (onTuple 1 h).symm (onTuple 1 (w j) (onTuple 1 h z)) = t :=
+      ((onTuple 1 h).symm_apply_eq).symm
+    apply sub_eq_iff_eq_add'.mpr
+    unfold T
+    simp only [← hi h z]
+    simp only [kernel, Equiv.apply_eq_iff_eq, he, add_mul, sum_add_distrib,
+      sum_mul, ite_mul, zero_mul, sum_ite_eq, mem_univ, ↓reduceIte]
+    rw [sum_comm]
+    simp only [sum_ite_eq, mem_univ, ↓reduceIte, hv']
+    rfl
+  have hs := sum_congr (s₁ := univ) rfl (fun h _ => hr h)
+  rw [sum_const,card_univ,nsmul_eq_mul,sum_comm] at hs
+  have hpos : (Fintype.card (Equiv.Perm V) : ℝ) ≠ 0 := by positivity
+  rw [hv' z, ← mixture_eq hn d b w f hv]
+  unfold mixture
+  rw [← hv' z]
+  apply sub_eq_iff_eq_add'.mp
+  apply mul_left_cancel₀ hpos
+  rw [show (∑ t : Tuple V 1, kernel d b w z t * v t) = T from rfl, hs, mul_sum]
+  apply sum_congr rfl
+  intro j _
+  rw [← mul_sum, mean, ← mul_div_assoc, mul_div_cancel₀ _ hpos]
+
+theorem kernel_form_bound (hn : 2 ≤ Fintype.card V)
+    (d a : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V) (F : ℕ)
+    (hd : 0 ≤ d) (ha : d ≤ a) (hb : ∀ j, 0 ≤ b j) (ht : ∑ j, b j ≤ 1)
+    (hF : ∀ j, b j ≠ 0 → (fixed (w j)).card ≤ F)
+    (hi : ∀ h : Equiv.Perm V, ∀ z t : Tuple V 1,
+      kernel d b w (onTuple 1 h z) (onTuple 1 h t) = kernel d b w z t)
+    (v : (Fin 1 → V) → ℝ) (hv : (∑ x : V, v (fun _ => x)) = 0) :
+    |∑ z : Tuple V 1, ∑ t : Tuple V 1, kernel d b w z t * (v z * v t)| ≤
+      ((F + 1 : ℝ) / ((Fintype.card V : ℝ) - 1) + a) * ∑ z : Tuple V 1, v z ^ 2 := by
+  have he (z : Tuple V 1) :
+      (∑ t : Tuple V 1, kernel d b w z t * (v z * v t)) =
+        (d + ∑ j, b j * scalar (w j)) * v z ^ 2 := by
+    simp_rw [mul_left_comm (kernel d b w z _) (v z), ← mul_sum, kernel_apply hn d b w hi v hv]
+    ring
+  simp only [he, ← mul_sum, abs_mul]
+  have hpos : 0 ≤ ∑ z : Tuple V 1, v z ^ 2 := by positivity
+  rw [abs_of_nonneg hpos]
+  exact mul_le_mul_of_nonneg_right (mixture_scalar_le hn d a b w F hd ha hb ht hF) hpos
+
+end
+end SingleLetter
+
+end
+
+section
+
+open Finset LowDegree MatrixTransfer BabaiDiameter.Complement BoundaryDecay InvariantMixture
+namespace OnePoint
+noncomputable section
+
+variable {V Ω : Type*} [Fintype V] [DecidableEq V] [Fintype Ω]
+
+def point (v : V) : Tuple V 1 :=
+  ⟨fun _ => v,fun _ _ _ => Subsingleton.elim _ _⟩
+
+open WordBall
+variable {S : Finset (Equiv.Perm V)} {W m i : ℕ}
+
+def Z (S : Finset (Equiv.Perm V)) (W m : ℕ) (x : Tuple V i)
+    (z t : ↥(outside x)) : ℝ :=
+  PairKernel.field 1 i (element S W) (images S W m)
+    (index x,InvariantEntries.lift x (point z),InvariantEntries.lift x (point t))
+
+end
+end OnePoint
+
+end
+
+section
+
+open Finset LowDegree MatrixTransfer SupersetMap
+namespace WordBall
+noncomputable section
+variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+    {W m s : ℕ}
+
+def M (S : Finset (Equiv.Perm V)) (W m s : ℕ) :=
+  ClassField.field s (element S W) (BallMixing.weights (images S W m) (uniformWeight _))
+
+theorem nonneg (S : Finset (Equiv.Perm V)) (W m : ℕ)
+    (Q : Layer V m) (l : Tuple V m) (b : ↥(ball S W)) :
+    0 ≤ BallMixing.weights (images S W m) (uniformWeight _) Q l b := by
+  unfold BallMixing.weights uniformWeight
+  split <;> positivity
+
+theorem unit (S : Finset (Equiv.Perm V)) (W m : ℕ) (Q : Layer V m) :
+    ∑ l, ∑ b, BallMixing.weights (images S W m) (uniformWeight _) Q l b = 1 := by
+  rw [sum_comm]
+  simp only [BallMixing.weights, sum_ite_eq, mem_univ, ↓reduceIte, uniformWeight_sum]
+
+theorem mean_trace (S : Finset (Equiv.Perm V)) (W m s : ℕ) (hm : m ≤ Fintype.card V)
+    {C : ℝ} (h : ∀ Q : Layer V m, (∑ z, M S W m s (Q,z,z)) ≤ C) :
+    meanSq (M S W m s) ≤ C := by
+  unfold meanSq
+  rw [div_le_iff₀ (LayerNorm.count_pos hm), ← real_inner_self_eq_norm_sq,
+    PiLp.inner_apply, Fintype.sum_prod_type]
+  calc
+    _ ≤ ∑ _Q : Layer V m, C := by
+      apply sum_le_sum
+      intro Q _
+      rw [Fintype.sum_prod_type]
+      apply le_trans _ (h Q)
+      simpa only [M,Real.inner_apply,pow_two] using
+        ClassField.frob_trace s (element S W) _ (nonneg S W m) (unit S W m) Q
+    _ = _ := by rw [sum_const,card_univ,nsmul_eq_mul,card_layer,mul_comm]
+
+def singletonEquiv (V : Type*) : V ≃ Tuple V 1 where
+  toFun := single
+  invFun z := z 0
+  left_inv _ := rfl
+  right_inv z := Function.Embedding.ext fun i =>
+    congrArg z (Subsingleton.elim (0 : Fin 1) i)
+
+theorem single_bound {F : ℕ} (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hn : 1 < Fintype.card V) (hm : m ≤ Fintype.card V)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (BoundaryDecay.fixed g).card ≤ F) :
+    meanSq (M S W m 1) ≤ (F : ℝ) + (Fintype.card V : ℝ) ^ ((1 : ℝ) + m - exponent S W) := by
+  refine mean_trace S W m 1 hm ?_
+  intro Q
+  rw [← Equiv.sum_comp (singletonEquiv V) (fun z => M S W m 1 (Q,z,z))]
+  exact trace_le Q hs hn hF
+
+end
+end WordBall
+
+end
+
+section
+
+open Finset LowDegree MatrixTransfer PrefixMixing
+namespace WordBall
+noncomputable section
+
+def eta : ℝ := 1/10^12
+def alpha : ℝ := eta/10^5
+
+theorem large (n D : ℕ) (hn : 9 ≤ n)
+    (hD : (D : ℝ) ≤ (n : ℝ)^((1 : ℝ)/1000)) : 3 * D ≤ n := by
+  have hn' : (9:ℝ) ≤ n := by exact_mod_cast hn
+  have hle : (D : ℝ) ≤ Real.sqrt n := by
+    rw [Real.sqrt_eq_rpow]
+    exact hD.trans (Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num))
+  have hs : (3 : ℝ) ≤ Real.sqrt n := by
+    exact (Real.le_sqrt (by norm_num) (by positivity)).mpr (by linarith)
+  have hu : 3 * (D : ℝ) ≤ n :=
+    (mul_le_mul hs hle (by positivity) (by positivity)).trans_eq
+      (Real.mul_self_sqrt (by positivity))
+  exact_mod_cast hu
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+    {W i s D : ℕ}
+
+theorem equation_fourteen (hsymm : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
+    {J : ℕ} (hn : 9 ≤ Fintype.card V)
+    (hD : (100/alpha) * Real.log (Fintype.card V) ≤ D)
+    (hJ : D < J) (hJ₁ : (J : ℝ) ≤ (1 + alpha/1000) * D)
+    (hJ₂ : (J : ℝ) ≤ (1 - eta) * exponent S W) (hJ₃ : (J : ℝ) ≤ (Fintype.card V : ℝ)^((1 : ℝ)/1000))
+    (hi : i ≤ J)
+    (hs : ⌊alpha * D / Real.log (Fintype.card V)⌋₊ ≤ s)
+    (hs' : s ≤ 2 * ⌊alpha * D / Real.log (Fintype.card V)⌋₊)
+    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g)
+    (hone : ∑ g, σ g = 1) (hinv : ∀ g, σ g⁻¹ = σ g)
+    (hmix : Accuracy.Accurate D σ)
+    {f : Tuple V i → (Fin s → V) → ℝ} (hf : Walk.GoodTest (harmonic prefixRow) f)
+    (hf1 : ∀ x z, |f x z| ≤ 1)
+    (μ : Tuple V i → (Fin s → V) → ℝ) (hμ : ∀ x z, 0 ≤ μ x z)
+    (hprob : (∑ x, ∑ z, μ x z) = 1) :
+    let q := ⌈100000 * Real.log (Fintype.card V)⌉₊
+    (∑ x, ∑ z, μ x z * |((experiment S W i s σ hσ hone).step^[q] f) x z|) ≤
+      tv μ + Real.exp (-50 * (alpha * D)) := by
+  have ha : 0 < alpha := by norm_num [alpha,eta]
+  have hn' : (9 : ℝ) ≤ Fintype.card V := by exact_mod_cast hn
+  have hlog : 1 ≤ Real.log (Fintype.card V) :=
+    (Real.le_log_iff_exp_le (by linarith)).mpr (by linarith [Real.exp_one_lt_three])
+  have hd : 100 * Real.log (Fintype.card V) ≤ alpha * D := by
+    rw [div_mul_eq_mul_div,div_le_iff₀ ha] at hD
+    rwa [mul_comm alpha]
+  have hlarge := large _ D hn ((Nat.cast_le.mpr hJ.le).trans hJ₃)
+  exact block_estimate hsymm h eta alpha ha (by norm_num [alpha,eta]) (by norm_num [eta])
+    (by omega) hlog hlarge hd hJ.le hJ₁ hJ₂ hi hs hs' σ hσ hone hinv hmix hf hf1 μ hμ hprob
+
+end
+end WordBall
+
+end
+
+section
+
+open Finset LowDegree MatrixTransfer BoundaryDecay SupersetMap PrefixMixing
+namespace WordBall
+noncomputable section
+variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+  {W i m F D : ℕ}
+
+theorem le_fixed_cap (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ F)
+    (hn : 1 < Fintype.card V) (hm : m ≤ Fintype.card V) (hT : (m : ℝ) < exponent S W) :
+    m ≤ F := by
+  have hn' : (1 : ℝ) < Fintype.card V := by exact_mod_cast hn
+  have hp := Real.rpow_lt_rpow_of_exponent_lt hn' hT
+  have hB : 0 < (ball S W).card := card_pos.mpr ⟨1,one_mem S W⟩
+  rw [Real.rpow_natCast,exponent,Real.rpow_def_of_pos (by positivity),
+    mul_div_cancel₀ _ (Real.log_pos hn').ne',Real.exp_log (by positivity)] at hp
+  have hc : (Fintype.card V).descFactorial m < (ball S W).card :=
+    (Nat.descFactorial_le_pow _ _).trans_lt (by exact_mod_cast hp)
+  obtain ⟨Q,hQ⟩ := powersetCard_nonempty.mpr (show m ≤ (univ : Finset V).card by simpa)
+  let P : Layer V m := ⟨Q,(mem_powersetCard.mp hQ).2⟩
+  have hni : ¬ Function.Injective (images S W m P) := by
+    intro hi
+    have he := Fintype.card_le_of_injective _ hi
+    rw [Fintype.card_coe,label_card] at he
+    exact hc.not_ge he
+  unfold Function.Injective at hni
+  push Not at hni
+  obtain ⟨a,b,hab,hne⟩ := hni
+  have hsub : P.val ⊆ RestrictedQuotient.agreements a.val b.val :=
+    fun v hv => RestrictedQuotient.mem_agreements.mpr ((label_iff P a b).mp hab v hv)
+  have he := card_le_card hsub
+  rw [P.property,agreements_eq] at he
+  exact he.trans (hF _ (quotient_mem hs a.property b.property)
+    (fun h => hne (Subtype.ext (inv_mul_eq_one.mp h).symm)))
+
+def singleRate (S : Finset (Equiv.Perm V)) (W m i F : ℕ) :=
+  (((F-i : ℕ) : ℝ) + 1) / (((Fintype.card V - i : ℕ) : ℝ) - 1)
+    + (Fintype.card V : ℝ)^((m : ℝ) - exponent S W)
+
+theorem single_form (hs : ∀ g ∈ S, g⁻¹ ∈ S)
+    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ F)
+    (hi : i ≤ m) (hm : m ≤ Fintype.card V) (hn : 2 ≤ Fintype.card V - i)
+    (x : Tuple V i) (v : (Fin 1 → V) → ℝ) (hv : harmonic prefixRow x v) :
+    form (block (relabel i (uniformWeight _) (M S W m 1)) (index x)) v ≤
+      singleRate S W m i F * PrefixMixing.sq v := by
+  have hc : 2 ≤ Fintype.card ↥(Complement.outside x) := by rw [Complement.card]; exact hn
+  have hf : (∑ z : ↥(Complement.outside x), Complement.restrict x v (fun _ => z)) = 0 := by
+    obtain ⟨a⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ↥(Complement.outside x))
+    have hu (z : ↥(Complement.outside x)) :
+        Function.update (fun _ : Fin 1 => a) 0 z = (fun _ => z) := by
+      funext j
+      rw [Subsingleton.elim j 0,Function.update_self]
+    simpa only [hu] using Complement.harmonic hv 0 (fun _ => a)
+  have hk (u : Equiv.Perm ↥(Complement.outside x)) (z t : Tuple ↥(Complement.outside x) 1) :
+      InvariantMixture.kernel (PairWeights.diag (images S W m) x)
+        (PairWeights.mass (images S W m) x) (PairKernel.quotient (element S W) x)
+        (onTuple 1 u z) (onTuple 1 u t) =
+      InvariantMixture.kernel (PairWeights.diag (images S W m) x)
+        (PairWeights.mass (images S W m) x) (PairKernel.quotient (element S W) x) z t := by
+    rw [← entries,← entries]
+    exact InvariantEntries.invariant (M S W m 1) x u z t
+  have h := SingleLetter.kernel_form_bound hc _ _ _ _ (F-i)
+    (PairWeights.diag_nonneg (images S W m) x) (identity_bound S W hi hm (by omega) x)
+    (PairWeights.nonneg _ _) (PairWeights.total hi hm _ x)
+    (fixed_le hs hF x) hk (Complement.restrict x v) hf
+  rw [Complement.card,Complement.sq_eq hv] at h
+  rw [InvariantEntries.form_eq _ x v hv]
+  change (∑ z, ∑ t, PairKernel.field 1 i (element S W) (images S W m)
+      (index x,InvariantEntries.lift x z,InvariantEntries.lift x t) *
+      (Complement.restrict x v z * Complement.restrict x v t)) ≤ _
+  simp only [entries]
+  exact (le_abs_self _).trans h
+
+end
+end WordBall
+
+end
+
+end BabaiDiameter

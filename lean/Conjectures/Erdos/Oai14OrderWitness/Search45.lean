@@ -1,0 +1,167 @@
+import Conjectures.Erdos.Oai14OrderWitness.Scan
+import Conjectures.Erdos.Oai14OrderWitness.Inv0
+import Conjectures.Erdos.Oai14OrderWitness.Inv1
+import Conjectures.Erdos.Oai14OrderWitness.Inv3
+/-
+SPDX-License-Identifier: Apache-2.0
+
+Checked intervals for tags 0 and 3, marked sum.
+-/
+
+namespace OrderTriple.Witness
+open Packed
+noncomputable section
+
+def z257TagCode := markedList 1 208 214 0 111 library1 [0x18110181101eaf01dec026e401afe0162e0162e0162e0162e000c1000c100224001a5002ca002ca00665000000066400000,0x1b2201b2202cca02c120328902a3c0162e0162e0162e0162e003fd003fd00553003c90062b002ca00d2b0066500d2a00664,0x1d9801d98037440368103d12035b10162e0162e0162e0162e00a7500a7500b54009b200b290062b0145800d2b0145700d2a,0x1f2e01f2e03da403d6f0400003e1b0162e0162e0162e0162e0146f0146f01573012eb017b400cb101bf20145801bf201457,0x220602206022d902075026f50196501bf201bf201bf201bf200783007830005b0005b00239001a60068c0067f000000000000000000000080e000000080e00000,0x2e6402e6402f1702dd5032da028bf01bf201bf201bf201bf200a4400a44001da001da004f5003a800bd4006f000000000000000000000010970080e010960080e]
+set_option maxRecDepth 32000 in
+def z257Tag : Cache z257TagCode := fromSum (Eq.refl (1+z257TagCode))
+
+def z257M : Nat := 0x277000020000000024b0000200000000239000020000000021d000020000000020f03782000200001e303502000200001df03342000200001c303032000200001a602e82000200001a802c42000200000000298000020000000028e0000200000000277000020000000024b0000200000000239000020000000021d000020000000020f00002000000001e300002000000001df00002000000001c300002000000001a600002000000001a80000200000000189000020000000017f000020000000016700002000000001600000200000000140000020000000013d00002000000001360000200000000115000020000000011a000020000000010a00002000000000fa00002000000000f100002000000000e800002000000000dd00002000000000ce00002000000000c300002000000000c500002000000000ac00002000000000bc00002000000000a400002000000000a9000020000000009500002000000000920000200000000084000020000000008c000020000000007e00002000000000780000200000000079000020000000006e00002000000000690000200000000062000020000000006400002000000000610000200000000057000020000000004d0000200000000054000020000000004c00002000000000480000200000000046000020000000004f0000200000000038000020000000003c000020000000003a000020000000003a0000200000000032000020000000003600002000000000320000200000000030000020000000002b000020000000002a000020000000002900002000000000260000200000000028000020000000001d0000200000000027000020000000001c000020000000001f000020000000001c000020000000002200002000000000180000200000000014000020000000001a000020000000001600002000000000190000200000000014000020000000001500002000000000120000200000000013000020000000001100002000000000130000200000000010000020000000000f000020000000000c00002000000000130000200000000009000020000000000c000020000000000d000020000000000c000020000000000a000020000000000a000020000000000c00002000000000080000200000000009000020000000000800002000000000080000200000000009000020000000000600002000000000060000200000000009000020000000000700002000000000060000200000000008000020000000000700002000000000030000200000000007000020000000000400002000000000020000200000000005000020000000000600002000000000030000200000000003000020000000000500002000000000020000200000000004000020000000000400002000000000030000200000000001000020000000000500002000000000030000200000000003000020000000000400002000000000010000200000000001000020000000000300002000000000010000200000000002000020000000000200002000000000040000200000000000000020000000000100002000000000010000200000000001000020000000000200002000000000010000200000000002000020000000000000002000000000030000200000000000000020000000000200002000000000010000200000000000000020000000000000002000000000010000200000000000000020000000000100002000000000020000200000000002000020000000000000002000000000000000200000000000000020000000000000002000000000010000200000000000000020000000000000002000000000000000200000000001000020000000000000002000000000020000200000000000000020000000000000002000000000000000200000000000000020000000000000002000000000010000200000000001000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000001000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000001000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000001000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000000000020000000000000002000000000000000200000000000000020000000000100002000
+def z257R : Nat := 0x660019e0068801a40069001a200680019ec5673219aca
+def z257TCode := makeCrate false 17207 16 7 z257Tag.val
+set_option maxRecDepth 32000 in
+def z257T : Cache z257TCode := fromSum (Eq.refl (1+z257TCode))
+
+def z257UCode := makeCrate true 17207 15 6 (fetch false z257M shelves0)
+set_option maxRecDepth 32000 in
+def z257U : Cache z257UCode := fromSum (Eq.refl (1+z257UCode))
+
+def z257VCode := makeCrate true 17207 13 5 (fetch true z257M shelves3)
+set_option maxRecDepth 32000 in
+def z257V : Cache z257VCode := fromSum (Eq.refl (1+z257VCode))
+
+def z257B : Bundle := ⟨17207,7,6,5,z257T.val,z257U.val,z257V.val⟩
+
+def z257J := schedule true z257B
+set_option maxRecDepth 32000 in
+theorem z257P : patrol ⟨0,3,true⟩ ⟨208,214,0,111,0,260⟩ z257M z257R z257B 1018895298 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C0 : intervalOK 17207 z257J 0 18000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C1 : intervalOK 17207 z257J 18000000 36000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C2 : intervalOK 17207 z257J 36000000 54000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C3 : intervalOK 17207 z257J 54000000 72000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C4 : intervalOK 17207 z257J 72000000 90000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C5 : intervalOK 17207 z257J 90000000 108000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C6 : intervalOK 17207 z257J 108000000 126000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C7 : intervalOK 17207 z257J 126000000 144000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C8 : intervalOK 17207 z257J 144000000 162000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C9 : intervalOK 17207 z257J 162000000 180000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C10 : intervalOK 17207 z257J 180000000 198000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C11 : intervalOK 17207 z257J 198000000 216000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C12 : intervalOK 17207 z257J 216000000 234000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C13 : intervalOK 17207 z257J 234000000 252000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C14 : intervalOK 17207 z257J 252000000 270000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C15 : intervalOK 17207 z257J 270000000 288000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C16 : intervalOK 17207 z257J 288000000 306000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C17 : intervalOK 17207 z257J 306000000 324000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C18 : intervalOK 17207 z257J 324000000 342000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C19 : intervalOK 17207 z257J 342000000 360000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C20 : intervalOK 17207 z257J 360000000 378000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C21 : intervalOK 17207 z257J 378000000 396000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C22 : intervalOK 17207 z257J 396000000 414000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C23 : intervalOK 17207 z257J 414000000 432000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C24 : intervalOK 17207 z257J 432000000 450000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C25 : intervalOK 17207 z257J 450000000 468000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C26 : intervalOK 17207 z257J 468000000 486000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C27 : intervalOK 17207 z257J 486000000 504000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C28 : intervalOK 17207 z257J 504000000 522000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C29 : intervalOK 17207 z257J 522000000 540000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C30 : intervalOK 17207 z257J 540000000 558000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C31 : intervalOK 17207 z257J 558000000 576000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C32 : intervalOK 17207 z257J 576000000 594000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C33 : intervalOK 17207 z257J 594000000 612000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C34 : intervalOK 17207 z257J 612000000 630000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C35 : intervalOK 17207 z257J 630000000 648000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C36 : intervalOK 17207 z257J 648000000 666000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C37 : intervalOK 17207 z257J 666000000 684000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C38 : intervalOK 17207 z257J 684000000 702000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C39 : intervalOK 17207 z257J 702000000 720000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C40 : intervalOK 17207 z257J 720000000 738000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C41 : intervalOK 17207 z257J 738000000 756000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C42 : intervalOK 17207 z257J 756000000 774000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C43 : intervalOK 17207 z257J 774000000 792000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C44 : intervalOK 17207 z257J 792000000 810000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C45 : intervalOK 17207 z257J 810000000 828000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C46 : intervalOK 17207 z257J 828000000 846000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C47 : intervalOK 17207 z257J 846000000 864000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C48 : intervalOK 17207 z257J 864000000 882000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C49 : intervalOK 17207 z257J 882000000 900000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C50 : intervalOK 17207 z257J 900000000 918000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C51 : intervalOK 17207 z257J 918000000 936000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C52 : intervalOK 17207 z257J 936000000 954000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C53 : intervalOK 17207 z257J 954000000 972000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C54 : intervalOK 17207 z257J 972000000 990000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C55 : intervalOK 17207 z257J 990000000 1008000000 = true := by decide +kernel
+set_option maxRecDepth 32000 in
+theorem z257C56 : intervalOK 17207 z257J 1008000000 1018895298 = true := by decide +kernel
+
+theorem z257Part0 : Scan 17207 z257J 0 288000000 :=
+  (Scan.join (Scan.join (Scan.join (Scan.join (Scan.part z257C0) (Scan.part z257C1)) (Scan.join (Scan.part z257C2) (Scan.part z257C3))) (Scan.join (Scan.join (Scan.part z257C4) (Scan.part z257C5)) (Scan.join (Scan.part z257C6) (Scan.part z257C7)))) (Scan.join (Scan.join (Scan.join (Scan.part z257C8) (Scan.part z257C9)) (Scan.join (Scan.part z257C10) (Scan.part z257C11))) (Scan.join (Scan.join (Scan.part z257C12) (Scan.part z257C13)) (Scan.join (Scan.part z257C14) (Scan.part z257C15)))))
+theorem z257Part16 : Scan 17207 z257J 288000000 576000000 :=
+  (Scan.join (Scan.join (Scan.join (Scan.join (Scan.part z257C16) (Scan.part z257C17)) (Scan.join (Scan.part z257C18) (Scan.part z257C19))) (Scan.join (Scan.join (Scan.part z257C20) (Scan.part z257C21)) (Scan.join (Scan.part z257C22) (Scan.part z257C23)))) (Scan.join (Scan.join (Scan.join (Scan.part z257C24) (Scan.part z257C25)) (Scan.join (Scan.part z257C26) (Scan.part z257C27))) (Scan.join (Scan.join (Scan.part z257C28) (Scan.part z257C29)) (Scan.join (Scan.part z257C30) (Scan.part z257C31)))))
+theorem z257Part32 : Scan 17207 z257J 576000000 864000000 :=
+  (Scan.join (Scan.join (Scan.join (Scan.join (Scan.part z257C32) (Scan.part z257C33)) (Scan.join (Scan.part z257C34) (Scan.part z257C35))) (Scan.join (Scan.join (Scan.part z257C36) (Scan.part z257C37)) (Scan.join (Scan.part z257C38) (Scan.part z257C39)))) (Scan.join (Scan.join (Scan.join (Scan.part z257C40) (Scan.part z257C41)) (Scan.join (Scan.part z257C42) (Scan.part z257C43))) (Scan.join (Scan.join (Scan.part z257C44) (Scan.part z257C45)) (Scan.join (Scan.part z257C46) (Scan.part z257C47)))))
+theorem z257Part48 : Scan 17207 z257J 864000000 1018895298 :=
+  (Scan.join (Scan.join (Scan.join (Scan.part z257C48) (Scan.part z257C49)) (Scan.join (Scan.part z257C50) (Scan.part z257C51))) (Scan.join (Scan.join (Scan.part z257C52) (Scan.part z257C53)) (Scan.join (Scan.part z257C54) (Scan.join (Scan.part z257C55) (Scan.part z257C56)))))
+theorem z257Passed : Scan 17207 z257J 0 1018895298 :=
+  (Scan.join (Scan.join z257Part0 z257Part16) (Scan.join z257Part32 z257Part48))
+
+theorem z258Tail : beyond ⟨0,3,true⟩ ⟨208,214,111,8192,0,260⟩ = true := by decide +kernel
+
+end
+end OrderTriple.Witness

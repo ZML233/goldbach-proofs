@@ -1,0 +1,2190 @@
+import Conjectures.MathEncyclopedia.BabaiDiameterAlternating.BlocksPartOne
+
+/-
+Adapted from the proof by Matija Bucić, BabaiDiameter/Blocks.lean.
+https://github.com/mbucic4/polynomial-diameter-palomar/tree/9834e442632fb44b1041533d8567e115e70bf31a
+Apache License 2.0, distributed in the repository LICENSE.
+https://www.apache.org/licenses/LICENSE-2.0
+Mathematics by Matija Bucić, Fankang He and Filip Kučerák,
+https://hexagonmath.org/2612.04299v2 (CC BY 4.0).
+
+Modified for this contribution. Ported to Mathlib 4.36, with reorganized
+modules, revised declarations and proofs, and condensed documentation.
+-/
+namespace BabaiDiameter
+
+section
+
+namespace HexPrefix
+open Real Finset Equiv Law LowDegree
+noncomputable section
+variable {V I J : Type} [Fintype V] [DecidableEq V] [Fintype I] [Fintype J] {k : ℕ}
+
+abbrev size (V : Type) [Fintype V] [DecidableEq V] (k : ℕ) :=
+  (Fintype.card (Tuple V k):ℝ)
+
+omit [DecidableEq V] in
+set_option maxRecDepth 24576 in
+lemma loss_le {n : ℝ} {p : V → ℝ} (hn : 1 < n) (hp : ∀ x, 0 ≤ p x)
+    (ht : ∑ x, p x = 1) : loss n p ≤ log n := by
+  have hu (x : V) : p x ≤ 1 := (single_le_sum (fun z _ => hp z) (mem_univ x)).trans_eq ht
+  refine (sum_le_sum (s := univ) fun x _ =>
+    mul_le_mul_of_nonneg_left (excess_le hn (hp x) (hu x)) (hp x)).trans_eq ?_
+  rw [← sum_mul,ht,one_mul]
+
+structure View (ν : Prob V) (j : Fin k) (a : ℝ)
+    (I J : Type) [Fintype I] [Fintype J] where
+  X : I → Tuple V k
+  w : I → ℝ
+  p : I → V → ℝ
+  h : I → J → ℝ
+  B : I → J → V → V → ℝ
+  g : I → J → Perm V
+  e : I → ℝ
+  wn : ∀ i, 0 ≤ w i
+  wt : ∑ i, w i = size V k
+  pn : ∀ i x, 0 ≤ p i x
+  pt : ∀ i, ∑ x, p i x = 1
+  hn : ∀ i t, 0 ≤ h i t
+  ht : ∀ i, ∑ t, h i t = 1
+  bn : ∀ i t x y, 0 ≤ B i t x y
+  bu : ∀ i t x y, B i t x y ≤ 1
+  en : ∀ i, 0 ≤ e i
+  et : ∑ i, w i * (e i * (log (Fintype.card V) + 1)) ≤ size V k
+  input : ∑ i, w i * loss (Fintype.card V) (p i) ≤ size V k * (a*log (Fintype.card V))
+  rows : ∀ i x, 0 < p i x →
+    ∑ t, h i t * loss (Fintype.card V) (B i t x) ≤ (a + e i) * log (Fintype.card V)
+  pair : ∀ i x z, x ≠ z → 0 < p i x → 0 < p i z →
+    ∑ t, h i t * collision (Fintype.card V) (B i t x) (B i t z) ≤ 4 + e i
+  split : ∀ f : Tuple V k → Perm V → V → ℝ,
+    (∀ X u v, agree X j.val u v → f X u = f X v) →
+    (∑ Y, ν.E (fun u => f Y u (u (Y j)))) =
+      ∑ i, w i * ∑ t, h i t * ∑ y, mix (p i) (B i t) y * f (X i) (g i t) y
+
+variable {ν : Prob V} {j : Fin k} {a : ℝ} (v : View ν j a I J)
+    (hn : 1 < (Fintype.card V:ℝ))
+
+include hn in
+set_option maxRecDepth 24576 in
+lemma predict (X : Tuple V k) (g : Perm V) {p : V → ℝ} (hp : ∀ y, 0 ≤ p y) :
+    (∑ y, p y * log ((Fintype.card V:ℝ) * guess ν X j g y)) ≤
+      loss (Fintype.card V) p + 1 := by
+  refine (sum_le_sum (s := univ) fun y _ => score_le (zero_lt_one.trans hn)
+    (hp y) (guess_nn ν X j g y)).trans ?_
+  rw [sum_add_distrib]
+  exact add_le_add le_rfl (guess_total ν X j g)
+
+include hn in
+set_option maxRecDepth 24576 in
+lemma conditional (i : I) :
+    (∑ t, v.h i t * ∑ y, mix (v.p i) (v.B i t) y *
+      log ((Fintype.card V:ℝ) * guess ν (v.X i) j (v.g i t) y)) ≤
+    loss (Fintype.card V) (v.p i) * a + 5 + v.e i * (log (Fintype.card V)+1) := by
+  have h (t : J) (y : V) : 0 ≤ mix (v.p i) (v.B i t) y :=
+    sum_nonneg fun x _ => mul_nonneg (v.pn i x) (v.bn i t x y)
+  refine (sum_le_sum (s := univ) fun t _ => mul_le_mul_of_nonneg_left
+    (predict (ν:=ν) (j:=j) hn (v.X i) (v.g i t) (h t)) (v.hn i t)).trans ?_
+  simp only [mul_add,mul_one,sum_add_distrib,v.ht]
+  have hp := mean_product hn (v.pn i) (v.pt i) (v.hn i) (v.bn i) (v.bu i)
+    (add_nonneg (by norm_num) (v.en i)) (v.rows i) (v.pair i)
+  linarith only [hp,mul_le_mul_of_nonneg_right (loss_le hn (v.pn i) (v.pt i)) (v.en i)]
+
+include hn v in
+set_option maxRecDepth 24576 in
+theorem view_score (ha : 0 ≤ a) :
+    (∑ X, ν.E (score ν X j)) ≤ size V k * (6 + log (Fintype.card V)*a^2) := by
+  let f (X : Tuple V k) (g : Perm V) (y : V) :=
+    log ((Fintype.card V:ℝ) * guess ν X j g y)
+  have hf (X : Tuple V k) (u b : Perm V) (h : agree X j.val u b) :
+      f X u = f X b := by unfold f; rw [guess_agree ν X j u h]
+  unfold score
+  rw [v.split f hf]
+  refine (sum_le_sum (s := univ) fun i _ =>
+    mul_le_mul_of_nonneg_left (conditional v hn i) (v.wn i)).trans ?_
+  simp only [mul_add,sum_add_distrib,← mul_assoc,← sum_mul,v.wt]
+  have he := v.et
+  simp only [← mul_assoc,← sum_mul] at he
+  linarith only [he,mul_le_mul_of_nonneg_right v.input ha]
+
+end
+end HexPrefix
+
+end
+
+section
+
+namespace HexRotation
+open Module
+open scoped RealInnerProductSpace
+variable {I E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {Q : Submodule ℝ E} {F : I → End ℝ E} {b : I → E}
+    {ε η δ M N : ℝ}
+
+set_option maxRecDepth 24576 in
+theorem projected_translation (T : End ℝ E) (z : E)
+    (he : 0 ≤ ε) (hz : ‖z‖ ≤ M) (hT : Shrinks T)
+    (hs : Stable T ε) (ht : ‖T z‖ ≤ η)
+    (hf : ∀ x ∈ Q, ‖T x - x‖ ≤ 8*ε*‖x‖) :
+    ‖Q.starProjection z‖ ≤ η + 9*ε*M := by
+  let y := Q.starProjection z
+  have hy : y ∈ Q := Q.starProjection_apply_mem _
+  have hM := (norm_nonneg _).trans hz
+  have hη := (norm_nonneg _).trans ht
+  by_cases hp : 0 < ‖y‖
+  · change ‖y‖ ≤ _
+    apply le_of_mul_le_mul_right _ hp
+    have hid : ‖y‖^2 = ⟪z,y⟫ := by
+      have ha := Q.inner_starProjection_left_eq_right z y
+      rw [Q.starProjection_eq_self_iff.mpr hy] at ha
+      exact (real_inner_self_eq_norm_sq y).symm.trans ha
+    have h₁ := (abs_real_inner_le_norm z (T y-y)).trans
+      (mul_le_mul hz (hf y hy) (norm_nonneg _) hM)
+    rw [inner_sub_right] at h₁
+    have h₂ := (abs_real_inner_le_norm (T z) (T y)).trans
+      (mul_le_mul ht (hT y) (norm_nonneg _) hη)
+    have h₃ := (hs z y).trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hz he) (norm_nonneg _))
+    rw [← sq,hid]
+    linarith only [(abs_le.mp h₁).1,(abs_le.mp h₂).2,(abs_le.mp h₃).1]
+  exact (not_lt.mp hp).trans (by positivity)
+
+set_option maxRecDepth 24576 in
+theorem fixes_origin (hf : ∀ i, Shrinks (F i)) (hb : ∀ i, ‖b i‖ ≤ M)
+    (hm : 0 ≤ M) (he : 0 ≤ ε) (i : I) (hs : Stable (F i) ε) (ht : ‖F i (b i)‖ ≤ η)
+    (hc : ∀ j, Swaps (F i) (F j) ε)
+    (ha : ∀ j, ‖b i + F i (b j) - (b j + F j (b i))‖ ≤ η)
+    (L : List I) (hl : (L.length:ℝ)*M ≤ N)
+    (hQ : ∀ x, ‖chain F L x - Q.starProjection x‖ ≤ ε*‖x‖)
+    (hx : ∀ x ∈ Q, ‖F i x - x‖ ≤ 8*ε*‖x‖) :
+    ‖b i + F i (origin F b L) - origin F b L‖ ≤
+      L.length*(η + ε*N) + (η + 10*ε*M) := by
+  refine (norm_sub_le_norm_sub_add_norm_sub _
+    (origin F b L + chain F L (b i)) _).trans
+    (add_le_add (origin_swap hf hb hm he i hc ha L hl) ?_)
+  rw [add_sub_cancel_left]
+  have hp := projected_translation _ _ he (hb i) (hf i) hs ht hx
+  have h₁ := (hQ (b i)).trans (mul_le_mul_of_nonneg_left (hb i) he)
+  exact (norm_le_norm_sub_add _ (Q.starProjection (b i))).trans
+    (by linarith only [hp,h₁])
+
+set_option maxRecDepth 24576 in
+theorem from_fixed_point (T : End ℝ E) (x c : E)
+    (h : ‖c + T x - x‖ ≤ η) (hc : ‖T x - Q.starProjection x‖ ≤ δ) :
+    ‖(x-c) - Q.starProjection (x-c)‖ ≤ η + δ := by
+  calc
+    _ ≤ ‖x-c - Q.starProjection x‖ := by
+      rw [Submodule.starProjection_minimal]
+      exact ciInf_le (show BddBelow (Set.range (fun y : Q => ‖x-c-y.val‖)) from
+        ⟨0,by rintro _ ⟨y,rfl⟩; exact norm_nonneg _⟩) (Q.orthogonalProjectionOnto x)
+    _ = ‖x - (c + T x) + (T x - Q.starProjection x)‖ := by congr 1; abel
+    _ ≤ _ := (norm_add_le _ _).trans (add_le_add ((norm_sub_rev _ _).trans_le h) hc)
+
+end HexRotation
+
+end
+
+section
+
+namespace HexRotation
+open RotationWord Module Scale
+noncomputable section
+
+variable {J E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E]
+
+structure Selected (A : Action J E) (w : List J) (m : ℕ) {P : ℕ}
+    (L : List (Index J P)) (Q : Submodule ℝ E) : Prop where
+  size : L.length ≤ P
+  rank : finrank ℝ Q < finrank ℝ E
+  shallow : ∀ i ∈ L, i.val.length < L.length
+  close : ∀ x, ‖chain (average A w m) L x - Q.starProjection x‖ ≤ tau P 1600 * ‖x‖
+  fixed : ∀ i : Index J P, i.val.length ≤ L.length →
+    ∀ x ∈ Q, ‖average A w m i x - x‖ ≤ 8*tau P 1600 * ‖x‖
+
+namespace Source
+variable {A : Action J E} {w : List J} {n P m : ℕ} (s : Source A w n P m)
+include s
+
+set_option maxRecDepth 24576 in
+lemma rounded (L : List (Index J P)) :
+    ∃ Q : Submodule ℝ E, L.length ≤ P+1 →
+      ∀ x, ‖chain (average A w m) L x - Q.starProjection x‖ ≤ tau P 1600 * ‖x‖ := by
+  have he := (Scale.positive s.large 1650).le
+  obtain ⟨Q,hQ⟩ := cycles_projection (rotor A w) (fun _ => m) (fun _ => s.pos) he he
+    s.near_power (fun i j _ hi _ hj => s.swap_power i j hi hj) L
+  exact ⟨Q,fun hl x => (hQ x).trans (mul_le_mul_of_nonneg_right (rounding s.large hl)
+    (norm_nonneg x))⟩
+
+set_option maxRecDepth 24576 in
+theorem select (hr : finrank ℝ E ≤ P) :
+    ∃ (L : List (Index J P)) (Q : Submodule ℝ E), Selected A w m L Q := by
+  let z : Index J P := ⟨[],Nat.zero_le _⟩
+  have he := (Scale.positive s.large 1600).le
+  have hfirst (Q : Submodule ℝ E)
+      (h : ∀ x, ‖average A w m z x - Q.starProjection x‖ ≤ tau P 1600 * ‖x‖) :
+      finrank ℝ Q < finrank ℝ E := by
+    have hgap : gap (rotor A w z) 1 = gap (A.rot w) 1 := by
+      simpa only [rotor,spun,pow_one] using conjugated_gap A w z.val 1
+    exact first_drop (rotor A w z) s.pos (s.near_power z)
+      ((separation s.large s.degree s.size).trans_le (s.low.trans_eq hgap.symm)) he Q h
+  have hh (L : List (Index J P)) :
+      ∃ Q : Submodule ℝ E, L.length ≤ finrank ℝ E+1 →
+        ∀ x, ‖chain (average A w m) L x - Q.starProjection x‖ ≤ tau P 1600 * ‖x‖ := by
+    obtain ⟨Q,hQ⟩ := s.rounded L
+    exact ⟨Q,fun hl => hQ (by omega)⟩
+  obtain ⟨L,Q,hl,hQ,hsh,hc,hf⟩ := selected s.contracts he (quarter s.large)
+    (fun i : Index J P => i.val.length) z rfl hh hfirst
+  exact ⟨L,Q,hl.trans hr,hQ,hsh,hc,hf⟩
+
+variable {L : List (Index J P)} {Q : Submodule ℝ E}
+    (q : Selected A w m L Q)
+include q
+
+set_option maxRecDepth 24576 in
+theorem moves_in (a : J) (x : E) (hx : x ∈ Q) :
+    ‖A.letter a x - Q.starProjection (A.letter a x)‖ ≤
+      (1+8*(L.length:ℝ))*tau P 1600*‖x‖ := by
+  refine chain_invariant s.contracts (A.letter a) L q.close ?_ hx
+  intro i hi y hy
+  have hd : (A.rev a :: i.val).length ≤ L.length := q.shallow i hi
+  let j : Index J P := ⟨A.rev a :: i.val,hd.trans q.size⟩
+  have he : average A w m i (A.letter a y) = A.letter a (average A w m j y) :=
+    cycle_transport A _ _ a (conjugated_swap A w i.val a) m y
+  rw [he,norm_difference]
+  exact q.fixed j hd y hy
+
+set_option maxRecDepth 24576 in
+theorem almost_commutes (a : J) (x : E) :
+    ‖Q.starProjection (A.letter a x) - A.letter a (Q.starProjection x)‖ ≤
+      tau P 1202 * ‖x‖ := by
+  have hh := s.moves_in q (A.rev a)
+  rw [A.undo] at hh
+  have ht := Scale.positive s.large 1600
+  have he : 0 ≤ (1+8*(L.length:ℝ))*tau P 1600 := mul_nonneg (by positivity) ht.le
+  exact (projection_commutator _ he (s.moves_in q a) hh x).trans
+    (mul_le_mul_of_nonneg_right (final_commutator s.large q.size) (norm_nonneg _))
+
+end Source
+end
+end HexRotation
+
+end
+
+section
+
+namespace Hexagon.Start
+open Finset LowDegree WordBall Law Sixteen Five Induct Real
+noncomputable section
+
+variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+  {W R k : ℕ} {p : Prob V}
+
+set_option maxRecDepth 24576 in
+lemma enlarge_radius {n t : ℕ} (hn : 1 ≤ n) (W : ℕ) :
+    ⌊(W:ℝ)*log n^t⌋₊ ≤ W*n^t := by
+  have hp : 0 < (n:ℝ) := Nat.cast_pos.mpr hn
+  have hl : 0 ≤ log n := log_nonneg (by exact_mod_cast hn)
+  have hu : log n ≤ n := (log_le_sub_one_of_pos hp).trans (sub_le_self _ zero_le_one)
+  apply (Nat.cast_le (α:=ℝ)).mp
+  rw [Nat.cast_mul,Nat.cast_pow]
+  exact (Nat.floor_le (by positivity)).trans (by gcongr)
+
+set_option maxRecDepth 24576 in
+lemma seed (h : Frame S) (hr : 1 ≤ R) :
+    let W := R * (Fintype.card V)^40
+    ∃ σ ξ : Prob V, σ.Supported S W ∧ ξ.Supported S W ∧ Expands σ 6 ∧ Strong ξ 6 := by
+  intro W
+  let n := Fintype.card V
+  have hn : 9 ≤ n := h.nine_le
+  have h₁ : 1 ≤ n := by omega
+  have hm : Mix S (n^30) 6 := six_mix h.symm h.nine_le h.nine
+  obtain ⟨h6D,_,hd,_⟩ := start_degree n h.large h.logs
+  obtain ⟨ξ,hξ,hξ'⟩ := amplify_five h.symm h.large
+    ((Nat.cast_le.mpr h6D).trans hd) (le_trans (by decide : 6 ≤ 9) hn) hm
+  obtain ⟨σ,hσ,hσ'⟩ := hm
+  have hx : n^40 ≤ W := Nat.le_mul_of_pos_left _ hr
+  have hu : n^30 ≤ W := (Nat.pow_le_pow_right h₁ (by decide : 30 ≤ 40)).trans hx
+  have hv : ⌊((n^30:ℕ):ℝ)*log n^10⌋₊ ≤ W := by
+    refine (enlarge_radius h₁ (n^30)).trans ?_
+    rw [← pow_add]
+    exact hx
+  exact ⟨σ,ξ,fun g hg => ball_mono hu (hσ g hg),fun g hg => ball_mono hv (hξ g hg),
+    seed_expands σ hσ',hξ'⟩
+
+set_option maxRecDepth 24576 in
+lemma end_mix (h : Frame S) (hp : p.Supported S W) (he : Expands p k)
+    (hk : (k:ℝ) ≤ log (Fintype.card V)^3) : Mix S (W*(Fintype.card V)^300) k := by
+  let n := Fintype.card V
+  let L := log n
+  have hL : 4 ≤ L := le_trans (by norm_num) h.large
+  have h1 : 1 ≤ L := by linarith
+  have hl : 0 < L := by linarith
+  have hW : W ≤ ⌊(W:ℝ)*L^10⌋₊ :=
+    Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg W) (one_le_pow₀ h1))
+  have h₁ : (L^120)⁻¹ ≤ 1/4 := by
+    rw [← one_div]
+    apply one_div_le_one_div_of_le (by norm_num)
+    exact hL.trans (by simpa using pow_le_pow_right₀ h1 (by decide : 1 ≤ 120))
+  have hb (E : Finset (Tuple V k)) (hd : 2*E.card ≤ Fintype.card (Tuple V k)) :
+      (L^120)⁻¹ * E.card ≤ boundary p E :=
+    le_trans (mul_le_mul_of_nonneg_right h₁ (Nat.cast_nonneg _)) (he E hd)
+  obtain ⟨u,hu,hm⟩ := walk_mix (W:=W) (k:=k) p h.large (by linarith only [hk])
+    (fun g hg => ball_mono hW (hp g hg)) (Five.gap p _ (by positivity) hb)
+  have hn : 1 ≤ n := le_trans (by decide) h.nine_le
+  exact ⟨u,fun g hg => ball_mono (enlarge_radius hn W) (hu g hg),hm⟩
+
+set_option maxRecDepth 24576 in
+lemma end_cost {n D W : ℕ} (hn : 100 ≤ n) (hd : 6 ≤ D) (hd' : D ≤ n) (hw : 1 ≤ W) :
+    W ≤ 100*D*(W*n^300) ∧ log (100*D*(W*n^300):ℕ) ≤ log W + 302*log n := by
+  have hn' : 1 ≤ n := by omega
+  have h₁ : W ≤ W*n^300 := Nat.le_mul_of_pos_right _ (one_le_pow₀ hn')
+  refine ⟨h₁.trans (Nat.le_mul_of_pos_left _ (by omega)),?_⟩
+  have hp : 0 < D := by omega
+  have h₀ : log 100 ≤ log n := log_le_log (by norm_num) (by exact_mod_cast hn)
+  have h₂ : log D ≤ log n := log_le_log (by positivity) (by exact_mod_cast hd')
+  push_cast
+  rw [log_mul (by positivity) (by positivity),log_mul (by norm_num) (by positivity),
+    log_mul (by positivity) (by positivity),log_pow]
+  push_cast
+  linarith only [h₀,h₂]
+
+end
+end Hexagon.Start
+
+end
+
+section
+
+namespace Hexagon.Start
+open Finset LowDegree WordBall Law Sixteen Five Induct Real
+noncomputable section
+
+variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+  {W R k : ℕ} {p : Prob V}
+
+structure Cut (σ ξ ν : Prob V) (E : Finset (Tuple V (k+1))) (ε : ℝ) : Prop where
+  pos : 0 < E.card
+  half : 2 * E.card ≤ Fintype.card (Tuple V (k+1))
+  expands : Expands σ k
+  close : Strong ξ 6
+  separate : Separated ν
+  drift : boundary σ E ≤ ε * E.card
+  low : boundary ξ E ≤ ε * E.card
+  high : boundary ν E ≤ ε * E.card
+
+set_option maxRecDepth 24576 in
+def Separation (A C : ℝ) : Prop :=
+  ∀ {X : Type} [Fintype X] [DecidableEq X] {j : ℕ},
+    let n := Fintype.card X
+    let L := log n
+    10^16 ≤ n → 100000000 ≤ L → 100000 ≤ log L → 6 ≤ j → j < base n →
+    ∀ (σ ξ ν : Prob X) (E : Finset (Tuple X (j+1))),
+      Cut σ ξ ν E (1/price C L j) → ∃ g, exp (-A*L^2) ≤ ν.w g
+
+set_option maxRecDepth 24576 in
+lemma ball_support (S : Finset (Equiv.Perm V)) (R : ℕ) : (ballLaw S R).Supported S R := by
+  intro g hg
+  by_contra hn
+  exact hg (by simp [ballLaw,hn])
+
+set_option maxRecDepth 24576 in
+lemma ball_separated (h : Frame S) (hns : ¬Small S (2*R)) :
+    Separated (ballLaw S R) := by
+  have hn : NoSmall S R := by
+    intro a ha he
+    by_contra! ht
+    exact hns ⟨a,ha,he,by simpa [Equiv.Perm.support] using ht⟩
+  intro a b ha hb he
+  have hf := agreements_lt h.symm hn ⟨a,ball_support S R a ha⟩ ⟨b,ball_support S R b hb⟩
+    (fun h' => he (congrArg Subtype.val h'))
+  change 100*(univ.filter fun x => a x = b x).card < 49*Fintype.card V at hf
+  omega
+
+set_option maxRecDepth 24576 in
+theorem atom_lt {A H : ℝ} (h : Frame S) (ha : A < H)
+    (hb : H*log (Fintype.card V) ≤ exponent S R) (g : Equiv.Perm V) :
+    (ballLaw S R).w g < exp (-A*log (Fintype.card V)^2) := by
+  have hl : 0 < log (Fintype.card V) := by linarith only [h.large]
+  have hp : 0 < ((ball S R).card : ℝ) := Nat.cast_pos.mpr (card_pos.mpr ⟨_,WordBall.one_mem S R⟩)
+  unfold exponent at hb
+  have ht := (le_div_iff₀ hl).mp hb
+  simp only [ballLaw]
+  split
+  · rw [← exp_log hp,← exp_neg,exp_lt_exp]
+    linarith only [ht,mul_lt_mul_of_pos_right ha (pow_pos hl 2)]
+  · exact exp_pos _
+
+set_option maxRecDepth 24576 in
+theorem combine {A H C : ℝ} (hs : Separation A C) (ha : A < H)
+    (h : Frame S) (hb : H*log (Fintype.card V) ≤ exponent S R)
+    (hns : ¬Small S (2*R)) (hk : 6 ≤ k) (hk' : k < base (Fintype.card V))
+    {σ ξ : Prob V} (hσ : Expands σ k) (hξ : Strong ξ 6) :
+    ∀ E : Finset (Tuple V (k+1)), 2*E.card ≤ Fintype.card (Tuple V (k+1)) →
+      1/(4*price C (log (Fintype.card V)) k)*E.card ≤
+        boundary (blend σ (blend ξ (ballLaw S R))) E := by
+  intro E hd
+  let ν := ballLaw S R
+  by_contra! hf
+  have he : 0 < E.card := by
+    by_contra! hz
+    rw [Nat.eq_zero_of_le_zero hz,Nat.cast_zero,mul_zero] at hf
+    exact hf.not_ge (boundary_nonneg _ _)
+  have h₁ := blend_boundary σ (blend ξ ν) E
+  have h₂ := blend_boundary ξ ν E
+  have h₃ := boundary_nonneg σ E
+  have h₄ := boundary_nonneg ξ E
+  have h₅ := boundary_nonneg ν E
+  rw [show ∀ q : ℝ, 1/(4*q) = (1/q)/4 by intro q; ring] at hf
+  have hc : Cut σ ξ ν E (1/price C (log (Fintype.card V)) k) :=
+    ⟨he,hd,hσ,hξ,ball_separated h hns,by linarith only [h₁,h₂,h₃,h₄,h₅,hf],
+      by linarith only [h₁,h₂,h₃,h₄,h₅,hf],by linarith only [h₁,h₂,h₃,h₄,h₅,hf]⟩
+  obtain ⟨g,hg⟩ := hs h.degree h.large h.logs hk hk' σ ξ ν E hc
+  exact (atom_lt h ha hb g).not_ge hg
+
+set_option maxRecDepth 24576 in
+theorem amplify {q : ℝ} (hq : 1 ≤ q) (hp : p.Supported S W)
+    (hb : ∀ E : Finset (Tuple V k), 2*E.card ≤ Fintype.card (Tuple V k) →
+      1/(4*q)*E.card ≤ boundary p E) :
+    ∃ u : Prob V, u.Supported S (rounds q * W) ∧ Expands u k := by
+  have hq0 : 0 < q := zero_lt_one.trans_le hq
+  obtain ⟨hc,hc'⟩ := rounds_rate hq
+  obtain ⟨u,hu,he⟩ := iterate_walk p hp _ hc (gap p _ (by positivity) hb) (rounds q)
+  exact ⟨u,hu,expands_of_contract u fun f hf => (he f hf).trans
+    (mul_le_mul_of_nonneg_right hc' (sum_nonneg fun _ _ => sq_nonneg _))⟩
+
+end
+end Hexagon.Start
+
+end
+
+section
+
+namespace Hexagon.Start
+open Finset LowDegree WordBall Law Sixteen Five Induct Real
+noncomputable section
+
+variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
+  {W R k : ℕ} {p : Prob V}
+
+variable {A H C : ℝ}
+
+set_option maxRecDepth 24576 in
+theorem grow (hs : Separation A C) (ha : A < H) (hc : 1 ≤ C)
+    (h : Frame S) (hr : 1 ≤ R) (hb : H*log (Fintype.card V) ≤ exponent S R)
+    (hns : ¬Small S (2*R)) :
+    let n := Fintype.card V
+    let L := log n
+    let D := base n
+    ∀ k, 6 ≤ k → k ≤ D →
+      ∃ W : ℕ, R ≤ W ∧ log W ≤ log R+40*L+tariff C D k ∧
+        ∃ p : Prob V, p.Supported S W ∧ Expands p k := by
+  intro n L D
+  let T := R*n^40
+  have hn : 1 ≤ n := le_trans (by decide) h.nine_le
+  have hL : 0 < L := h.pos
+  have hD : L ≤ D := by
+    have h₀ : (100/alpha)*L ≤ (D:ℝ) := Nat.le_ceil _
+    exact le_trans (le_mul_of_one_le_left hL.le (by norm_num [alpha,eta])) h₀
+  obtain ⟨σ,ξ,hσ,hξ,hσ',hξ'⟩ := seed h hr
+  have hT : R ≤ T := Nat.le_mul_of_pos_right R (one_le_pow₀ hn)
+  have hT' : log T = log R+40*L := by
+    unfold T L
+    push_cast
+    rw [log_mul (by positivity) (by positivity),log_pow]
+    norm_num
+  suffices ∀ k, 6 ≤ k → k ≤ D →
+      ∃ W : ℕ, T ≤ W ∧ log W ≤ log R+40*L+tariff C D k ∧
+        ∃ p : Prob V, p.Supported S W ∧ Expands p k by
+    intro k hk hd
+    obtain ⟨W,hw,hcost,he⟩ := this k hk hd
+    exact ⟨W,hT.trans hw,hcost,he⟩
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base =>
+    intro _
+    exact ⟨T,le_rfl,hT'.le.trans (le_add_of_nonneg_right (tariff_nonneg hc _ _)),σ,hσ,hσ'⟩
+  | succ k hk ih =>
+    intro hkd
+    obtain ⟨W,hw,hcost,p,hp,he⟩ := ih (by omega)
+    let q := price C L k
+    have hq : 1 ≤ q := price_ge hc hL.le _
+    have hξw : ξ.Supported S W := fun g hg => ball_mono hw (hξ g hg)
+    have hνw : (ballLaw S R).Supported S W :=
+      fun g hg => ball_mono (hT.trans hw) (ball_support S R g hg)
+    obtain ⟨u,hu,heu⟩ := amplify hq (blend_support hp (blend_support hξw hνw))
+      (combine hs ha h hb hns hk hkd he hξ')
+    have ht := rounds_pos hq
+    refine ⟨rounds q * W,hw.trans (Nat.le_mul_of_pos_left W ht),?_,u,hu,heu⟩
+    have hpw : 1 ≤ W := hr.trans (hT.trans hw)
+    rw [Nat.cast_mul,log_mul (by positivity) (by positivity)]
+    have hstep := tariff_step hc hL.le hD (show 1 ≤ k by omega)
+    unfold q
+    linarith only [hstep,hcost]
+
+set_option maxRecDepth 24576 in
+def cost (C : ℝ) : ℝ := 400+(log (64000*C^2)+240)*10^21
+
+set_option maxRecDepth 24576 in
+lemma cost_ge (hc : 1 ≤ C) : 400 ≤ cost C := by
+  have hl : 0 ≤ log (64000*C^2) := log_nonneg (by nlinarith)
+  unfold cost
+  linarith
+
+set_option maxRecDepth 24576 in
+theorem initial (hs : Separation A C) (ha : A < H) (hc : 1 ≤ C) :
+    Initial H (cost C) := by
+  intro V _ _ S n h R hr hb
+  let D := base n
+  let L := log n
+  have hL : 100000000 ≤ L := h.large
+  have hl : 0 < L := h.pos
+  have hn : 100 ≤ n := le_trans (by decide) h.degree
+  by_cases hsm : Small S (2*R)
+  · refine ⟨2*R,by omega,?_,Or.inl hsm⟩
+    rw [Nat.cast_mul,Nat.cast_ofNat,log_mul (by norm_num) (by positivity)]
+    change log 2 + log R ≤ log R + cost C * L
+    linarith only [log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2),hL,
+      mul_le_mul_of_nonneg_right (cost_ge hc) hl.le]
+  obtain ⟨hd,hDn,hD3,hD⟩ := start_degree n h.large h.logs
+  change 6 ≤ D at hd
+  change D ≤ n at hDn
+  change (D:ℝ) ≤ 10^21*L at hD
+  obtain ⟨W,hw,hw',p,hp,he⟩ := grow hs ha hc h hr hb hsm D hd le_rfl
+  obtain ⟨hw₁,hw₂⟩ := end_cost hn hd hDn (hr.trans hw)
+  refine ⟨_,hw.trans hw₁,?_,Or.inr (bootstrap_mix h.symm h.large hd hDn
+    (end_mix h hp he hD3))⟩
+  have hb' : 0 ≤ log (64000*C^2)+240 := add_nonneg (log_nonneg (by nlinarith)) (by norm_num)
+  change log W ≤ log R+40*L+tariff C D D at hw'
+  change log _ ≤ log W + 302*L at hw₂
+  change log _ ≤ log R + cost C*L
+  unfold cost
+  linarith only [hw₂,hw',hl,tariff_end C D,mul_le_mul_of_nonneg_left hD hb']
+
+end
+end Hexagon.Start
+
+end
+
+section
+
+namespace Hexagon.Variance
+open Law LowDegree Observe Finset Equiv Start
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V] {r : ℕ} {σ : Prob V}
+
+abbrev Index (V : Type) (r : ℕ) := Tuple V r × (V × V) × (V × V)
+set_option maxRecDepth 24576 in
+def relabel (g : Perm V) : Perm (Index V r) :=
+  (onTuple r g).prodCongr ((g.prodCongr g).prodCongr (g.prodCongr g))
+
+omit [Fintype V] [DecidableEq V] in
+set_option maxRecDepth 24576 in
+lemma relabel_mul (g u : Perm V) (x : Index V r) :
+    relabel (g*u) x = relabel g (relabel u x) := rfl
+
+set_option maxRecDepth 24576 in
+lemma support (hn : r+3+1 ≤ Fintype.card V) (y : Index V r) :
+    ∃ t : Tuple V (r+3+1), ∀ g u, onTuple _ g t = onTuple _ u t → relabel g y = relabel u y := by
+  obtain ⟨X,⟨i,j⟩,x,z⟩ := y
+  let A := insert z (fringe X i j x)
+  have ha : A.card ≤ r+3+1 := by
+    unfold A fringe
+    have h := card_insert_le z (insert x (insert i (insert j (univ.map X))))
+    have h₁ := card_insert_le x (insert i (insert j (univ.map X)))
+    have h₂ := card_insert_le i (insert j (univ.map X))
+    have h₃ := card_insert_le j (univ.map X)
+    have h₄ : (univ.map X).card = r := by simp
+    omega
+  obtain ⟨B,hb,hc⟩ := exists_superset_card_eq ha hn
+  let e : ↥B ≃ Fin (r+3+1) := Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hc)
+  let t : Tuple V (r+3+1) := e.symm.toEmbedding.trans (Function.Embedding.subtype _)
+  refine ⟨t,fun g u he => ?_⟩
+  have hu (v : V) (hv : v ∈ A) : g v = u v := by
+    let w : ↥B := ⟨v,hb hv⟩
+    have ht : t (e w) = v := by
+      change (e.symm (e w)).val = v
+      rw [e.symm_apply_apply]
+    have h := congrArg (fun p : Tuple V (r+3+1) => p (e w)) he
+    change g (t (e w)) = u (t (e w)) at h
+    rwa [ht] at h
+  refine Prod.ext (Function.Embedding.ext fun l => hu (X l) ?_)
+    (Prod.ext (Prod.ext (hu i ?_) (hu j ?_)) (Prod.ext (hu x ?_) (hu z ?_)))
+  · exact mem_insert_of_mem (mem_insert_of_mem (mem_insert_of_mem (mem_insert_of_mem
+      (mem_map.mpr ⟨l,mem_univ l,rfl⟩))))
+  all_goals simp [A,fringe]
+
+set_option maxRecDepth 24576 in
+lemma symm_invariant (H : Tuple V r → PairOp V) : invariant (symm H) := by
+  intro g X i j x z
+  exact uniform_change g (fun u => H (onTuple r u X) (u i) (u j) (u x) (u z))
+
+set_option maxRecDepth 24576 in
+def translate (H : PairOp V) (g : Perm V) : PairOp V :=
+  fun i j x z => H (g i) (g j) (g x) (g z)
+
+set_option maxRecDepth 24576 in
+theorem orbit_pairs (hn : r+3+1 ≤ Fintype.card V) (h : Expands σ (r+3+1))
+    (H : Tuple V r → PairOp V) :
+    ∑ X, dist (H X) (symm H X) ≤
+      800*σ.E (fun g => ∑ X, dist (H X) (translate (H (onTuple _ g X)) g)) := by
+  have hh := orbit h relabel relabel_mul (support hn)
+    (fun t => H t.1 t.2.1.1 t.2.1.2 t.2.2.1 t.2.2.2)
+  simp only [Fintype.sum_prod_type] at hh
+  exact hh
+
+end
+end Hexagon.Variance
+
+end
+
+section
+
+namespace Hexagon.Variance
+open Finset Equiv Law LowDegree Four.Scale Observe Factor Start
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V] {r : ℕ} {σ : Prob V}
+
+omit [DecidableEq V] in
+set_option maxRecDepth 24576 in
+lemma moved (A B : Kernel V) (g : Perm V) :
+    dist (root A) (translate (root B) g) ≤ 2*frob A (pull B g) := by
+  let p : Perm (Test V) := Equiv.arrowCongr (Equiv.refl (Fin 3)) g
+  have h := after_rename (column A) (column B) (g.prodCongr g) p
+  rw [sum_comm, sum_comm (s := univ) (t := univ) (f := fun s t =>
+    (column A s t - column B ((g.prodCongr g) s) (p t))^2)] at h
+  simp only [Fintype.sum_prod_type] at h
+  exact h
+
+set_option maxRecDepth 24576 in
+theorem variance (hn : r+3+1 ≤ Fintype.card V) (h : Expands σ (r+3+1))
+    (G : (Fin r → V) → Kernel V) :
+    let H := fun X : Tuple V r => root (G X)
+    ∑ X, prefixWeight X * dist (H X) (symm H X) ≤
+      1600*∑ X : Tuple V r, prefixWeight X * σ.E (fun g => frob (G X) (pull (G (g ∘ X)) g)) := by
+  intro H
+  have hu := orbit_pairs hn h H
+  have he : σ.E (fun g => ∑ X, dist (H X) (translate (H (onTuple _ g X)) g)) ≤
+      σ.E (fun g => 2*∑ X : Tuple V r, frob (G X) (pull (G (g ∘ X)) g)) := by
+    refine E_mono σ fun g => ?_
+    rw [mul_sum]
+    exact sum_le_sum fun X _ => moved _ _ _
+  rw [Prob.E_mul] at he
+  have hh : (∑ X : Tuple V r, σ.E (fun g => frob (G X) (pull (G (g ∘ X)) g))) =
+      σ.E (fun g => ∑ X : Tuple V r, frob (G X) (pull (G (g ∘ X)) g)) := by
+    simpa only [one_mul] using mean_E (fun _ : Tuple V r => 1) σ
+      (fun X g => frob (G X) (pull (G (g ∘ X)) g))
+  simp only [prefixWeight,← mul_sum]
+  rw [mul_left_comm (1600:ℝ),hh]
+  exact mul_le_mul_of_nonneg_left (by linarith only [hu,he]) (by positivity)
+
+end
+end Hexagon.Variance
+
+end
+
+section
+
+namespace Hexagon.Variance
+open Finset LowDegree Observe
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V] {r : ℕ}
+    {G : Kernel V} {H : PairOp V} {f : Tuple V r → PairOp V} {a b : ℝ}
+
+set_option maxRecDepth 24576 in
+lemma entry_sum (hd : ∀ (X : Tuple V r) i j, i ≠ j ∧ i ∉ Set.range X ∧ j ∉ Set.range X →
+      f X i j i j = a ∧ f X i j j i = b) (X : Tuple V r) (H : PairOp V) :
+    defect H a b ≤ dist H (f X) + fresh X H + fresh X (flip H) +
+      2 * invalid X H + 2 * invalid X (model a b) := by
+  have ht := sum_le_sum (s:=univ) fun i _ => sum_le_sum (s:=univ) fun j _ =>
+    sum_le_sum (s:=univ) fun x _ => sum_le_sum (s:=univ) fun z _ =>
+      entries_le hd X H i j x z
+  simp only [sum_add_distrib,← mul_sum] at ht
+  rw [fresh_flip]
+  exact ht
+
+set_option maxRecDepth 24576 in
+lemma defect_aux (hi : invariant f)
+    (hd : ∀ (X : Tuple V r) i j, i ≠ j ∧ i ∉ Set.range X ∧ j ∉ Set.range X →
+      f X i j i j = a ∧ f X i j j i = b) (X : Tuple V r)
+    (hu : 2*(r+3) ≤ Fintype.card V) (h : Represents G H) (hz : ∀ x p, ∑ z, G x p z = 0) :
+    let n := (Fintype.card V:ℝ)
+    defect H a b ≤ 61*dist H (f X) + 30/n*lines G +
+      60*((r:ℝ)+3)/n*kernelMass G + 2*bad X G + 2*invalid X (model a b) := by
+  intro n
+  have hr : sums H = 0 := right_sums h hz
+  have hl : sums (flip H) = lines G := left_sums h
+  have h₁ := fresh_le X H (f X) (hi.fringe_right X) hu
+  have h₂ := fresh_le X (flip H) (flip (f X)) (hi.fringe_left X) hu
+  have h₃ := entry_sum hd X H
+  dsimp only at h₁ h₂
+  rw [hr,mul_zero,add_zero,h.mass] at h₁
+  rw [(flip_back H (f X)).1,(flip_back H (f X)).2,hl,h.mass] at h₂
+  rw [invalid_root X h] at h₃
+  unfold n
+  simp only [div_eq_mul_inv] at h₁ h₂ ⊢
+  linarith only [h₁,h₂,h₃]
+
+end
+end Hexagon.Variance
+
+end
+
+section
+
+namespace Hexagon.Code
+open Finset Function
+noncomputable section
+
+abbrev Labels (V : Type) (k : ℕ) := Fin k × Letter → V
+
+variable {V : Type} {k : ℕ}
+
+set_option maxRecDepth 24576 in
+def read (P : Labels V k) (x : Word k) : Fin k → V := fun i => P (i,x i)
+
+set_option maxRecDepth 24576 in
+def exchange {I : Type} [DecidableEq I] (i : I) :
+    Equiv.Perm ((I → V) × V) where
+  toFun p := (update p.1 i p.2,p.1 i)
+  invFun p := (update p.1 i p.2,p.1 i)
+  left_inv p := by simp
+  right_inv p := by simp
+
+variable [Fintype V]
+
+set_option maxRecDepth 24576 in
+lemma resample {I : Type} [DecidableEq I] [Fintype I] (j : I) (f : (I → V) → ℝ) :
+    (Fintype.card V:ℝ)*∑ P, f P = ∑ P, ∑ v, f (update P j v) := by
+  have h := Equiv.sum_comp (exchange (V:=V) j) (fun p => f p.1)
+  rw [Fintype.sum_prod_type,Fintype.sum_prod_type] at h
+  simp only [exchange,Equiv.coe_fn_mk,sum_const,card_univ,nsmul_eq_mul,← mul_sum] at h
+  exact h.symm
+
+omit [Fintype V] in
+set_option maxRecDepth 24576 in
+lemma read_fresh (P : Labels V k) {x y : Word k} {i : Fin k}
+    (h : x i ≠ y i) (v : V) :
+    read (update P (i,y i) v) x = read P x := by
+  funext j
+  have hn : (j,x j) ≠ (i,y i) := by
+    intro he
+    obtain ⟨rfl,h'⟩ := Prod.mk.inj he
+    exact h h'
+  exact update_of_ne hn _ _
+
+omit [Fintype V] in
+set_option maxRecDepth 24576 in
+lemma read_here (P : Labels V k) (y : Word k) (i : Fin k) (v : V) :
+    read (update P (i,y i) v) y = update (read P y) i v := by
+  funext j
+  by_cases h : j = i
+  · subst j
+    simp [read]
+  · have hn : (j,y j) ≠ (i,y i) := fun he => h (Prod.mk.inj he).1
+    simp only [read,update_of_ne h,update_of_ne hn]
+
+set_option maxRecDepth 24576 in
+lemma joint_one (x y : Word k) (i : Fin k) (hi : x i ≠ y i)
+    (a b : (Fin k → V) → ℝ) (D : ℝ) (ha : ∀ u, 0 ≤ a u)
+    (hb : ∀ u, (∑ v, b (update u i v)) ≤ D) :
+    (Fintype.card V:ℝ) * (∑ P : Labels V k, a (read P x)*b (read P y)) ≤
+      D * ∑ P : Labels V k, a (read P x) := by
+  rw [resample (i,y i),mul_sum]
+  refine sum_le_sum fun P _ => ?_
+  simp only [read_fresh P hi,read_here,← mul_sum]
+  rw [mul_comm D]
+  exact mul_le_mul_of_nonneg_left (hb _) (ha _)
+
+set_option maxRecDepth 24576 in
+theorem joint (x y : Word k) (hxy : k < 2*(diff x y).card)
+    (a : (Fin k → V) → ℝ) (b : Fin k → (Fin k → V) → ℝ) (D : ℝ)
+    (hd : 0 ≤ D) (ha : ∀ u, 0 ≤ a u)
+    (hb : ∀ i u, (∑ v, b i (update u i v)) ≤ D)
+    (hgood : ∀ u, k*a u ≤ 4*∑ i ∈ diff x y, b i u) :
+    (Fintype.card V:ℝ) * (∑ P : Labels V k, a (read P x)*a (read P y)) ≤
+      4*D * ∑ P : Labels V k, a (read P x) := by
+  have hk : 0 < (k:ℝ) := by
+    have hm := card_le_univ (diff x y)
+    rw [Fintype.card_fin] at hm
+    exact Nat.cast_pos.mpr (by omega)
+  let U := diff x y
+  let B := ∑ P : Labels V k, a (read P x)
+  have hB : 0 ≤ B := sum_nonneg fun _ _ => ha _
+  have hu : (U.card:ℝ) ≤ k := by exact_mod_cast (card_le_univ U).trans_eq (Fintype.card_fin k)
+  have h₁ := sum_le_sum (s:=U) fun i hi => joint_one x y i (mem_filter.mp hi).2
+    a (b i) D ha (hb i)
+  rw [← mul_sum,sum_comm,sum_const,nsmul_eq_mul] at h₁
+  have h₂ : (k:ℝ)*(∑ P, a (read P x)*a (read P y)) ≤
+      4*(∑ P, ∑ i ∈ U, a (read P x)*b i (read P y)) := by
+    rw [mul_sum,mul_sum]
+    refine sum_le_sum fun P _ => ?_
+    rw [← mul_sum,mul_left_comm (k:ℝ),mul_left_comm (4:ℝ)]
+    exact mul_le_mul_of_nonneg_left (hgood (read P y)) (ha (read P x))
+  have h₃ := mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg (α:=ℝ) (Fintype.card V))
+  have h₄ := mul_le_mul_of_nonneg_right hu (mul_nonneg hd hB)
+  apply (mul_le_mul_iff_right₀ hk).mp
+  unfold B at h₄
+  linarith only [h₁,h₃,h₄]
+
+end
+end Hexagon.Code
+
+end
+
+end BabaiDiameter
+
+namespace BabaiDiameter
+
+section
+
+namespace Hexagon.Code
+open Finset
+noncomputable section
+
+variable {V : Type} {k : ℕ}
+
+abbrev Pool (V : Type) (k : ℕ) := Fin k × Letter → V
+
+set_option maxRecDepth 24576 in
+def select (P : Pool V k) (x : Word k) (i : Fin k) := P (i,x i)
+
+set_option maxRecDepth 24576 in
+def insertList (P : Pool V k) (x : Word k) (u : Fin k → V) : Pool V k :=
+  fun j => if x j.1 = j.2 then u j.1 else P j
+
+set_option maxRecDepth 24576 in
+lemma insert_self (P : Pool V k) (x : Word k) (u : Fin k → V) :
+    insertList (insertList P x u) x (select P x) = P := by
+  funext j
+  rcases j with ⟨i,a⟩
+  by_cases h : x i = a
+  · subst a
+    simp [insertList,select]
+  · simp [insertList,h]
+
+set_option maxRecDepth 24576 in
+lemma insert_read (P : Pool V k) (x : Word k) (u : Fin k → V) :
+    select (insertList P x u) x = u := by
+  funext j
+  simp [select,insertList]
+
+set_option maxRecDepth 24576 in
+def swapList (x : Word k) : Equiv.Perm (Pool V k × (Fin k → V)) where
+  toFun p := (insertList p.1 x p.2,select p.1 x)
+  invFun p := (insertList p.1 x p.2,select p.1 x)
+  left_inv p := by simp only [insert_self,insert_read]
+  right_inv p := by simp only [insert_self,insert_read]
+
+variable [Fintype V]
+
+set_option maxRecDepth 24576 in
+theorem uniform (x : Word k) (f : (Fin k → V) → ℝ) :
+    (Fintype.card V:ℝ)^k * (∑ P : Pool V k, f (select P x)) =
+      (Fintype.card (Pool V k):ℝ) * ∑ u, f u := by
+  have h := Equiv.sum_comp (swapList (V:=V) x) (fun p => f p.2)
+  rw [Fintype.sum_prod_type,Fintype.sum_prod_type] at h
+  simp only [swapList,Equiv.coe_fn_mk,sum_const,card_univ,nsmul_eq_mul,← mul_sum] at h
+  simpa only [Fintype.card_fun,Fintype.card_fin,Nat.cast_pow] using h
+
+set_option maxRecDepth 24576 in
+lemma cons_sum (f : (Fin (k+1) → V) → ℝ) :
+    ∑ z, f z = ∑ x, ∑ u : Fin k → V, f (Fin.cons x u) := by
+  rw [← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (k+1) => V)) f,Fintype.sum_prod_type]
+  rfl
+
+set_option maxRecDepth 24576 in
+lemma pair_sum (f : (Fin (k+2) → V) → ℝ) :
+    ∑ z, f z = ∑ u : Fin k → V, ∑ z, ∑ x, f (Fin.cons z (Fin.cons x u)) := by
+  rw [cons_sum]
+  conv_rhs => rw [sum_comm]
+  apply sum_congr rfl
+  intro z _
+  rw [cons_sum,sum_comm]
+
+end
+end Hexagon.Code
+
+end
+
+section
+
+namespace Hexagon.Start
+open Real Induct LowDegree WordBall
+noncomputable section
+
+set_option maxRecDepth 24576 in
+def constant : ℝ := ((10:ℝ)^200)^10
+set_option maxRecDepth 24576 in
+def tolerance (m : ℝ) : ℝ := 1/(10^200*m^4)
+
+set_option maxRecDepth 24576 in
+lemma constant_ge : 1 ≤ constant := one_le_pow₀ (one_le_pow₀ (by norm_num))
+
+set_option maxRecDepth 24576 in
+lemma tolerance_eq (L : ℝ) (k : ℕ) :
+    1/price constant L k = (tolerance (scale L k))^10 := by
+  unfold tolerance price constant
+  rw [div_pow,one_pow,mul_pow,← pow_mul (scale L k)]
+
+set_option maxRecDepth 24576 in
+lemma tolerance_pos {m : ℝ} (hm : 1 ≤ m) : 0 < tolerance m := by
+  have hp : 0 < m := by linarith
+  unfold tolerance
+  positivity
+
+set_option maxRecDepth 24576 in
+lemma tolerance_upper {m : ℝ} (hm : 1 ≤ m) :
+    tolerance m * m^4 = 1/10^200 := by
+  have hp : 0 < m := by linarith
+  unfold tolerance
+  field_simp
+
+set_option maxRecDepth 24576 in
+lemma tiny {m : ℝ} (hm : 1 ≤ m) : tolerance m ≤ 1/10^200 := by
+  rw [← tolerance_upper hm]
+  exact le_mul_of_one_le_right (tolerance_pos hm).le (one_le_pow₀ hm)
+
+set_option maxRecDepth 24576 in
+lemma tuple_mass {n k : ℕ} {a : ℝ} (hn : 0 < n) (hk : k ≤ n)
+    (h : (k:ℝ)^2 ≤ a*n) :
+    (1-a)*(n:ℝ)^k ≤ n.descFactorial k := by
+  have hp : 0 < (n:ℝ) := Nat.cast_pos.mpr hn
+  have h₀ : (k:ℝ)/n ≤ 1 := (div_le_one hp).mpr (Nat.cast_le.mpr hk)
+  have h₁ := one_add_mul_le_pow (by linarith only [h₀] : -2 ≤ -((k:ℝ)/n)) k
+  have h₂ : 1-a ≤ (1-(k:ℝ)/n)^k := by
+    simp only [sub_eq_add_neg]
+    have he : (k:ℝ)*((k:ℝ)/n) ≤ a := by
+      rw [← mul_div_assoc,div_le_iff₀ hp]
+      linarith only [h]
+    linarith only [h₁,he]
+  calc
+    _ ≤ (1-(k:ℝ)/n)^k * n^k := by gcongr
+    _ = (((n-k:ℕ):ℝ))^k := by
+      rw [← mul_pow,Nat.cast_sub hk,sub_mul,div_mul_cancel₀ _ hp.ne',one_mul]
+    _ ≤ _ := by
+      exact_mod_cast (Nat.pow_le_pow_left (by omega : n-k ≤ n+1-k) k).trans
+        (Nat.pow_sub_le_descFactorial n k)
+
+set_option maxRecDepth 24576 in
+lemma allowance {n k : ℕ} (hn : 10^16 ≤ n) (hl : 100000000 ≤ log n)
+    (hll : 100000 ≤ log (log n)) (hk : 6 ≤ k) (hk' : k < base n) :
+    let m := scale (log n) k
+    1 ≤ m ∧ k ≤ n ∧ (k:ℝ)^2 ≤ tolerance m*n ∧ (k:ℝ) ≤ 10^21*log n := by
+  intro m
+  let L := log n
+  have hL : 100000000 ≤ L := hl
+  have hp : 0 < (n:ℝ) := Nat.cast_pos.mpr (by omega)
+  have hL' : 0 < L := by linarith
+  have hk₁ : 1 ≤ (k:ℝ) := by exact_mod_cast (show 1 ≤ k by omega)
+  have hb : 1 ≤ m := le_add_of_nonneg_right (div_nonneg hL'.le (Nat.cast_nonneg k))
+  have hbig : (10:ℝ)^200*2^4 ≤ L := calc
+    _ ≤ (1000:ℝ)^100 := by norm_num
+    _ ≤ exp 1000 ^ 100 := pow_le_pow_left₀ (by norm_num)
+      (le_trans (by norm_num) (add_one_le_exp 1000)) _
+    _ = exp 100000 := by rw [← exp_nat_mul]; norm_num
+    _ ≤ L := (le_log_iff_exp_le hL').mp hll
+  have hu : L^11 ≤ (n:ℝ) := by
+    have he := log_le_sub_one_of_pos (show 0 < L/12 by positivity)
+    rw [log_div hL'.ne' (by norm_num)] at he
+    apply (log_le_log_iff (by positivity) hp).mp
+    rw [log_pow,Nat.cast_ofNat]
+    change 11*log L ≤ L
+    linarith only [he,hL,log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 12)]
+  have hm : m ≤ 2*L := by
+    change 1 + L/k ≤ 2*L
+    linarith only [div_le_self hL'.le hk₁,hL]
+  obtain ⟨_,h₁,h₂,h₃⟩ := Sixteen.start_degree n hl hll
+  have hh : (k:ℝ) ≤ L^3 := (Nat.cast_le.mpr hk'.le).trans h₂
+  have h₀ : 0 < m := zero_lt_one.trans_le hb
+  refine ⟨hb,hk'.le.trans h₁,?_,(Nat.cast_le.mpr hk'.le).trans h₃⟩
+  unfold tolerance
+  rw [div_mul_eq_mul_div,one_mul,le_div_iff₀ (by positivity)]
+  calc
+    _ ≤ (L^3)^2*(10^200*(2*L)^4) := by gcongr
+    _ = (10^200*2^4)*L^10 := by ring
+    _ ≤ L*L^10 := mul_le_mul_of_nonneg_right hbig (by positivity)
+    _ = L^11 := by ring
+    _ ≤ _ := hu
+
+end
+end Hexagon.Start
+
+end
+
+section
+
+namespace Hexagon.Start
+open Finset LowDegree WordBall Law Five
+noncomputable section
+
+open Four
+variable {V : Type} [Fintype V] [DecidableEq V] {k j : ℕ} {σ : Prob V}
+
+variable {I : Type} [Fintype I] [Nonempty I] {r : ℕ}
+
+set_option maxRecDepth 24576 in
+def exceptional {Y : Type} [DecidableEq Y] (B : I → Finset Y) (y : Y) : Finset I :=
+  univ.filter fun i => y ∈ B i
+
+set_option maxRecDepth 24576 in
+def frequent {Y : Type} [DecidableEq Y] (E : Finset Y) (B : I → Finset Y) : Finset Y :=
+  E.filter fun y => Fintype.card I < 10*(exceptional B y).card
+
+set_option maxRecDepth 24576 in
+lemma frequent_le {Y : Type} [DecidableEq Y] [Fintype Y] (E : Finset Y) (B : I → Finset Y)
+    {b : ℝ} (hb : ∀ i, ((B i).card:ℝ) ≤ b) :
+    ((frequent E B).card:ℝ) ≤ 10*b := by
+  have hI : 0 < (Fintype.card I:ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have h₁ (y : Y) : (exceptional B y).card = ∑ i, if y ∈ B i then 1 else 0 := by
+    simp [exceptional]
+  have h₂ (y : Y) : ((exceptional B y).card:ℝ) = ∑ i, bit (B i) y := by
+    rw [h₁]
+    simp only [Nat.cast_sum,Nat.cast_ite,Nat.cast_one,Nat.cast_zero,bit]
+  apply (mul_le_mul_iff_right₀ hI).mp
+  calc
+    _ = ∑ _y ∈ frequent E B, (Fintype.card I:ℝ) := by rw [sum_const,nsmul_eq_mul,mul_comm]
+    _ ≤ ∑ y ∈ frequent E B, (10:ℝ)*(exceptional B y).card := by
+      refine sum_le_sum fun y hy => ?_
+      exact_mod_cast (mem_filter.mp hy).2.le
+    _ ≤ ∑ y, (10:ℝ)*(exceptional B y).card :=
+      sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => by positivity
+    _ = 10*∑ i, ((B i).card:ℝ) := by
+      simp only [← mul_sum,h₂]
+      rw [sum_comm]
+      simp only [bit_sum]
+    _ ≤ 10*∑ _i : I, b := mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => hb i) (by norm_num)
+    _ = _ := by rw [sum_const,card_univ,nsmul_eq_mul]; ring
+
+set_option maxRecDepth 24576 in
+def cleaned (E : Finset (Tuple V r)) (a : ℝ) (s t : Fin k ↪ Fin r)
+    (f : I → Fin k ↪ Fin r) : Finset (Tuple V r) :=
+  E \ (discard E a s ∪ discard E a t ∪ frequent E (fun i => discard E a (f i)))
+
+set_option maxRecDepth 24576 in
+lemma cleaned_loss (E : Finset (Tuple V r)) (a : ℝ) (s t : Fin k ↪ Fin r)
+    (f : I → Fin k ↪ Fin r) {b : ℝ}
+    (hb : ∀ i : Fin k ↪ Fin r, ((discard E a i).card:ℝ) ≤ b) :
+    (E.card:ℝ)-(cleaned E a s t f).card ≤ 12*b := by
+  let T := frequent E (fun i => discard E a (f i))
+  let B := discard E a s ∪ discard E a t ∪ T
+  have hT : (T.card:ℝ) ≤ 10*b := frequent_le E _ fun i => hb _
+  have h₁ : (E.card:ℝ) ≤ (cleaned E a s t f).card+B.card := by
+    exact_mod_cast (card_le_card (show E ⊆ cleaned E a s t f ∪ B by
+      intro x hx
+      exact (em (x ∈ B)).elim (fun h => mem_union_right _ h)
+        fun h => mem_union_left _ (mem_sdiff.mpr ⟨hx,h⟩))).trans (card_union_le _ _)
+  have h₂ : (B.card:ℝ) ≤ (discard E a s).card + ((discard E a t).card:ℝ) + T.card := by
+    exact_mod_cast (card_union_le _ T).trans (Nat.add_le_add_right (card_union_le _ _) _)
+  linarith only [hb s,hb t,hT,h₁,h₂]
+
+omit [Nonempty I] in
+set_option maxRecDepth 24576 in
+lemma cleaned_structure (E : Finset (Tuple V r)) (a : ℝ) (s t : Fin k ↪ Fin r)
+    (f : I → Fin k ↪ Fin r) {z : Tuple V r} (hz : z ∈ cleaned E a s t f) :
+    z ∈ E ∧ z ∉ discard E a s ∧ z ∉ discard E a t ∧
+      10*(exceptional (fun i => discard E a (f i)) z).card ≤ Fintype.card I := by
+  obtain ⟨h,h'⟩ := mem_sdiff.mp hz
+  simp only [mem_union,not_or] at h'
+  exact ⟨h,h'.1.1,h'.1.2,le_of_not_gt fun hf => h'.2 (mem_filter.mpr ⟨h,hf⟩)⟩
+
+set_option maxRecDepth 24576 in
+lemma degree_cap {E F : Finset (Tuple V r)} {a : ℝ} (ha : 0 ≤ a)
+    {i : Fin k ↪ Fin r} (hs : F ⊆ E) (h : ∀ z ∈ F, z ∉ discard E a i)
+    (x : Tuple V k) : completions F i x ≤ (1+a)*meanDegree E k := by
+  by_cases hx : (F.filter fun z => i.trans z = x).Nonempty
+  · obtain ⟨z,hz⟩ := hx
+    obtain ⟨hf,rfl⟩ := mem_filter.mp hz
+    refine (Nat.cast_le.mpr (card_le_card (filter_subset_filter _ hs))).trans ?_
+    unfold meanDegree
+    rw [← mul_div_assoc]
+    exact le_of_not_gt fun he => h z hf (mem_filter.mpr ⟨hs hf,mem_filter.mpr ⟨mem_univ _,he⟩⟩)
+  · rw [completions,not_nonempty_iff_eq_empty.mp hx,card_empty,Nat.cast_zero]
+    unfold meanDegree
+    positivity
+
+end
+end Hexagon.Start
+
+end
+
+section
+
+namespace Hexagon
+open RotationWord HexRotation Finset Twenty Module Real
+open scoped RealInnerProductSpace
+
+variable {n P d : ℕ} {u h : ℝ}
+
+set_option maxRecDepth 24576 in
+theorem inner_budget (hn : 100 ≤ n) (he : P = n^100000000000)
+    (hu : u = (n:ℝ)^1000000000) : Budget n P u := by
+  have h : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  subst u
+  refine ⟨hn,le_self_pow₀ h (by decide),?_,?_⟩
+  · rw [he,Nat.cast_pow,← pow_mul]
+    exact pow_le_pow_right₀ h (by decide)
+  · rw [Real.log_pow]
+    norm_num
+
+set_option maxRecDepth 24576 in
+theorem trace_floor (b : Budget n P u) (hl : 0 < log n) (hh : 1/log n ≤ h)
+    (hd : 1 ≤ d) : 1 ≤ (d:ℝ)*(h/2)*u := by
+  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) b.degree)
+  have hh' := (one_div_pos.mpr hl).trans_le hh
+  have hs := add_one_le_exp (log n/2)
+  have he : (exp (log n/2))^2 = n := by
+    rw [sq,← Real.exp_add,add_halves,exp_log hn]
+  have h₂ : 2*log n ≤ u := by
+    have ha := pow_le_pow_left₀ (by positivity) hs 2
+    rw [he] at ha
+    linarith only [ha,sq_nonneg (log n/2-1),b.lower]
+  have h₁ : 1 ≤ (d:ℝ) := by exact_mod_cast hd
+  rw [mul_assoc]
+  apply one_le_mul_of_one_le_of_one_le h₁
+  linarith only [mul_le_mul_of_nonneg_left h₂ hh'.le,(div_le_iff₀ hl).mp hh]
+
+variable {J E : Type} [Fintype J] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {A : Action J E} {w : J → ℝ}
+
+end Hexagon
+
+end
+
+section
+
+namespace Hexagon.Route
+open Anchor Equiv Finset Law LowDegree BabaiDiameter.Complement
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V]
+    {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
+
+set_option maxRecDepth 24576 in
+def N (P : Tuple V i) : ℝ := (outside P).card
+set_option maxRecDepth 24576 in
+def scale (w : Witness S R P) := N P / w.d
+
+set_option maxRecDepth 24576 in
+theorem speed (w : Witness S R P) :
+    0 < (w.d:ℝ) ∧ (w.d:ℝ) ≤ N P ∧ N P ≤ 2*(w.d:ℝ) ∧ 1 ≤ scale w ∧ scale w ≤ 2 := by
+  have hm := w.many
+  have hn : (outside P).card ≤ Fintype.card V := card_le_univ _
+  have hd : 0 < (w.d:ℝ) := Nat.cast_pos.mpr (by omega)
+  have hu : N P ≤ 2*(w.d:ℝ) := by
+    unfold N
+    exact_mod_cast (show (outside P).card ≤ 2*w.d by omega)
+  have hl : (w.d:ℝ) ≤ N P := by
+    obtain ⟨g,_,hg⟩ := exists_ne_zero_of_sum_ne_zero (w.ρ.total.trans_ne one_ne_zero)
+    obtain ⟨hfix,hsize⟩ := w.model g hg
+    rw [← hsize]
+    refine Nat.cast_le.mpr (card_le_card ?_)
+    intro x hx
+    exact mem_outside.mpr (fun j he => Perm.mem_support.mp hx (by rw [he,hfix j]))
+  exact ⟨hd,hl,hu,(one_le_div hd).mpr hl,(div_le_iff₀ hd).mpr hu⟩
+
+namespace Trace
+
+set_option maxRecDepth 24576 in
+theorem diag_sum (A : Trace V) (w : Witness S R P) :
+    ∑ z ∈ outside P, (A.push z z).val w.ρ = (N P - w.d)*A.val w.ρ := by
+  unfold val Prob.E
+  rw [sum_comm,mul_sum]
+  refine sum_congr rfl fun g _ => ?_
+  by_cases hg : w.ρ.w g = 0
+  · simp [hg]
+  obtain ⟨hfix,hsize⟩ := w.model g hg
+  have hsub : g.support ⊆ outside P := by
+    intro x hx
+    apply mem_outside.mpr
+    intro j he
+    subst x
+    exact Perm.mem_support.mp hx (hfix j)
+  have hx : ((outside P).filter fun z => g z = z) = outside P \ g.support := by
+    ext z
+    simp
+  have hle := card_le_card hsub
+  simp only [push,mul_ite,mul_zero,← sum_filter,hx,sum_const,nsmul_eq_mul,
+    card_sdiff_of_subset hsub,N]
+  rw [Nat.cast_sub hle,hsize]
+
+set_option maxRecDepth 24576 in
+theorem diag_cost (A : Trace V) (w : Witness S R P) {x : V}
+    (hx : x ∈ outside P) (hx' : x ∉ A.seen) :
+    |N P*(A.push x x).val w.ρ - (N P - w.d)*A.val w.ρ| ≤
+      A.seen.card*A.val w.ρ := by
+  let f y := (A.push y y).val w.ρ
+  have hle (y : V) : f y ≤ A.val w.ρ :=
+    (single_le_sum (fun z _ => (A.push y z).pos w.ρ) (mem_univ y)).trans_eq (A.sum_out w.ρ y)
+  have h (y) (hy : y ∈ outside P) :
+      |f x - f y| ≤ if y ∈ A.seen then A.val w.ρ else 0 := by
+    split
+    · have hx0 : 0 ≤ f x := (A.push x x).pos _
+      have hy0 : 0 ≤ f y := (A.push y y).pos _
+      exact abs_le.mpr ⟨by linarith only [hx0,hle y],by linarith only [hy0,hle x]⟩
+    · rename_i hne
+      rw [show f y = f x from A.diag_eq w hx hy hx' hne,sub_self,abs_zero]
+  have hb := (abs_sum_le_sum_abs _ _).trans (sum_le_sum h)
+  rw [sum_sub_distrib,sum_const,nsmul_eq_mul,← sum_filter,sum_const,nsmul_eq_mul] at hb
+  rw [← A.diag_sum w]
+  exact hb.trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (card_le_card
+    (fun _ hv => (mem_filter.mp hv).2))) (A.pos _))
+
+set_option maxRecDepth 24576 in
+theorem push_close (A : Trace V) (w : Witness S R P) (hA : A.seen.card+2 ≤ width (Fintype.card V))
+    (x y : V) :
+    |(A.push x y).val w.κ - (A.push x y).val w.ρ| ≤ error (Fintype.card V) := by
+  apply close
+  exact (card_insert_le x _).trans ((Nat.succ_le_succ (card_insert_le y _)).trans hA)
+
+set_option maxRecDepth 24576 in
+def off (A : Trace V) (w : Witness S R P) (x : V) (U : Finset V) :=
+  ∑ y ∈ U, (A.push x y).val w.κ
+
+set_option maxRecDepth 24576 in
+theorem small_set (A : Trace V) (w : Witness S R P) {x : V}
+    (hx : x ∈ outside P) (hx' : x ∉ A.seen) (hA : A.seen.card+2 ≤ width (Fintype.card V))
+    (hn : 2*((A.seen.card:ℝ)+1) ≤ N P) (U : Finset V) (hu : x ∉ U) :
+    A.off w x U ≤ U.card * (2*A.val w.κ/N P + 2*error (Fintype.card V)) := by
+  have hn' : 0 < N P := by linarith only [hn,Nat.cast_nonneg (α:=ℝ) A.seen.card]
+  have hh := (abs_le.mp (A.close w (by omega))).1
+  refine le_trans ?_ (show (∑ _y ∈ U, (2*A.val w.κ/N P + 2*error (Fintype.card V))) =
+      U.card * (2*A.val w.κ/N P + 2*error (Fintype.card V)) by rw [sum_const,nsmul_eq_mul]).le
+  refine sum_le_sum fun y hy => ?_
+  have hz := A.edge w hx hx' (fun he => hu (he.symm ▸ hy))
+  have hpos := (A.push x y).pos w.ρ
+  change (N P-(A.seen.card:ℝ)-1)*(A.push x y).val w.ρ ≤ A.val w.ρ at hz
+  have hb : (A.push x y).val w.ρ ≤ 2*A.val w.κ/N P + error (Fintype.card V) := by
+    rw [← sub_le_iff_le_add,le_div_iff₀ hn']
+    have he := mul_le_mul_of_nonneg_right hn (show 0 ≤ error (Fintype.card V) from (Real.exp_pos _).le)
+    linarith only [hz,mul_le_mul_of_nonneg_right hn hpos,hh,he,
+      mul_nonneg (Nat.cast_nonneg (α:=ℝ) A.seen.card)
+        (show 0 ≤ error (Fintype.card V) from (Real.exp_pos _).le)]
+  linarith only [hb,(abs_le.mp (A.push_close w hA x y)).2]
+
+set_option maxRecDepth 24576 in
+theorem move (A : Trace V) (w : Witness S R P) {x : V}
+    (hx : x ∈ outside P) (hx' : x ∉ A.seen) (hA : A.seen.card+2 ≤ width (Fintype.card V))
+    (hn : 2*((A.seen.card:ℝ)+1) ≤ N P) :
+    |N P * (A.val w.κ - (A.push x x).val w.κ) - w.d*A.val w.κ| ≤
+      A.seen.card*A.val w.κ + 3*N P*error (Fintype.card V) := by
+  obtain ⟨hd,hlo,_⟩ := speed w
+  obtain ⟨h₁,h₂⟩ := abs_le.mp (A.close w (by omega))
+  obtain ⟨h₃,h₄⟩ := abs_le.mp (A.push_close w hA x x)
+  obtain ⟨h₅,h₆⟩ := abs_le.mp (A.diag_cost w hx hx')
+  have he : 0 ≤ error (Fintype.card V) := (Real.exp_pos _).le
+  have hx1 : 0 ≤ N P - w.d := sub_nonneg.mpr hlo
+  have hx2 : 0 ≤ N P := hd.le.trans hlo
+  apply abs_le.mpr
+  constructor <;> linarith only [h₅,h₆,mul_le_mul_of_nonneg_left h₁ hx1,
+    mul_le_mul_of_nonneg_left h₂ hx1,mul_le_mul_of_nonneg_left h₃ hx2,
+    mul_le_mul_of_nonneg_left h₄ hx2,mul_le_mul_of_nonneg_left h₁
+      (Nat.cast_nonneg (α:=ℝ) A.seen.card), mul_le_mul_of_nonneg_right hn he,mul_nonneg hd.le he,he]
+
+set_option maxRecDepth 24576 in
+theorem pass (A : Trace V) (w : Witness S R P) {x : V}
+    (hx : x ∈ outside P) (hx' : x ∉ A.seen)
+    (U : Finset V) (hu : x ∈ U) (hsub : U ⊆ outside P)
+    {L u : ℝ} (hL : 10^16 ≤ L) (he : L = Real.log (Fintype.card V))
+    (hn : 100*L ≤ N P) (hscale : u*N P = 100*L)
+    (ha : (A.seen.card:ℝ) ≤ 4*L) (hU : (U.card:ℝ) ≤ 2*L) :
+    let e := error (Fintype.card V)
+    let Z := A.val w.κ
+    |scale w*A.off w x (outside P \ U) - Z| ≤ u*Z + 20*N P*e ∧
+    ∀ Y : Finset V, x ∉ Y → (Y.card:ℝ) ≤ 2*L → scale w*A.off w x Y ≤ u*Z + 20*N P*e := by
+  intro e Z
+  have hnn : 0 < N P := by linarith only [hL,hn]
+  have hl : 0 < L := by linarith only [hL]
+  have he' : 0 ≤ e := (Real.exp_pos _).le
+  have hz : 0 ≤ Z := A.pos _
+  have hne : 0 ≤ N P*e := mul_nonneg hnn.le he'
+  obtain ⟨hd,_,_,hs,hs'⟩ := speed w
+  have hw : A.seen.card+2 ≤ width (Fintype.card V) := by
+    apply Nat.cast_le (α:=ℝ) |>.mp
+    refine le_trans ?_ (Nat.le_ceil _)
+    rw [Nat.cast_add,Nat.cast_ofNat,← he]
+    linarith only [ha,hL]
+  have hn' : 2*((A.seen.card:ℝ)+1) ≤ N P := by linarith only [hn,ha,hL]
+  have hp : 0 ≤ scale w := zero_le_one.trans hs
+  have hu' : 0 ≤ u := (pos_of_mul_pos_left (show 0 < u*N P by linarith only [hscale,hl]) hnn.le).le
+  have hb (Y : Finset V) (hy : x ∉ Y) (hy' : (Y.card:ℝ) ≤ 2*L) :
+      scale w*A.off w x Y ≤ u*Z/2 + 10*N P*e := by
+    have h0 := A.small_set w hx hx' hw hn' Y hy
+    have h : scale w*A.off w x Y ≤ 2*(2*L*(2*Z/N P + 2*e)) :=
+      mul_le_mul hs' (h0.trans (mul_le_mul_of_nonneg_right hy' (by positivity)))
+        (sum_nonneg fun _ _ => (A.push x _).pos _) (by norm_num)
+    have h1 : 2*L*(2*Z/N P) ≤ u*Z/4 := by
+      rw [← mul_div_assoc,div_le_iff₀ hnn]
+      linarith only [congrArg (fun z => z*Z) hscale,mul_nonneg hl.le hz]
+    linarith only [h,h1,mul_le_mul_of_nonneg_right hn he',hne]
+  refine ⟨?_,fun Y hy hy' => (hb Y hy hy').trans
+    (by linarith only [hne,mul_nonneg hu' hz])⟩
+  have hm := A.move w hx hx' hw hn'
+  have hscl : scale w = N P / w.d := rfl
+  let b := (A.push x x).val w.κ
+  have h₁ : |scale w*(Z-b)-Z| ≤ u*Z/2+10*N P*e := by
+    apply (mul_le_mul_iff_left₀ hnn).mp
+    have hh : (scale w*(Z-b)-Z)*N P = scale w*(N P*(Z-b)-w.d*Z) := by
+      rw [hscl]; field_simp
+    rw [← show ∀ t, |t * N P| = |t| * N P from fun t => by rw [abs_mul,abs_of_pos hnn],
+      hh,abs_mul,abs_of_nonneg hp]
+    have hh' := (mul_le_mul hs' hm (abs_nonneg _) (by norm_num))
+    change scale w * |N P*(Z-b)-w.d*Z| ≤ 2*((A.seen.card:ℝ)*Z+3*N P*e) at hh'
+    refine hh'.trans ?_
+    have ha' := congrArg (fun t => t*Z) hscale
+    have h2 := mul_le_mul_of_nonneg_right (by linarith only [hL,hn] : 1 ≤ N P) hne
+    linarith only [ha',h2,mul_le_mul_of_nonneg_right ha hz,mul_nonneg hl.le hz,hne]
+  have h₂ := hb (U.erase x) (notMem_erase _ _) ((Nat.cast_le.mpr (card_le_card (erase_subset _ _))).trans hU)
+  have hsum : A.off w x (outside P \ U) + (A.off w x (U.erase x)+b) = Z := by
+    unfold off
+    rw [sum_erase_add _ _ hu,sum_sdiff hsub]
+    exact A.outside_sum w.κ (fun g hg => (w.fixed g hg).1) hx
+  have h₃ := congrArg (scale w * ·) hsum
+  have h₄ : 0 ≤ A.off w x (U.erase x) := sum_nonneg fun y _ => (A.push x y).pos _
+  apply abs_le.mpr
+  constructor <;> linarith only [h₃,h₂,(abs_le.mp h₁).1,(abs_le.mp h₁).2,mul_nonneg hp h₄,
+    mul_nonneg hu' hz,hne]
+
+end Trace
+end
+end Hexagon.Route
+
+end
+
+section
+
+namespace Hexagon.Route.Path
+open Anchor Equiv Finset Law LowDegree BabaiDiameter.Complement Twelve
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V]
+    {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
+
+set_option maxRecDepth 24576 in
+def letters (b : Board V) := (univ : Finset Colour).toList.map b
+
+set_option maxRecDepth 24576 in
+theorem palette_length {α : Type} {n : ℕ} (b : Bool × Fin n → α) :
+    ((univ : Finset (Bool × Fin n)).toList.map b).length = 2*n := by
+  rw [List.length_map,length_toList,card_univ,Fintype.card_prod,Fintype.card_bool,
+    Fintype.card_fin]
+
+omit [Fintype V] [DecidableEq V] in
+set_option maxRecDepth 24576 in
+theorem length (b : Board V) : (letters b).length = 100000 := palette_length b
+
+omit [Fintype V] [DecidableEq V] in
+set_option maxRecDepth 24576 in
+theorem mem_letters (b : Board V) (k : Colour) : b k ∈ letters b :=
+  List.mem_map.mpr ⟨k,mem_toList.mpr (mem_univ _),rfl⟩
+
+set_option maxRecDepth 24576 in
+def wt (p : Prob V) (b : Board V) := ∏ k, p.w (b k)
+
+set_option maxRecDepth 24576 in
+theorem wt_start (p : Prob V) (x : V) (b : Board V) :
+    dens p (start x) (start x) b = wt p b := by
+  simp [dens,start,cell,Trace.both,Trace.nil,wt]
+
+set_option maxRecDepth 24576 in
+theorem weight_one (p : Prob V) : ∑ b, wt p b = 1 := by
+  have he := Fintype.prod_sum (κ:=fun _ : Colour => Perm V) (fun _ => p.w)
+  simpa only [wt,p.total,prod_const_one] using he.symm
+
+set_option maxRecDepth 24576 in
+theorem wt_nn (p : Prob V) (b : Board V) : 0 ≤ wt p b :=
+  prod_nonneg (fun _ _ => p.nonneg _)
+
+set_option maxRecDepth 24576 in
+theorem permittedIndex {ι : Type} [Fintype ι] (w : Witness S R P) (b : ι → Perm V)
+    (hb : (∏ k, w.κ.w (b k)) ≠ 0) :
+    ∀ g ∈ (Finset.univ : Finset ι).toList.map b,
+      g ∈ WordBall.ball S (4*R) ∧ ∀ j, g (P j) = P j := by
+  intro g hg
+  obtain ⟨k,_,rfl⟩ := List.mem_map.mp hg
+  have h : w.κ.w (b k) ≠ 0 :=
+    fun he => hb (prod_eq_zero (mem_univ k) he)
+  exact ⟨w.supported _ h,(w.fixed _ h).1⟩
+
+set_option maxRecDepth 24576 in
+theorem permitted (w : Witness S R P) (b : Board V) (hb : wt w.κ b ≠ 0) :
+    ∀ g ∈ letters b, g ∈ WordBall.ball S (4*R) ∧ ∀ j, g (P j) = P j :=
+  permittedIndex (ι := Colour) w b hb
+
+set_option maxRecDepth 24576 in
+theorem reached (X : Finset V) (a : ℝ) (b : Board V) (r : ℕ) (B : Path V)
+    (hx : B.x ∈ X) (y : V) (hy : row X a b r B y ≠ 0) :
+    y ∈ X ∧ (orbits (letters b)).r B.x y := by
+  induction r generalizing B with
+  | zero =>
+    have he : B.x = y := by
+      by_contra h
+      simp [row,travel,h] at hy
+    rw [← he]
+    exact ⟨hx,(orbits (letters b)).refl B.x⟩
+  | succ r ih =>
+    rw [row,travel] at hy
+    obtain ⟨j,_,hj⟩ := exists_ne_zero_of_sum_ne_zero (mul_ne_zero_iff.mp hy).2
+    obtain ⟨z,hz,hz'⟩ := exists_ne_zero_of_sum_ne_zero hj
+    split at hz'
+    · rename_i he
+      obtain ⟨h₁,h₂⟩ := ih (B.next j z) (mem_sdiff.mp hz).1 hz'
+      have h := gen_rel (mem_letters b (B.phase,j)) B.x
+      rw [he] at h
+      exact ⟨h₁,(orbits (letters b)).trans h h₂⟩
+    exact False.elim (hz' rfl)
+
+set_option maxRecDepth 24576 in
+theorem pick {ι : Type} [Fintype ι] (p F : ι → ℝ) (M : ℝ)
+    (hn : ∀ i, 0 ≤ p i) (ht : ∑ i, p i = 1) (hu : ∑ i, p i * F i ≤ M) :
+    ∃ i, p i ≠ 0 ∧ F i ≤ M := by
+  by_contra! hf
+  have hp : ∑ b, p b * M < ∑ b, p b * F b := by
+    obtain ⟨b,hb',hb⟩ := exists_ne_zero_of_sum_ne_zero (ht.trans_ne one_ne_zero)
+    have he := (hn b).lt_of_ne hb.symm
+    refine sum_lt_sum ?_ ⟨b,hb',mul_lt_mul_of_pos_left (hf b hb) he⟩
+    intro z _
+    rcases (hn z).eq_or_lt with hz|hz
+    · rw [← hz,zero_mul,zero_mul]
+    exact mul_le_mul_of_nonneg_left (hf z hz.ne').le hz.le
+  rw [← sum_mul,ht,one_mul] at hp
+  exact hp.not_ge hu
+
+set_option maxRecDepth 24576 in
+theorem choose (w : Witness S R P) (a B : ℝ) (r : ℕ) (hb : 0 < B)
+    (hsize : 4*((outside P).card:ℝ) ≤ Real.log (Fintype.card V)^2*B)
+    (h : ∀ x ∈ outside P,
+      ∑ b : Board V, wt w.κ b * score B (row (outside P) a b r (start x)) ≤ 1/200) :
+    Last.ShortOrbits S R P := by
+  let p (b : Board V) x := row (outside P) a b r (start x)
+  let F (b : Board V) := ∑ x ∈ outside P, score B (p b x)
+  let M := ((outside P).card:ℝ)/200
+  have hu : ∑ b, wt w.κ b * F b ≤ M := by
+    unfold F
+    simp only [mul_sum]
+    rw [sum_comm]
+    refine (sum_le_sum h).trans_eq ?_
+    rw [sum_const,nsmul_eq_mul]
+    unfold M
+    ring
+  obtain ⟨b,hb',hf⟩ := pick (wt w.κ) F M (wt_nn w.κ) (weight_one w.κ) hu
+  obtain ⟨k,hk,t,Y,hy,hh⟩ := extract (outside P) (orbits (letters b)) B _ hb hsize (p b)
+    (fun x hx => reached (outside P) a b r (start x) hx) hf
+  rw [← Fintype.card_coe,Complement.card] at hy
+  refine ⟨k,hk,letters b,length b,?_,t,Y,hy,hh⟩
+  apply permitted w b
+  exact hb'
+
+end
+end Hexagon.Route.Path
+
+end
+
+section
+
+namespace Hexagon.Induct
+open Real Equiv WordBall Diameter Sixteen Middle
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
+    {W : ℕ} {H C c : ℝ}
+
+set_option maxRecDepth 24576 in
+def finalCost (c : ℝ) := Last.cost (Last.coefficient c)
+
+end
+end Hexagon.Induct
+
+end
+
+section
+
+namespace Hexagon.Early
+open Real Induct Equiv Finset WordBall BoundaryDecay LowDegree Sixteen
+noncomputable section
+
+set_option maxRecDepth 24576 in
+lemma lengths {t U : ℕ} {L : ℝ} (h : (4*(t+1):ℝ) ≤ L^12) :
+    4*U ≤ ⌊(U:ℝ)*L^12⌋₊ ∧ 2*(2*U*t) ≤ ⌊(U:ℝ)*L^12⌋₊ := by
+  have hh : 4*U*(t+1) ≤ ⌊(U:ℝ)*L^12⌋₊ := by
+    apply Nat.le_floor
+    push_cast
+    exact le_trans (by apply le_of_eq; ring) (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg U))
+  rw [Nat.mul_add,Nat.mul_one] at hh
+  rw [show 2*(2*U*t) = 4*U*t by ring]
+  omega
+
+set_option maxRecDepth 24576 in
+theorem room (n : ℕ) (hL : 100000000 ≤ log n) (ha : 100000 ≤ log (log n)) :
+    let L := log n
+    let t := ⌊L/2000⌋₊
+    cap L < (2:ℝ)^t ∧ ((2:ℝ)^t)^2 * cap L < n := by
+  intro L t
+  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr ((by decide : 0 < 2).trans_le (Sixteen.two_le n hL))
+  change 100000000 ≤ L at hL
+  have hl : 0 < L := by linarith only [hL]
+  have hsm := logs_small hl ha
+  have hl2 : (1:ℝ)/2 ≤ log 2 := by
+    linarith only [one_sub_inv_le_log_of_pos (show (0:ℝ) < 2 by norm_num)]
+  have hu2 : log (2:ℝ) ≤ 1 := by
+    linarith only [log_le_sub_one_of_pos (show (0:ℝ) < 2 by norm_num)]
+  have hlo : L/2000 < (t:ℝ)+1 := Nat.lt_floor_add_one _
+  have hup : (t:ℝ) ≤ L/2000 := Nat.floor_le (by positivity)
+  unfold cap
+  constructor
+  · rw [← lt_log_iff_exp_lt (by positivity), log_pow]
+    linarith only [mul_le_mul_of_nonneg_left hl2 (Nat.cast_nonneg t),hL,hlo,hsm]
+  rw [← log_lt_log_iff (by positivity) hn,log_mul (by positivity) (by positivity),
+    log_pow,log_pow,log_exp,Nat.cast_ofNat]
+  change 2 * ((t:ℝ)*log 2)+(log L)^2 < L
+  linarith only [mul_le_mul_of_nonneg_left hu2 (Nat.cast_nonneg t),hL,hup,hsm]
+
+set_option maxRecDepth 24576 in
+def cutoff (T L : ℝ) := ⌊T-1⌋₊ - ⌈10000*log (L^20)⌉₊ - 2
+
+variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)} {W : ℕ}
+
+set_option maxRecDepth 24576 in
+theorem growth (h : Frame S) (hb : 10^30*log (Fintype.card V) ≤ exponent S W)
+    (ht : exponent S W ≤ 5*log (Fintype.card V)^4) (hf : Few S W)
+    (p : Law.Prob V) (hp : p.Supported S (4*W))
+    (he : Ten.meanTV p (cutoff (exponent S W) (log (Fintype.card V))) ≤ 1/16) :
+    let L := log (Fintype.card V)
+    let T := exponent S W
+    T*L + 1/10^8*T*log L ≤ log (ball S (10*(4*W))).card := by
+  intro L T
+  let n := Fintype.card V
+  let j := cutoff T L
+  let t := ⌊L/2000⌋₊
+  have hL : 100000000 ≤ L := h.large
+  have hn := Sixteen.two_le n hL
+  obtain ⟨_,_,_,_,_,hl,hu,hnum⟩ := first_sizes n T (L^20) hL hb ht le_rfl (floor_cap _ hL)
+  obtain ⟨htj,ht',hN,_,_,hR,_⟩ := Twelve.sizes _ j hn hL hl hu
+  obtain ⟨hlo,hhi⟩ := room n hL h.logs
+  have hj : j ≤ n := by
+    refine Nat.cast_le (α:=ℝ) |>.mp (le_trans ?_ (exp_upper S W h.nine_le))
+    have hj' : j ≤ ⌊T-1⌋₊ := (Nat.sub_le _ _).trans (Nat.sub_le _ _)
+    change 10^30*L ≤ T at hb
+    exact (Nat.cast_le.mpr hj').trans
+      ((Nat.floor_le (by linarith only [hb,hL] : 0 ≤ T-1)).trans (by linarith only))
+  have hy : ∃ x : Tuple V j, Ten.dist p x < 1/2 := by
+    by_contra! hh
+    have hz := Ten.av_mono hh
+    have hc : (Fintype.card (Tuple V j):ℝ) ≠ 0 := by
+      rw [label_card]
+      exact (Nat.cast_pos.mpr (Nat.descFactorial_pos.mpr hj)).ne'
+    change Ten.av (fun _ : Tuple V j => 1/2) ≤ Ten.meanTV p j at hz
+    have hh' := hz.trans he
+    rw [Ten.av, sum_const, card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ hc] at hh'
+    norm_num at hh'
+  obtain ⟨x,hx⟩ := hy
+  have hrad : 2*(2*(4*W)*t) ≤ rad W L 32 := by
+    refine (lengths (U:=4*W) hR).2.trans ?_
+    have hw : 4*W ≤ rad W L 20 := by
+      simpa only [rad,pow_zero,mul_one] using
+        rad_factor W hL (by decide : 4 ≤ 100000000) (by decide : 0 < 20)
+    exact (Nat.floor_mono (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hw)
+      (by positivity : 0 ≤ L^12))).trans (rad_floor W 20 hL)
+  obtain ⟨C,hC,hc,hB⟩ := Seed.code h.symm x (Eleven.many_images hp x hx) t ht' htj
+    (fun g hg => hf g (ball_mono hrad hg)) (exp_pos _).le hlo hhi
+  exact (hnum rfl).trans (Twelve.conclusion _ _ C _ hn hL hl hu hC hc hB)
+
+end
+end Hexagon.Early
+
+end
+
+section
+
+namespace Hexagon.Early
+open Induct Real Equiv WordBall Sixteen LowDegree BoundaryDecay
+noncomputable section
+
+variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
+    {W D : ℕ} {H : ℝ}
+
+set_option maxRecDepth 24576 in
+def Fast : Prop :=
+  ∀ {V : Type} [Fintype V] [DecidableEq V] (S : Finset (Perm V)) (W D : ℕ),
+    let L := log (Fintype.card V)
+    let T := exponent S W
+    Frame S → 1 ≤ W → 10^30*L ≤ T → T ≤ 5*L^4 →
+    D ≤ Fintype.card V → (T-D)*L ≤ T*(log L)^2 → Sixteen.Ready S W D →
+    NoSmall S W → Few S W →
+    T*L + 1/10^8*T*log L ≤ log (ball S (10*(4*W))).card
+
+set_option maxRecDepth 24576 in
+def Good (S : Finset (Perm V)) (W D : ℕ) : Prop :=
+  let n := Fintype.card V
+  base n ≤ D ∧ (D:ℝ) ≤ 5*log n^4 ∧ Sixteen.Ready S W D
+
+set_option maxRecDepth 24576 in
+def Done (S : Finset (Perm V)) (H : ℝ) (W : ℕ) : Prop :=
+  let n := Fintype.card V
+  Small S (2*W) ∨ 4*(mark n : ℝ) ≤ exponent S W ∨ Child S W H (19*log (log n))
+
+set_option maxRecDepth 24576 in
+def Action (S : Finset (Perm V)) (H : ℝ) (W D : ℕ) : Prop :=
+  let L := log (Fintype.card V)
+  (∃ U : ℕ, W ≤ U ∧ log U ≤ log W + 200*log L ∧ Done S H U) ∨
+    ∃ (U e : ℕ) (b : ℝ), W < U ∧ b ≤ log L ∧ log U ≤ log W + 200*b ∧ Good S U e ∧
+      (1/10^22)*(b*log L) ≤
+        (log (exponent S U)+log e-(log (exponent S W)+log D))*L
+
+set_option maxRecDepth 24576 in
+theorem improve (fast : Fast) (h : Frame S) (hw : 1 ≤ W)
+    (hH : 10^30 ≤ H) (hT : H*log (Fintype.card V) ≤ exponent S W)
+    (hg : Good S W D) (hn : ¬ Done S H W) : Action S H W D := by
+  let n := Fintype.card V
+  let L := log n
+  let T := exponent S W
+  let U := rad W L 100
+  let J := ⌊(1-eta)*T⌋₊
+  have hL : 100000000 ≤ L := h.large
+  have ha : 100000 ≤ log L := h.logs
+  have hl : 0 < L := h.pos
+  have hnp : 1 ≤ (n:ℝ) := by exact_mod_cast ((by decide : 1 ≤ 9).trans h.nine_le)
+  have hb : 10^30*L ≤ T := (mul_le_mul_of_nonneg_right hH hl.le).trans hT
+  have hp : 0 < T := by linarith only [hb,hl]
+  obtain ⟨hbd,hdu,hr⟩ := hg
+  obtain ⟨hm,htn,_⟩ := threshold n hL
+  have ht : T ≤ 5*L^4 :=
+    (le_of_not_ge (fun hh => hn (Or.inr (Or.inl hh)))).trans hm
+  have hdn : D ≤ n := Nat.cast_le.mp (((hdu.trans htn).trans
+    (rpow_le_rpow_of_exponent_le hnp (by norm_num : (1:ℝ)/10000 ≤ 1))).trans_eq (rpow_one _))
+  have hd : (100/alpha)*log (Fintype.card V) ≤ D :=
+    (show (100/alpha)*log n ≤ (base n:ℝ) from Nat.le_ceil _).trans (Nat.cast_le.mpr hbd)
+  have hd0 : 0 < (D:ℝ) := hl.trans_le ((mark_bounds h).1.trans (Nat.cast_le.mpr hbd))
+  have hWU : W < U := by have := two_rad W hL (by decide : 0 < 100); unfold U; omega
+  have hlogU : log U ≤ log W + 200*log L := rad_cost _ _ _ hw (by decide) hL
+  by_cases hsmall : Small S (2*U)
+  · exact Or.inl ⟨U,hWU.le,hlogU,Or.inl hsmall⟩
+  have hno : NoSmall S U := by
+    intro g hg hne
+    by_contra! hle
+    apply hsmall
+    refine ⟨g,hg,hne,?_⟩
+    rwa [show g.support = Finset.univ.filter (fun x => g x ≠ x) by ext; simp]
+  have hns := narrow hno hWU.le
+  by_cases hfast : Few S W ∧ (T-D)*L ≤ T*(log L)^2
+  · have hv := fast S W D h hw hb ht hdn hfast.2 hr hns hfast.1
+    let X := 10*(4*W)
+    have hx : W < X := by unfold X; omega
+    have hcost : log X ≤ log W + 200*(1:ℝ) := by
+      have hx' := log_le_log (Nat.cast_pos.mpr (hw.trans hx.le) : 0 < (X:ℝ))
+        (Nat.cast_le.mpr (show X ≤ 4000000*W by unfold X; omega))
+      linarith only [hx',constant_cost W hw]
+    refine Or.inr ⟨X,D,1,hx,by linarith only [ha],hcost,
+      ⟨hbd,hdu,hr.mono hx.le le_rfl hdn⟩,?_⟩
+    rw [add_sub_add_right_eq_sub,one_mul]
+    refine log_gap hl hp (by linarith only [ha]) (by linarith only [log_le_sub_one_of_pos hl]) ?_
+    change T*L + _ ≤ log (ball S X).card/L*L
+    rw [div_mul_cancel₀ _ hl.ne']
+    change T*L + _ ≤ log (ball S X).card at hv
+    refine le_trans ?_ hv
+    linarith only [mul_nonneg hp.le (by linarith only [ha] : 0 ≤ log L)]
+  have by_degree (e : ℕ) (he : D ≤ e) (het : (e:ℝ) ≤ T) (her : Sixteen.Ready S U e)
+      (hin : 1/10^22*(log L)^2 ≤ (log e-log D)*L) : Action S H W D := by
+    refine Or.inr ⟨U,e,log L,hWU,le_rfl,hlogU,⟨hbd.trans he,het.trans ht,her⟩,?_⟩
+    have hm' := mul_le_mul_of_nonneg_right
+      (log_le_log hp (exp_mono S hL hWU.le)) hl.le
+    change (1/10^22)*(log L*log L) ≤ (log (exponent S U)+log e-(log T+log D))*L
+    linarith only [hm',hin]
+  have hJ : (J:ℝ) ≤ (1-eta)*T := Nat.floor_le (mul_nonneg (by norm_num [eta]) hp.le)
+  have hJT := hJ.trans (mul_le_of_le_one_left hp.le (by norm_num [eta]))
+  have hcap := (hJT.trans (ht.trans htn)).trans
+    (rpow_le_rpow_of_exponent_le hnp (by norm_num : (1:ℝ)/10000 ≤ 1/1000))
+  rcases extend_law h.symm hns hL hd hdn hJ hcap hr with ⟨e,he,hej,hgap,her⟩ | ⟨hfull,_⟩
+  · have he' := (Nat.cast_le.mpr hej).trans hJT
+    have hen := Nat.cast_le.mp (he'.trans (exp_upper S W h.nine_le))
+    exact by_degree e he.le he' (her.mono (rad_mono W hL (by decide : 10 ≤ 100)) le_rfl hen)
+      (by linarith only [mul_le_mul_of_nonneg_right hgap hl.le,logs_le hl ha])
+  by_cases hcf : Few S W
+  swap
+  · rcases tall h hH hT ht hno hfull hcf with hh|hc
+    · exact Or.inr ⟨U,D,log L,hWU,le_rfl,hlogU,⟨hbd,hdu,hr.mono hWU.le le_rfl hdn⟩,by
+        rw [add_sub_add_right_eq_sub]; exact hh⟩
+    · exact Or.inl ⟨_,rad_base W _ hL,rad_cost W _ _ hw (by decide) hL,Or.inr (Or.inr hc)⟩
+  have hfar : T*(log L)^2 ≤ (T-D)*L := le_of_not_ge (fun he => hfast ⟨hcf,he⟩)
+  let k := ⌊T-1⌋₊ - ⌈10000*log (cap L)⌉₊
+  have hkt : (k:ℝ) ≤ T :=
+    (Nat.cast_le.mpr (show k ≤ ⌊T-1⌋₊ from Nat.sub_le _ _)).trans
+      ((Nat.floor_le (by linarith only [hb,hL] : 0 ≤ T-1)).trans (by linarith only))
+  obtain ⟨hF,hf⟩ := cap_bounds n (zero_lt_one.trans_le hnp) hl ha
+  obtain ⟨_,_,_,hloss,_⟩ := first_sizes n T _ hL hb ht hF hf
+  change (T-(k:ℝ))*L ≤ 1/10^8*k*log (exp ((log L)^2)) at hloss
+  rw [log_exp] at hloss
+  have hdt : (D:ℝ) ≤ T := by
+    apply (mul_le_mul_iff_left₀ hl).mp
+    linarith only [hfar,mul_nonneg hp.le (sq_nonneg (log L))]
+  have hinc : D*L + 1/10^10*D*((log L)^2) ≤ k*L := by
+    linarith only [hloss,hfar,mul_le_mul_of_nonneg_right hdt (sq_nonneg (log L)),
+      mul_le_mul_of_nonneg_right hkt (sq_nonneg (log L)),mul_nonneg hp.le (sq_nonneg (log L))]
+  have hdk : D ≤ k := by
+    apply Nat.cast_le (α:=ℝ) |>.mp
+    apply (mul_le_mul_iff_left₀ hl).mp
+    linarith only [hinc,mul_nonneg hd0.le (sq_nonneg (log L))]
+  obtain ⟨σ,hσ,hi,hmix⟩ := hfull
+  have hk := approximate h.symm hns hL (by change 100000*L ≤ T; linarith only [hb,hl]) ht
+    rfl hF hf (fun g hg => hcf g (ball_mono (two_rad W hL (by decide : 0 < 32)) hg)) hσ hi hmix
+  exact by_degree k hdk hkt hk (log_gap hl hd0 (sq_nonneg _) (logs_le hl ha) hinc)
+
+end
+end Hexagon.Early
+
+end
+
+section
+
+namespace Hexagon.Route.Path
+open Anchor Equiv Finset Law LowDegree BabaiDiameter.Complement
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V]
+    {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
+
+set_option maxRecDepth 24576 in
+def factor (w : Witness S R P) : ℝ := scale w / 50000
+
+set_option maxRecDepth 24576 in
+theorem factor_nn (w : Witness S R P) : 0 ≤ factor w :=
+  div_nonneg (zero_le_one.trans (speed w).2.2.2.1) (by norm_num)
+
+set_option maxRecDepth 24576 in
+def active (c : Costs (Fintype.card V) (N P)) (B : Path V) :=
+  B.Ok (outside P) (2*c.L)
+
+set_option maxRecDepth 24576 in
+def penalty (x : V) (U : Finset V) : ℝ := if x ∈ U then 2/50000 else 0
+
+set_option maxRecDepth 24576 in
+theorem cell_bound (w : Witness S R P) (c : Costs (Fintype.card V) (N P))
+    (A B : Path V) (ha : active c A) (hb : active c B) (j : Shade)
+    (Y : Finset V) (hy : B.x ∉ Y) (hy' : (Y.card:ℝ) ≤ 2*c.L) :
+    let Z := mass w.κ A B
+    let E := 20*N P*error (Fintype.card V)
+    let F := fun y => mass w.κ A (B.next j y)
+    let tot := scale w * ∑ y ∈ outside P \ B.used, F y
+    let hit := scale w * ∑ y ∈ Y, F y
+    tot ≤ 2*Z ∧ hit ≤ 2*Z ∧ (B.x ∉ (A.seen (B.phase,j)).seen →
+      |tot-Z| ≤ c.u*Z + E ∧ hit ≤ c.u*Z + E) := by
+  intro Z E F tot hit
+  let T := A.cell B (B.phase,j)
+  obtain ⟨a,ha0,ha1,hz,hnext⟩ := mass_next w.κ A B j
+  have he (D : Finset V) : scale w * ∑ y ∈ D, F y = a*(scale w*T.off w B.x D) := by
+    have hh (y) : F y = a*((T.push B.x y).val w.κ) := hnext y
+    simp only [hh,Trace.off,← mul_sum,mul_left_comm (scale w) a]
+  have ht (D : Finset V) : scale w * ∑ y ∈ D, F y ≤ 2*Z := by
+    have hle : T.off w B.x D ≤ T.val w.κ :=
+      (sum_le_sum_of_subset_of_nonneg (subset_univ D) (fun _ _ _ => (T.push _ _).pos _)).trans_eq
+        (T.sum_out _ _)
+    rw [he,show Z = a*T.val w.κ from hz,mul_left_comm (2:ℝ)]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul (speed w).2.2.2.2 hle
+      (sum_nonneg (fun _ _ => (T.push _ _).pos _)) (by norm_num)) ha0
+  refine ⟨ht _,ht _,fun hfresh => ?_⟩
+  have hcard : (T.seen.card:ℝ) ≤ 4*c.L := by
+    have h := (card_union_le (A.seen (B.phase,j)).seen (B.seen (B.phase,j)).seen).trans
+      (Nat.add_le_add (card_le_card (ha.small _)) (card_le_card (hb.small _)))
+    refine (Nat.cast_le.mpr h).trans ?_
+    rw [Nat.cast_add]
+    linarith only [ha.len,hb.len]
+  have hx : B.x ∉ T.seen := fun hh => (mem_union.mp hh).elim hfresh (hb.fresh j)
+  obtain ⟨h₁,h₂⟩ := T.pass w (hb.sub hb.mem) hx B.used hb.mem hb.sub
+    c.large c.log_eq c.size c.scaled hcard hb.len
+  have he0 : 0 ≤ E := mul_nonneg (mul_nonneg (by norm_num)
+    ((speed w).1.le.trans (speed w).2.1)) (Real.exp_pos _).le
+  have h₃ := mul_le_of_le_one_left he0 ha1
+  unfold tot hit
+  rw [he,he,show Z = a*T.val w.κ from hz,← mul_sub,abs_mul,abs_of_nonneg ha0]
+  constructor
+  · refine (mul_le_mul_of_nonneg_left h₁ ha0).trans ?_
+    change a*(c.u*T.val w.κ+E) ≤ _
+    linarith only [h₃]
+  · refine (mul_le_mul_of_nonneg_left (h₂ Y hy hy') ha0).trans ?_
+    change a*(c.u*T.val w.κ+E) ≤ _
+    linarith only [h₃]
+
+set_option maxRecDepth 24576 in
+theorem with_toll (w : Witness S R P) (c : Costs (Fintype.card V) (N P))
+    (D : Finset V) (hd : D ⊆ outside P) (r : ℕ) :
+    let E := 20*N P*error (Fintype.card V)
+    let t := c.toll
+    let a := scale w
+    E + a*t r * D.card ≤ c.u*t (r+1) := by
+  intro E t a
+  have hn : (D.card:ℝ) ≤ N P := Nat.cast_le.mpr (card_le_card hd)
+  have hle : a*t r*D.card ≤ 2*(t r)*N P :=
+    mul_le_mul (mul_le_mul_of_nonneg_right (speed w).2.2.2.2 (c.toll_nn r))
+      hn (Nat.cast_nonneg _) (mul_nonneg (by norm_num) (c.toll_nn _))
+  have h := c.fine r
+  change E + 2*N P*t r ≤ c.u*t (r+1) at h
+  linarith only [h,hle]
+
+set_option maxRecDepth 24576 in
+theorem aggregate (w : Witness S R P) (c : Costs (Fintype.card V) (N P))
+    (A B : Path V) (ha : active c A) (hb : active c B)
+    (U : Finset V) (hu : ∀ k, (A.seen k).seen ⊆ U)
+    (r : ℕ) (Y : Finset V) (hy : Y ⊆ outside P) (hy' : B.x ∉ Y)
+    (b : ℝ) (hc : (b = 0 ∧ (Y.card:ℝ) ≤ 2*c.L) ∨
+      (b = 1 ∧ Y = outside P \ B.used)) :
+    let Z := mass w.κ A B
+    let t := c.toll
+    let F := fun j y => mass w.κ A (B.next j y)
+    factor w * (∑ j : Shade, ∑ y ∈ Y, (F j y + t r)) ≤
+      (b+c.u+penalty B.x U)*(Z+t (r+1)) := by
+  intro Z t F
+  let E := 20*N P*error (Fintype.card V)
+  let M := Z+t (r+1)
+  have hz : 0 ≤ Z := mass_nn _ _ _
+  have ht : 0 ≤ t (r+1) := c.toll_nn _
+  have hm : 0 ≤ M := add_nonneg hz ht
+  have h0 : 0 ≤ b := by rcases hc with h|h <;> linarith only [h.1]
+  have he0 : 0 ≤ E := mul_nonneg (mul_nonneg (by norm_num)
+    ((speed w).1.le.trans (speed w).2.1)) (Real.exp_pos _).le
+  let pay j := scale w * (∑ y ∈ Y, (F j y + t r))
+  have he := with_toll w c Y hy r
+  change E + scale w*t r*Y.card ≤ c.u*t (r+1) at he
+  obtain ⟨k,hk⟩ := ha.uniq B.phase B.x
+  let d (j : Shade) : ℝ := if j=k then if B.x ∈ U then 2*M else 0 else 0
+  have hpay (j : Shade) : pay j ≤ (b+c.u)*M + d j := by
+    have h₁ : pay j = scale w*(∑ y ∈ Y, F j y) + scale w*t r*Y.card := by
+      unfold pay
+      rw [sum_add_distrib,sum_const,nsmul_eq_mul]
+      ring
+    have hr : scale w*(∑ y ∈ Y, F j y) ≤ (b+c.u)*Z + E + d j := by
+      have hh : (b+c.u)*Z ≥ 0 := mul_nonneg (add_nonneg h0 c.u_pos.le) hz
+      have hnn : 0 ≤ d j := by unfold d; split_ifs <;> linarith only [hm]
+      have hh' : scale w*(∑ y ∈ Y, F j y) ≤ 2*Z ∧
+          (B.x ∉ (A.seen (B.phase,j)).seen →
+            scale w*(∑ y ∈ Y, F j y) ≤ (b+c.u)*Z + E) := by
+        rcases hc with ⟨rfl,hcost⟩ | ⟨rfl,rfl⟩
+        · obtain ⟨_,h₂,h₃⟩ := cell_bound w c A B ha hb j Y hy' hcost
+          exact ⟨h₂,fun hf => by rw [zero_add]; exact (h₃ hf).2⟩
+        obtain ⟨h₁,_,h₃⟩ := cell_bound w c A B ha hb j ∅ (by simp)
+          (by simp; linarith only [c.large])
+        refine ⟨h₁,fun hf => ?_⟩
+        have h := (abs_le.mp (h₃ hf).1).2
+        change scale w*(∑ y ∈ outside P \ B.used, F j y)-Z ≤ c.u*Z+E at h
+        linarith only [h]
+      by_cases hf : B.x ∈ (A.seen (B.phase,j)).seen
+      · have hd : d j = 2*M := by simp [d,hk _ hf,hu _ hf]
+        unfold M at hd
+        linarith only [hd,ht,hh,hh'.1,he0]
+      exact (hh'.2 hf).trans (le_add_of_nonneg_right hnn)
+    unfold M
+    linarith only [h₁,hr,he,mul_nonneg h0 ht]
+  have hsum := sum_le_sum (s:=univ) (fun j _ => hpay j)
+  unfold pay d at hsum
+  rw [← mul_sum,sum_add_distrib,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,
+    sum_ite_eq',ite_eq_left (mem_univ k)] at hsum
+  rw [Nat.cast_ofNat] at hsum
+  unfold factor
+  change _ ≤ (b+c.u+penalty B.x U)*M
+  unfold penalty
+  split <;> rename_i hc' <;> simp only [hc',↓reduceIte] at hsum <;> linarith only [hsum]
+
+set_option maxRecDepth 24576 in
+theorem lesser (w : Witness S R P) (c : Costs (Fintype.card V) (N P))
+    (x : V) (hx : x ∈ outside P) (B : Path V) (hb : active c B) (r : ℕ) :
+    let Z := mass w.κ (start x) B
+    let t := c.toll
+    (1-c.u)*(Z-t (r+1)) ≤ factor w * ∑ j : Shade, ∑ y ∈ outside P \ B.used,
+      (mass w.κ (start x) (B.next j y) - t r) := by
+  intro Z t
+  let Y := outside P \ B.used
+  let F j y := mass w.κ (start x) (B.next j y)
+  let E := 20*N P*error (Fintype.card V)
+  have ha : active c (start x) := initial hx (by linarith only [c.large])
+  have he := with_toll w c Y sdiff_subset r
+  change E + scale w*t r * Y.card ≤ c.u*t (r+1) at he
+  have hlo (j : Shade) :
+      (1-c.u)*(Z-t (r+1)) ≤ scale w * ∑ y ∈ Y, (F j y-t r) := by
+    have h := (cell_bound w c (start x) B ha hb j ∅ (by simp)
+      (by rw [card_empty,Nat.cast_zero]; linarith only [c.large])).2.2 (by simp [start,Trace.nil])
+    have h₁ := (abs_le.mp h.1).1
+    change -(c.u*Z+E) ≤ scale w*(∑ y ∈ Y, F j y)-Z at h₁
+    have h₂ : 2*c.u*t (r+1) ≤ t (r+1) := by
+      linarith only [mul_le_mul_of_nonneg_right c.u_small (c.toll_nn (r+1)),c.toll_nn (r+1)]
+    rw [sum_sub_distrib,sum_const,nsmul_eq_mul]
+    linarith only [h₁,h₂,he]
+  have hsum := sum_le_sum (s:=univ) (fun j _ => hlo j)
+  rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_ofNat,← mul_sum] at hsum
+  unfold factor
+  change _ ≤ scale w / 50000 * ∑ j, ∑ y ∈ Y, (F j y-t r)
+  linarith only [hsum]
+
+set_option maxRecDepth 24576 in
+theorem branches (w : Witness S R P) (c : Costs (Fintype.card V) (N P))
+    (A B : Path V) (ha : active c A) (hb : active c B)
+    (r : ℕ) (hr : r ≤ c.r) :
+    let Z := mass w.κ A B
+    let t := c.toll
+    factor w * (∑ j, ∑ y ∈ outside P \ B.used,
+      (c.a r + (if y ∈ A.used then c.b r else 0))*(mass w.κ A (B.next j y) + t r)) ≤
+      (c.a (r+1) + (if B.x ∈ A.used then c.b (r+1) else 0)) * (Z+t (r+1)) := by
+  intro Z t
+  let U := outside P \ B.used
+  let Y := U.filter (fun y => y ∈ A.used)
+  let M := Z+t (r+1)
+  let F j y := mass w.κ A (B.next j y) + t r
+  let d := penalty B.x A.used
+  have hm : 0 ≤ M := add_nonneg (mass_nn _ _ _) (c.toll_nn _)
+  have hU : U ⊆ outside P := sdiff_subset
+  have hx : B.x ∉ U := fun h => (mem_sdiff.mp h).2 hb.mem
+  have h₁ : factor w * (∑ j, ∑ y ∈ U, F j y) ≤ (1+c.u+d)*M :=
+    aggregate w c A B ha hb _ ha.small r U hU hx 1 (Or.inr ⟨rfl,rfl⟩)
+  have hy : Y ⊆ U := filter_subset _ _
+  have hy' : Y ⊆ A.used := fun _ h => (mem_filter.mp h).2
+  have h₂ : factor w * (∑ j, ∑ y ∈ Y, F j y) ≤ (0+c.u+d)*M :=
+    aggregate w c A B ha hb _ ha.small r Y (hy.trans hU) (fun h => hx (hy h)) 0
+      (Or.inl ⟨rfl,(Nat.cast_le.mpr (card_le_card hy')).trans ha.len⟩)
+  have hsum :
+      (∑ j, ∑ y ∈ U, (c.a r + (if y ∈ A.used then c.b r else 0)) * F j y) =
+      c.a r*(∑ j, ∑ y ∈ U, F j y) + c.b r*(∑ j, ∑ y ∈ Y, F j y) := by
+    unfold Y
+    simp only [add_mul,ite_mul,zero_mul,sum_add_distrib,← sum_filter,← mul_sum]
+  rw [hsum]
+  obtain ⟨hp,hq,_⟩ := c.pos r
+  have hle : c.a r*(1+c.u+d) + c.b r*(0+c.u+d) ≤
+      c.a (r+1) + (if B.x ∈ A.used then c.b (r+1) else 0) := by
+    obtain ⟨h₃,h₄,_⟩ := c.recurrence r hr
+    unfold d penalty
+    split <;> linarith only [h₃,h₄]
+  change _ ≤ _ * M
+  exact le_trans (by linarith only [mul_le_mul_of_nonneg_left h₁ (zero_le_one.trans hp),
+    mul_le_mul_of_nonneg_left h₂ hq]) (mul_le_mul_of_nonneg_right hle hm)
+
+end
+end Hexagon.Route.Path
+
+end
+
+section
+
+namespace Hexagon
+open RotationWord Real Module
+noncomputable section
+
+variable {J E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+set_option maxRecDepth 24576 in
+def rotations (A : Action J E) : Action J E := ⟨A.letter,fun _ => 0,A.rev,A.undo⟩
+
+set_option maxRecDepth 24576 in
+lemma rotations_zero (A : Action J E) (v : List J) : (rotations A).shift v = 0 := by
+  induction v with
+  | nil => rfl
+  | cons a v ih => rw [Action.shift,ih,map_zero,add_zero]; rfl
+
+variable [FiniteDimensional ℝ E] [Fintype J]
+    {n P d : ℕ} {A : Action J E} {w : J → ℝ} {u h : ℝ}
+
+end
+end Hexagon
+
+end
+
+section
+
+namespace HexPrefix
+open Real Finset Equiv Law LowDegree Eleven WordBall Hexagon Hexagon.Induct Diameter
+noncomputable section
+variable {V : Type} [Fintype V] [DecidableEq V] {k R W : ℕ} {η T c : ℝ}
+  {S : Finset (Perm V)} {ν : Prob V}
+
+set_option maxRecDepth 24576 in
+def Product (ν : Prob V) (k : ℕ) (η T : ℝ) : Prop :=
+  ∀ j : Fin k, ∃ (I J : Type) (_ : Fintype I) (_ : Fintype J),
+    Nonempty (View ν j (rate η T j.val) I J)
+
+set_option maxRecDepth 24576 in
+def Many (S : Finset (Perm V)) (R k : ℕ) : Prop :=
+  ∃ G : Finset (Tuple V k), size V k ≤ 2*G.card ∧ ∀ X ∈ G, Last.ShortOrbits S R X
+
+set_option maxRecDepth 24576 in
+theorem total_deficit (hn : 1 < (Fintype.card V:ℝ)) (hp : 0 < η) (ht : 0 < T)
+    (hL : 100 ≤ η*log (Fintype.card V)) (hk : (k:ℝ) ≤ (1-η)*T) (hk' : T/2 ≤ k)
+    (hs : ν.Supported S R) (hv : Product ν k η T) :
+    ∑ X : Tuple V k, deficit S R X ≤ size V k * (η*k*log (Fintype.card V)/3) := by
+  refine (sum_le_sum (s := univ) fun X _ => deficit_score (zero_lt_one.trans hn) hs X).trans ?_
+  rw [sum_comm]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (sum_cost hp ht (log_pos hn) hL hk hk')
+    (show 0 ≤ size V k from Nat.cast_nonneg _))
+  rw [mul_sum]
+  refine sum_le_sum fun j _ => ?_
+  obtain ⟨I,J,iI,iJ,⟨v⟩⟩ := hv j
+  exact view_score v hn (rate_nn hp ht hk j)
+
+set_option maxRecDepth 24576 in
+theorem select_prefix (hn : 1 < (Fintype.card V:ℝ)) (hp : 0 < η) (ht : 0 < T)
+    (hL : 100 ≤ η*log (Fintype.card V)) (hk : (k:ℝ) ≤ (1-η)*T) (hk' : T/2 ≤ k)
+    (hkn : k ≤ Fintype.card V)
+    (hs : ν.Supported S (3*R)) (hv : Product ν k η T) (ho : Many S R k) :
+    ∃ P : Tuple V k, (Fintype.card V:ℝ)^((1-η)*k) ≤ (imagesOf S (3*R) P).card ∧
+      Last.ShortOrbits S R P := by
+  obtain ⟨G,hg,hgo⟩ := ho
+  have h : Nonempty (Tuple V k) :=
+    Function.Embedding.nonempty_of_card_le (by rw [Fintype.card_fin]; exact hkn)
+  have hn' := zero_lt_one.trans hn
+  have hsize : 0 < size V k := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr h)
+  let d := η*k*log (Fintype.card V)
+  have hd : 0 < d := mul_pos (mul_pos hp (by linarith only [hk',ht])) (log_pos hn)
+  by_contra! hfail
+  have hb (X : Tuple V k) (hx : X ∈ G) : d ≤ deficit S (3*R) X := by
+    have he : ((imagesOf S (3*R) X).card:ℝ) < (Fintype.card V:ℝ)^((1-η)*k) :=
+      lt_of_not_ge fun hw => hfail X hw (hgo X hx)
+    rw [rpow_def_of_pos hn'] at he
+    have hm := (log_lt_iff_lt_exp (image_pos _ _ _)).mpr he
+    unfold d deficit
+    linarith only [hm]
+  have hj := (sum_le_sum hb).trans ((sum_le_sum_of_subset_of_nonneg (subset_univ G)
+    (fun X _ _ => deficit_nn S (3*R) X)).trans (total_deficit hn hp ht hL hk hk' hs hv))
+  rw [sum_const,nsmul_eq_mul] at hj
+  change (G.card:ℝ)*d ≤ size V k * (d/3) at hj
+  linarith only [hj,mul_le_mul_of_nonneg_right hg hd.le,mul_pos hsize hd]
+
+set_option maxRecDepth 24576 in
+def Evidence (c : ℝ) : Prop :=
+  ∀ {V : Type} [Fintype V] [DecidableEq V] (S : Finset (Perm V)),
+    let n := Fintype.card V
+    Frame S → ∀ W : ℕ, 1 ≤ W → Middle.target n ≤ exponent S W →
+      Sixteen.Ready S W (mark n) → ∀ R, W ≤ R →
+        (n:ℝ)^(1/log (log n)) ≤ exponent S R → ¬ Small S (12*R) →
+        let T := exponent S R
+        let η := (log T/log n)/100000000
+        let k := ⌊(1-η)*T⌋₊
+        ((ball S (9*R)).card:ℝ) < ((ball S R).card:ℝ)^(1+c*η) →
+        (∃ ν : Prob V, ν.Supported S (3*R) ∧ Product ν k η T) ∧ Many S R k
+
+set_option maxRecDepth 24576 in
+theorem prefix_of_evidence (h : Evidence c) : Induct.Prefix c := by
+  intro V _ _ S n H W hw htarget hr R hWR hT hs T η k hv
+  obtain ⟨⟨ν,hν,hp⟩,ho⟩ := h S H W hw htarget hr R hWR hT hs hv
+  have hdeg : 9 ≤ n := H.nine_le
+  have hn : 1 < (n:ℝ) := by exact_mod_cast (show 1 < n by omega)
+  have hne := zero_lt_one.trans hn
+  have hT' : exp (log n/log (log n)) ≤ T := by
+    rw [rpow_def_of_pos hne,mul_one_div] at hT
+    exact hT
+  have hu : T ≤ exp (log n) := by
+    rw [exp_log hne]
+    exact Sixteen.exp_upper S R (by omega)
+  obtain ⟨ht,he,hh,hk',hk⟩ := parameters H.large H.logs hT' hu
+    (show η = _ from rfl) (show k = _ from rfl)
+  have hkn : k ≤ n := by
+    rw [exp_log hne] at hu
+    exact Nat.cast_le.mp ((hk.trans (mul_le_of_le_one_left ht.le (by linarith only [he]))).trans hu)
+  exact select_prefix hn he ht hh hk hk' hkn hν hp ho
+
+end
+end HexPrefix
+
+end
+
+section
+
+namespace HexPrefix
+open Real Hexagon
+noncomputable section
+
+set_option maxRecDepth 24576 in
+def growth : ℝ := 1/1000000000000
+set_option maxRecDepth 24576 in
+def price (η T : ℝ) (i : ℕ) := rate η T i / 100
+set_option maxRecDepth 24576 in
+def rounds (α : ℝ) := ⌈1000/α⌉₊
+
+variable {L T η α A B C D M : ℝ} {i b : ℕ}
+
+set_option maxRecDepth 24576 in
+theorem large_scale (hL : 100000000 ≤ L) (ha : 100000 ≤ log L)
+    (ht : exp (L/log L) ≤ T) (he : η = (log T/L)/100000000) :
+    1000000000000 ≤ η*L := by
+  have hl : 0 < L := by linarith only [hL]
+  have hp : 0 < log L := by linarith only [ha]
+  have he₁ := log_le_sub_one_of_pos (by positivity : 0 < L/(10:ℝ)^22)
+  rw [log_div hl.ne' (by norm_num),log_pow] at he₁
+  norm_num only [Nat.cast_ofNat] at he₁
+  have h : 100000000000000000000 ≤ log T := by
+    refine le_trans ?_ ((le_log_iff_exp_le ((exp_pos _).trans_le ht)).mpr ht)
+    apply (le_div_iff₀ hp).mpr
+    linarith only [ha,he₁,log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 10)]
+  rw [he]
+  linarith only [h,div_mul_cancel₀ (log T) hl.ne']
+
+set_option maxRecDepth 24576 in
+theorem trials_scale (hL : 100000000 ≤ L) (ha : 100000 ≤ log L)
+    (ht : exp (L/log L) ≤ T) (he : η = (log T/L)/100000000)
+    (hi : (i:ℝ) ≤ (1-η/4)*T)
+    (hp : α = price η T i) (hb : b = rounds α) :
+    0 < α ∧ α ≤ 1 ∧ 1000000 ≤ α*L ∧
+    100*b ≤ L ∧ 1000 ≤ b*α ∧
+    4*(b:ℝ)+8 ≤ T-i ∧ 4*b*growth*η*T ≤ T-i := by
+  have hl : 0 < L := by linarith only [hL]
+  have ht₀ := (exp_pos _).trans_le ht
+  have hη := large_scale hL ha ht he
+  have hηp := pos_of_mul_pos_left (by linarith only [hη] : 0 < η*L) hl.le
+  have hgap : η*T ≤ 4*(T-i) := by linarith only [hi]
+  have hpos : 0 < T-i := by linarith only [hgap,mul_pos hηp ht₀]
+  have hα : 0 < α := by rw [hp,price,rate]; positivity
+  have hαeq : 10000*α*(T-i) = η*T := by rw [hp,price,rate]; field_simp; norm_num
+  have hlower : η ≤ 10000*α := by
+    apply le_of_mul_le_mul_right _ ht₀
+    linarith only [hαeq,mul_nonneg hα.le (Nat.cast_nonneg (α:=ℝ) i)]
+  have hu : α ≤ 1 := by
+    apply le_of_mul_le_mul_right _ hpos
+    linarith only [hαeq,hgap,hpos]
+  have hbig : 1000000 ≤ α*L := by
+    linarith only [mul_le_mul_of_nonneg_right hlower hl.le,hη]
+  have h₁ : 1000 ≤ b*α := (div_le_iff₀ hα).mp (by rw [hb]; exact Nat.le_ceil _)
+  have h₂ : b*α ≤ 1001 := by
+    have he' : (b:ℝ) < 1000/α+1 := by rw [hb]; exact Nat.ceil_lt_add_one (by positivity)
+    have hu' := mul_lt_mul_of_pos_right he' hα
+    rw [add_mul,div_mul_cancel₀ _ hα.ne'] at hu'
+    linarith only [hu,hu']
+  have h₃ : 100*(b:ℝ) ≤ L := by
+    apply le_of_mul_le_mul_right _ hα
+    linarith only [h₂,hbig]
+  have h₄ : L*L ≤ T :=
+    (by rw [← sq]; exact (pow_le_pow_right₀ (by linarith only [hL] : 1 ≤ L)
+      (by decide : 2 ≤ 4)).trans (Last.threshold hL ht).2)
+  refine ⟨hα,hu,hbig,h₃,h₁,?_,?_⟩
+  · linarith only [hL,hgap,h₃,mul_le_mul_of_nonneg_right hη hl.le,
+      mul_le_mul_of_nonneg_left h₄ hηp.le]
+  · unfold growth
+    linarith only [mul_le_mul_of_nonneg_right h₂ hpos.le,hpos,
+      congrArg (fun z : ℝ => b*z) hαeq]
+
+set_option maxRecDepth 24576 in
+theorem contradiction (hL : 100000000 ≤ L)
+    (ha : 0 < α) (hal : 1000000 ≤ α*L)
+    (ht : 4*(b:ℝ)+8 ≤ T-i) (hg : 4*b*growth*η*T ≤ T-i)
+    (hA : 0 < A) (hB : 0 < B) (hC : 0 < C) (hD : 0 < D) (hM : 0 < M)
+    (hT : log B = T*L) (hI : log M ≤ i*L)
+    (hsmall : D < B^(1+growth*η))
+    (hclass : α*B ≤ M*C) (hcode : C^(b+1) ≤ 2*A^b) (hcount : M*A ≤ D) :
+    False := by
+  have hl : 0 < L := by linarith only [hL]
+  have h₁ : -L ≤ log α := by
+    have hi : 1/α ≤ L := (div_le_iff₀ ha).mpr (by linarith only [hal])
+    have hk := log_le_sub_one_of_pos (by positivity : 0 < 1/α)
+    rw [one_div,log_inv] at hk
+    rw [one_div] at hi
+    linarith only [hi,hk]
+  have h₂ := log_le_log (mul_pos ha hB) hclass
+  rw [log_mul ha.ne' hB.ne',log_mul hM.ne' hC.ne',hT] at h₂
+  have h₃ := log_le_log (pow_pos hC (b+1)) hcode
+  rw [log_pow,log_mul (by norm_num) (pow_pos hA b).ne',log_pow,Nat.cast_succ] at h₃
+  have h₄ := log_le_log (mul_pos hM hA) hcount
+  rw [log_mul hM.ne' hA.ne'] at h₄
+  rw [rpow_def_of_pos hB,hT] at hsmall
+  have h₅ := (log_lt_iff_lt_exp hD).mpr hsmall
+  have hb : 0 ≤ (b:ℝ) := Nat.cast_nonneg _
+  have hh := mul_le_mul_of_nonneg_left (h₄.trans h₅.le) hb
+  have hc := mul_le_mul_of_nonneg_left (le_trans (add_le_add h₁ le_rfl) h₂)
+    (add_nonneg hb zero_le_one)
+  linarith only [h₃,hI,hh,hc,hL,log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2),
+    mul_le_mul_of_nonneg_right ht hl.le,mul_le_mul_of_nonneg_right hg hl.le,
+    mul_nonneg hb hl.le]
+
+end
+end HexPrefix
+
+end
+
+end BabaiDiameter
