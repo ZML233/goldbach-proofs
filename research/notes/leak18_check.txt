@@ -1,0 +1,4 @@
+'QuarterFifth.Leak18.markCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Leak18.unionCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Leak18.leakRate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Leak18.roughGate' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,8 @@
+'QuarterFifth.Split18.product_floor' depends on axioms: [propext]
+'QuarterFifth.Split18.ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Split18.signed_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Split18.support_cap' depends on axioms: [propext, Quot.sound]
+'QuarterFifth.Split18.four_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Split18.gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+125 split tests passed {'boundary': 3218, 2: 11707, 'mid': 17834, 3: 1181, 4: 2}
+four-factor coefficient upper bound 110000000/726539436189 0.00015140265554887912

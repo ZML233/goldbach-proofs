@@ -1,0 +1,8 @@
+'QuarterFifth.Joint18.joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint18.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint18.fixedGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint18.rowBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint18.absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint18.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+2187 signed identities passed; gate ceiling 61129082763/8300000000000 0.0073649497304819275
+200 offsets and 98 signed kernel tests passed

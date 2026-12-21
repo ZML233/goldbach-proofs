@@ -1,0 +1,11 @@
+'QuarterFifth.Triple18.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.modulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.floorRate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.costFloor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.signedGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.meshCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.pairedCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Triple18.pairedGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+continuous rate ~ 1.9480207366413707 paired cost ceiling 0.09050142457224519
+640 triples and 120 marked-form tests passed
