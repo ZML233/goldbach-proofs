@@ -1,0 +1,5 @@
+'QuarterFifth.Recover17.squareError' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recover17.innerCover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recover17.fourParts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recover17.signedRecovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Recover17.gate' depends on axioms: [propext, Classical.choice, Quot.sound]

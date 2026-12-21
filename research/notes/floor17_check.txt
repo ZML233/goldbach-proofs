@@ -1,0 +1,7 @@
+'QuarterFifth.Floor17.jointGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Floor17.zeroTest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Floor17.required' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Floor17.margins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Floor17.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Floor17.totalGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Floor17.weightedZero' depends on axioms: [propext, Classical.choice, Quot.sound]

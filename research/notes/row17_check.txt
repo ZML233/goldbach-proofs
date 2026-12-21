@@ -1,0 +1,3 @@
+'QuarterFifth.Row17.rowBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Row17.offDiagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Row17.dispersion' depends on axioms: [propext, Classical.choice, Quot.sound]

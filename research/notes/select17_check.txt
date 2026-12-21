@@ -1,0 +1,5 @@
+'QuarterFifth.Select17.debitGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Select17.debitZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Select17.selectRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Select17.rankGap' depends on axioms: [propext, Quot.sound]
+'QuarterFifth.Select17.recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
