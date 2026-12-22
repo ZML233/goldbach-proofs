@@ -1,0 +1,1234 @@
+import Mathlib
+import Conjectures.TriangleLogSaving.By13
+import Conjectures.TriangleLogSaving.Je03
+import Conjectures.TriangleLogSaving.Jx10
+
+
+noncomputable section
+open Finset PhaseRows
+namespace EdgeCost
+
+/- A binary linear decoder for the 177-cut design. Rigid parities on the
+prime rows determine the three paid coordinates. For each coordinate the
+number of uses equals the number of odd cells of a point set. Three free
+point bits determine this set from its odd cells. Auxiliary high bits in
+the decoder give consistency checks before testing the intersection sizes.
+
+The upper bounds use explicit permutations within the eight parity types
+and a transposed mask matrix. We reuse the JE03 incidence data and the
+verified prime-row and quadratic-residue lemmas from By13 and Jx10. -/
+
+abbrev K := ZMod 2
+def dig (n i : ℕ) : K := if n.testBit i then 1 else 0
+def unit (x : ℕ) : ℕ := 1 <<< x
+def decode (n : ℕ) := JC.D.filter fun x => n.testBit x
+def lines := range 177
+def loc (g x : ℕ) := JC.line g ⟨x % 171,Nat.mod_lt _ (by decide)⟩
+def oddRows (s : Finset ℕ) := lines.filter fun j => Odd (s.filter fun x => x ∈ JC.row j).card
+
+lemma digit_xor (a b i : ℕ) : dig (a ^^^ b) i = dig a i + dig b i := by
+  simp only [dig,Nat.testBit_xor]
+  cases a.testBit i <;> cases b.testBit i <;> decide
+
+lemma digit_unit (x i : ℕ) : dig (unit x) i = if x = i then 1 else 0 := by
+  simp only [unit,dig,Nat.one_shiftLeft,Nat.testBit_two_pow,decide_eq_true_eq]
+lemma digit_zero (i : ℕ) : dig 0 i = 0 := by simp [dig]
+
+lemma cast_mod (n : ℕ) : (n : K) = if Odd n then 1 else 0 := by
+  apply ZMod.val_injective 2
+  simp only [ZMod.val_natCast,Nat.odd_iff]
+  split
+  · rw [ZMod.val_one];assumption
+  · rw [ZMod.val_zero];omega
+
+lemma decode_of {s : Finset ℕ} {b : ℕ} (hs : s ⊆ JC.D)
+    (h : ∀ i, dig b i = if i ∈ s then 1 else 0) : s = decode b := by
+  ext i
+  have hi := h i
+  unfold dig at hi
+  simp only [decode,mem_filter]
+  by_cases h' : i ∈ s
+  · simpa [h',hs h'] using (show b.testBit i = true by
+      cases e : b.testBit i <;> simp_all)
+  · have hh : b.testBit i = false := by
+      cases e : b.testBit i <;> simp_all
+    simp [hh,h']
+
+lemma pos (g x : ℕ) (hg : g < 4) :
+    loc g x < 177 ∧ JC.grp (loc g x) = g := by
+  have h : ∀ x : JC.Pt, ∀ g ∈ range 4, JC.line g x < 177 ∧ JC.grp (JC.line g x) = g := by
+    decide +kernel
+  exact h _ g (mem_range.mpr hg)
+
+lemma pointSum (w : ℕ → K) (x : ℕ) (hx : x ∈ JC.D) :
+    (∑ j ∈ lines, if x ∈ JC.row j then w j else 0) = ∑ g ∈ range 4, w (loc g x) := by
+  let z : JC.Pt := ⟨x,mem_range.mp hx⟩
+  have hh (j : ℕ) (hj : j < 177) : x ∈ JC.row j ↔ loc (JC.grp j) x = j := by
+    have hl (g) : loc g x = JC.line g z := by
+      exact congrArg (JC.line g) (Fin.ext (Nat.mod_eq_of_lt (mem_range.mp hx)))
+    rw [hl]
+    exact JC.row_mem hj z
+  have inj : Set.InjOn (fun g => loc g x) ↑(range 4) := by
+    intro i hi j hj he
+    exact (pos i x (mem_range.mp hi)).2.symm.trans
+      ((congrArg JC.grp he).trans (pos j x (mem_range.mp hj)).2)
+  rw [← sum_filter,← sum_image inj]
+  have sets : lines.filter (fun j => x ∈ JC.row j) = (range 4).image (fun g => loc g x) := by
+    ext j
+    constructor
+    · intro h
+      obtain ⟨hj,he⟩ := mem_filter.mp h
+      exact mem_image.mpr ⟨JC.grp j,mem_range.mpr (JC.grp_lt _),(hh j (mem_range.mp hj)).mp he⟩
+    intro h
+    obtain ⟨g,hg,rfl⟩ := mem_image.mp h
+    obtain ⟨hj,he⟩ := pos g x (mem_range.mp hg)
+    exact mem_filter.mpr ⟨mem_range.mpr hj,(hh _ hj).mpr (by rw [he])⟩
+  rw [sets]
+
+lemma transpose {s : Finset ℕ} (hs : s ⊆ JC.D) (w : ℕ → K) :
+    (∑ j ∈ oddRows s, w j) = ∑ x ∈ s, ∑ g ∈ range 4, w (loc g x) := by
+  rw [sum_congr (s₁:=s) rfl (fun x hx => (pointSum w x (hs hx)).symm),sum_comm]
+  unfold oddRows
+  rw [sum_filter]
+  apply sum_congr rfl
+  intro j _
+  rw [← sum_filter,sum_const,nsmul_eq_mul,cast_mod]
+  split <;> simp
+
+lemma parity {s : Finset ℕ} (hs : s ⊆ JC.D) : Even (oddRows s).card := by
+  have h := transpose hs (fun _ => 1)
+  simp only [sum_const,card_range,nsmul_eq_mul,mul_one] at h
+  have ha : ((4:ℕ):K) = 0 := by decide
+  rw [ha,mul_zero,ZMod.natCast_eq_zero_iff] at h
+  exact even_iff_two_dvd.mpr h
+
+def decoderTable : List ℕ :=
+  [2993155353253689176481146537402947624255349848014848,
+   5986310706507378352962293074805895248510699696029696,
+   11972621413014756705924586149611790497021399392059392,
+   23945242826029513411849172299223580994042798784118784,
+   47890485652059026823698344598447161988085597568237568,
+   95780971304118053647396689196894323976171195136475136,
+   182784350773071663600837271486656948428113121881790116,
+   155736813875619138440229288512672736942933188658282060,
+   766247770432944429179173513575154591809369561091801088,
+   167756030399587446977510715790477814232516611452291006,
+   66002352693524371309293625024385870923376773198843565,
+   856163802779080636467206623738317786893926654252932326,
+   176734541277152901350942053899935420582665814158990186,
+   182901037875988890159943787988352367040249429937665540,
+   93119793164236607237184248858166911026879334216017995,
+   122764371895918206129495460953363963355943126783968535,
+   38940563511706423007823798264594269069265831324864522,
+   20974716945734659169520168000423706703899728220980372,
+   910033211800944913310751926627929067281534274088861757,
+   766465185404868199889500017715368475547118164789551537,
+   895276784379462880789331485956843019279365281088317796,
+   56917968372669779820723018288774066649806642570975420,
+   883218405585740625299611684262659088418695488670622005,
+   57180136776433248275890312432870971823784965884830941,
+   92866913060140176935047913407613149271383175018441497,
+   141012315751634559160386674509018981583369585855202064,
+   886227780490846771859746964639195638234368794032773772,
+   111120213819511212251390825969253622522020467886086407,
+   131962605472042733053348476636817004393356149366848700,
+   802284776812870282257268370452531030507775309695573983,
+   802295865232415771262576976010135102489286621587840915,
+   149989870628511500599587976905550172945573281261562794,
+   113838062594415563665313887628211366153392005673043552,
+   945884865808523173377083708595194492871742488128641764,
+   3279220470280477056494835428413803064355820036070493,
+   149933331334722255840880887371213960654503524102486293,
+   886244746894339740643674092745729015976511561356532819,
+   928163904693992267909773628237126614550750212961226341,
+   21312463527607587984432071374213434307095255867874126,
+   874059809723527863400692687878179025516916882907713621,
+   781332269369885866336236493918942343996318800667879548,
+   141014282327236099329678767090396655916256483976674983,
+   802372206222931263177443838532703563791817977507308087,
+   96139161154544355098802761648579410820240446135394917,
+   12226335994300955765609085191942014799161469609083148,
+   185690576996699525075707319720092985866038195889414991,
+   83844997090421430456006582505819267897099144521837640,
+   167775822110577433021965030958442516431602346499566102,
+   140791905258874105141007044112471811763028397451764458,
+   12165104387700745790242868205643000207441112340968803,
+   77944530728246745843815769471106137620169056365203502,
+   954987189712552399250414426274208616417814659087887940,
+   24011142849613377713286509583044768621538639582553466,
+   126012428433475721511589349023194045824535243866360797,
+   24174532350916972657264451779124031436901420411855796,
+   105010069866906812766510648379765663535641273304547660,
+   766519988016529173558144546731539042533000702634652152,
+   431359146674410236714672241392314090778194310760649159697657763987456,
+   431359146674410344569652883459538387964036316480022073213075722814080,
+   431359146674411170678373077453068019546693690360357063871360454272450,
+   431359146674410287703762997810805406399933576056442873116311337044097,
+   431359146674411134958143315853970762717077251744773402773949576946150,
+   431359146674411152682911931672704957701561334240019534552394252135183,
+   431359146674410335652155862542769606256769891920307329485673923911715,
+   431359146674411024052072247949187589234667815427882802660947402767217,
+   431359146674411185681637423456544366512378609862989655594488735577728,
+   431359146674411188749346931801379111209621085837728422635992469795721,
+   431359146674411114002293257413148366238635355259410210836464527520887,
+   431359146674411188635357790297664235676484819970829609208681060675399,
+   431359146674410380636156866061970545494471941957198491105416454560501,
+   431359146674410374450223146771472707934566598123520303509452047873594,
+   431359146674411009158477594224362548794147220563248558933478161681693,
+   431359146674411042050263152039059447908886872916119286103465967495721,
+   431359146674411125918796277637951769436145542381915862525901586567837,
+   431359146674410272759979180445374862681054527157613185062517847875754,
+   431359146674410251936484045270478705347956394088391848033566072445380,
+   431359146674411143855934314566558413946608888263160543002632036812299,
+   431359146674410425627173374028861925194226988590070957312263681542268,
+   431359146674410389466572105154623385186230238993699433441276676461477,
+   431359146674411066028094101820205973913424565125912449167008141312869,
+   431359146674410290904894578593602697743703959207463215518476540290240,
+   431359146674410290869489789532318494153278402492960381473829586411997,
+   431359146674411143927464598039999064088897028767538376056352949872570,
+   431359146674411035959410694959126093986556252763672872805355605804823,
+   431359146674411179723694195121174722082066988802628893747095408103150,
+   431359146674411086984736410922328058123601475305765936979355089305245,
+   431359146674410389365618459411989262962803115104573997996155331528736,
+   431359146674410356496144984621798157310551738224371212524536125538501,
+   431359146674411128906011617644429792786076186255035798801127484138788,
+   431359146674410389669627121777872550576078622414165140455527180384836,
+   431359146674411143643727611312267999039509127504902202075238880288140,
+   431359146674411134985182876229405659238104527379625089331121604573476,
+   431359146674410266853744839129778348301452078495741214499405642047041,
+   431359146674410326697035084183971733761175380725556113036743540742049,
+   431359146674410245701196350964887808292270596234125595077089565172527,
+   431359146674411006254099889927989893608043522165960209102934050187059,
+   431359146674411167626265225120903023628507286151159443732885874353157,
+   431359146674410398452947362050042986418970794608290866859371311522439,
+   431359146674410296616248929596083232181493655258738160658691070328764,
+   431359146674410245949493659042705078745971981414797692943744016978396,
+   431359146674411080910656170607500451919868686530334112604306179496442,
+   431359146674411009259576401315333508417104511767424413893806094522066,
+   431359146674411107859838260720848135350704027195386158156513448381714,
+   431359146674411044935719108323297744148342168071831577143009456075811,
+   431359146674411006173817790444346647446076714511461415054411268676355,
+   431359146674411035895234559700357920209784958856085226601425310285718,
+   431359146674411065948292034636970450061101279059012714328788859625476,
+   431359146674410353659445540508707970536170923577908219261174885711357,
+   431359146674410410520629359482646016337682870743935471953425753672757,
+   431359146674410398682639202059002325760181287035724874797059752769099,
+   431359146674410305806652177241110463609036920991103607900390984435185,
+   431359146674410272757789603862115575137834395771752592837886172429352,
+   431359146674410245878532018410917779447319350139965955507323121977995,
+   431359146674411059916665210226253512239490540949060990071762386114091,
+   431359146674410296863479205653016477864789631211237275940722157470205,
+   124330809102446660538845562036705210025114037699336929360115994223289874253133343883264,
+   124330809102446660538845562036705270226195890877795800056717940983704895789616279460329,
+   124330809102446660538845562036706000438729357715511958064703570256784447811494319085255,
+   124330809102446660538845562036706051244608597805240138608982154844748515765648307352091,
+   124330809102446660538845562036706087322485206274604233049953012465716449892839000725073,
+   124330809102446660538845562036705329883453968455189507039305011857501839644652534577456,
+   124330809102446660538845562036706123045320054723396458396744975250003181552773428338348,
+   124330809102446660538845562036706141213735839750384572883168024339945581510217873562966,
+   124330809102446660538845562036705219045738718616275837614815361970994789630249366865990,
+   124330809102446660538845562036706009322324313275919786050873728558316371680581772098621,
+   124330809102446660538845562036705225041436586950239845296107398144968908671104746813374,
+   124330809102446660538845562036706042465262710176177919127573813959571304548375063775668,
+   124330809102446660538845562036705210286470777082343436469358893298772994742335370241145,
+   124330809102446660538845562036706131996255184192364258836633263955884136495045282104174,
+   124330809102446660538845562036705240240241911732653521734166774388113547673066696224375,
+   124330809102446660538845562036705347732802950886094778939771566668322257785477656391546,
+   124330809102446660538845562036705297150618144463880143591969022027735651322217284338922,
+   124330809102446660538845562036705979382300687509874748420855298185968003991917300322896,
+   124330809102446660538845562036706009362216930265105565891548575992549985054900455090280,
+   124330809102446660538845562036705338783636181551751375739683810397936860588824789582145,
+   124330809102446660538845562036705398781609246853508220060457031667125157862266797823905,
+   124330809102446660538845562036706125960212780136465711366528160401818794803326257216588,
+   124330809102446660538845562036705348023602052936077394589334563087065142980412874068622,
+   124330809102446660538845562036705347904870061836229475165317025831433501391446545647885,
+   124330809102446660538845562036705368791940411108388580705088992105149278965695663579140,
+   124330809102446660538845562036706141208361997241698642032761591449275285981335590203912,
+   124330809102446660538845562036706015379064786157780482933597461254763697429164457047407,
+   124330809102446660538845562036705239981539622686345214154270017223516363817230122159703,
+   124330809102446660538845562036705389870384299921332651875390682590375035053631740750146,
+   124330809102446660538845562036705380813953233759869204661490998018020859587475944531925,
+   124330809102446660538845562036705245985053419898921832659529439345650559281486111937035,
+   124330809102446660538845562036705240133382799632519487795486041728341308854086474497060,
+   124330809102446660538845562036705225341105835793386813584219733590728759102290856042666,
+   124330809102446660538845562036705219358626060940572959066484797293679823697260992455732,
+   124330809102446660538845562036706090258731211031414639525052709966696728928806451712516,
+   124330809102446660538845562036706132222012511468939936945071606122675649526382679492203,
+   124330809102446660538845562036706009365285039599026349686417891970986908730261439686584,
+   124330809102446660538845562036705317945853375328680381328926290258485314236848627219893,
+   124330809102446660538845562036706090255807830666451945128759144199117385387469547614522,
+   124330809102446660538845562036705237174628839217945547426598835413363698033124917766424,
+   124330809102446660538845562036706090146473652906120663448438606372379046851173353908153,
+   124330809102446660538845562036705296830497368113793992739109092898577717972538373484166,
+   124330809102446660538845562036705210277218273310302903728136584871434331166254936243326,
+   124330809102446660538845562036705326910837961682457316612766832677961506254442461962799,
+   124330809102446660538845562036705270077544471009100996794866809942012716265491807469022,
+   124330809102446660538845562036705308806304453873356763850038420295365928140982034195247,
+   124330809102446660538845562036706081102929801061401094740160453670791935189111767533904,
+   124330809102446660538845562036706102160070467523237105655160795989139473370660686737085,
+   124330809102446660538845562036706081105575438769879932521455733038924952695574054913815,
+   124330809102446660538845562036705368760524451396153842859236503827012306553989124525632,
+   124330809102446660538845562036706126156965067950940197744088036134436831928888577472409,
+   124330809102446660538845562036706039499642489827707999736399219730988198716498502071916,
+   124330809102446660538845562036705979376007834468346184908355688860736225655902905139476,
+   124330809102446660538845562036706117236177844027658279835220230308356163156083079256261,
+   124330809102446660538845562036706033398932591671213476463912784869371552571805932859274,
+   124330809102446660538845562036705296901155031526110807987043983752909329805116831508416,
+   124330809102446660538845562036705979435106256855215133325067466923483752927863445019586,
+   124330809102446660538845562036705329791842007635078597390190925071028013749049752750287,
+   124330809102446660970204708711115542520763292200475491374523735022140808102531775332352,
+   124330809102446660970204708711115542718060445671511611435261641682918682058462287636007,
+   124330809102446660970204708711115488919623371317877827052996692180404334712382748856155,
+   124330809102446660970204708711115488660533196242392989536776746585149802626113833431531]
+def dec (i : ℕ) := decoderTable.getD i 0
+
+def k0 : ℕ := 529615497503438686839728243131131398156312267244024
+def k1 : ℕ := 1051819311009511022296307038348501856867518239281197
+def k2 : ℕ := 1634431152380541094857848430164680171787778385615256
+def extras : List ℕ := [0,529615497503438686839728243131131398156312267244024,1051819311009511022296307038348501856867518239281197,1364766833921800022149445142067223094303396823159253,1634431152380541094857848430164680171787778385615256,1947006162945369443858205634890126033527866820221024,2458232251258772973784584874417740397506876510603701,2986744485596085475210326989169413672926882214987853]
+def extBits (s : Finset ℕ) :=
+  (if 168 ∈ s then k0 else 0) ^^^ (if 169 ∈ s then k1 else 0) ^^^ (if 170 ∈ s then k2 else 0)
+
+set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 4096 in
+lemma decoderCheck : ∀ x ∈ JC.D,
+    dec (loc 0 x) ^^^ dec (loc 1 x) ^^^ dec (loc 2 x) ^^^ dec (loc 3 x) =
+    unit x ^^^ extBits {x} := by decide +kernel
+
+lemma extMem (s : Finset ℕ) : extBits s ∈ extras := by
+  unfold extBits
+  split_ifs <;> decide +kernel
+
+lemma extBits_sum (s : Finset ℕ) (i : ℕ) :
+    (∑ x ∈ s, dig (extBits {x}) i) = dig (extBits s) i := by
+  have eq (t : Finset ℕ) (j b : ℕ) : dig (if j ∈ t then b else 0) i =
+      if j ∈ t then dig b i else 0 := by split <;> simp [digit_zero]
+  simp only [extBits,digit_xor,eq]
+  simp only [mem_singleton,sum_add_distrib,sum_ite_eq]
+
+lemma inverse {s : Finset ℕ} (hs : s ⊆ JC.D) (i : ℕ) :
+    (∑ j ∈ oddRows s, dig (dec j) i) =
+    (if i ∈ s then 1 else 0) + dig (extBits s) i := by
+  rw [transpose hs (fun j => dig (dec j) i)]
+  have e (x : ℕ) (hx : x ∈ s) :
+      (∑ g ∈ range 4, dig (dec (loc g x)) i) = dig (unit x) i + dig (extBits {x}) i := by
+    have h := congrArg (fun t => dig t i) (decoderCheck x (hs hx))
+    simp only [digit_xor] at h
+    simpa [sum_range_succ] using h
+  rw [sum_congr rfl e,sum_add_distrib,extBits_sum]
+  simp only [digit_unit,sum_ite_eq']
+
+lemma zeroInv {s : Finset ℕ} (hs : s ⊆ JC.D) (hz : (oddRows s).card = 0) :
+    s = decode (extBits s) := by
+  apply decode_of hs
+  intro i
+  have h := inverse hs i
+  rw [card_eq_zero.mp hz,sum_empty,eq_comm, CharTwo.add_eq_zero] at h
+  exact h.symm
+
+lemma dualInv {s : Finset ℕ} (hs : s ⊆ JC.D) {i j : ℕ} (ne : i ≠ j) (he : oddRows s = {i,j})
+    (k : ℕ) :
+    dig (dec i ^^^ dec j ^^^ extBits s) k = if k ∈ s then 1 else 0 := by
+  have h := inverse hs k
+  rw [he,sum_pair ne] at h
+  rw [digit_xor,digit_xor,h,add_assoc,CharTwo.add_self_eq_zero,add_zero]
+
+def wt (n : ℕ) := ((List.range 171).filter fun i => n.testBit i).length
+
+lemma weight (n : ℕ) : (decode n).card = wt n := by
+  unfold wt
+  rw [← List.toFinset_card_of_nodup (List.nodup_range.filter _),List.toFinset_filter,List.toFinset_range]
+  rfl
+
+lemma both (a b : ℕ) : decode a ∩ decode b = decode (a &&& b) := by
+  ext
+  simp [decode,Nat.testBit_and]
+  tauto
+
+def candidates : List ℕ :=
+  (List.range 177).flatMap fun j =>
+    ((List.range j).filter fun i => dec i ^^^ dec j < 2^171).flatMap fun i =>
+      extras.map fun m => dec i ^^^ dec j ^^^ m
+
+lemma costTwo {s : Finset ℕ} (hs : s ⊆ JC.D) (h : (oddRows s).card = 2) :
+    ∃ a ∈ candidates, s = decode a := by
+  obtain ⟨i,j,hij,he⟩ := card_eq_two.mp h
+  obtain ⟨i,j,hij,he⟩ : ∃ i j : ℕ, i < j ∧ oddRows s = {i,j} := by
+    rcases hij.lt_or_gt with hl|hl
+    · exact ⟨i,j,hl,he⟩
+    · exact ⟨j,i,hl,he.trans (pair_comm _ _)⟩
+  have hj : j < 177 := by
+    have hmem : j ∈ oddRows s := by rw [he]; simp
+    exact mem_range.mp (mem_filter.mp hmem).1
+  have eq := dualInv hs hij.ne he
+  have b : ∀ a ∈ extras, a < 2^171 := by decide +kernel
+  have bd : dec i ^^^ dec j < 2^171 := by
+    apply Nat.lt_pow_two_of_testBit
+    intro t ht
+    have h' := eq t
+    have nt : t ∉ s := fun hm => (mem_range.mp (hs hm)).not_ge ht
+    rw [ite_eq_right_iff.mpr (by tauto),dig,Nat.testBit_xor,
+      Nat.testBit_eq_false_of_lt ((b _ (extMem s)).trans_le
+        (Nat.pow_le_pow_right (by decide) ht))] at h'
+    simpa using h'
+  refine ⟨_, ?_,decode_of hs eq⟩
+  exact List.mem_flatMap.mpr ⟨j,List.mem_range.mpr hj,List.mem_flatMap.mpr
+    ⟨i,List.mem_filter.mpr ⟨List.mem_range.mpr hij,decide_eq_true bd⟩,
+      List.mem_map.mpr ⟨_,extMem s,rfl⟩⟩⟩
+
+def z0 : ℕ := 1051819311009511022296307038348501856867518239281197
+def z1 : ℕ := 2986744485596085475210326989169413672926882214987853
+def z2 : ℕ := 1947006162945369443858205634890126033527866820221024
+
+lemma kernels : ∀ a ∈ extras, (wt a = 90 → a = z0) ∧
+    (wt a = 86 → a = z1) ∧ (wt a = 80 → a = z2) := by decide +kernel
+
+lemma conf : wt (z0 &&& z1) ≠ 46 ∧ wt (z0 &&& z2) ≠ 40 ∧
+    wt (z1 &&& z2) ≠ 43 := by decide +kernel
+
+def fits (k w r : ℕ) :=
+  candidates.filter fun a => decide (wt a = w ∧ wt (a &&& k) = r)
+
+def reject (k u v w i j : ℕ) : Prop :=
+  ∀ a ∈ fits k u i, ∀ b ∈ fits k v j,
+    wt (a &&& b) = w → wt (a &&& b &&& k) ≠ 22
+
+set_option maxRecDepth 5000 in
+set_option maxHeartbeats 12000000 in
+lemma incompatible : reject z0 86 80 43 46 40 ∧ reject z1 90 80 40 46 43 := by
+  unfold reject
+  decide +kernel
+
+lemma ruleOut {k u v w i j : ℕ} (bad : reject k u v w i j)
+    {s t : Finset ℕ} (hs : s ⊆ JC.D) (ht : t ⊆ JC.D)
+    (cs : (oddRows s).card = 2) (ct : (oddRows t).card = 2)
+    (su : s.card = u) (tv : t.card = v)
+    (si : (s ∩ decode k).card = i) (tj : (t ∩ decode k).card = j)
+    (sw : (s ∩ t).card = w) (st : (s ∩ t ∩ decode k).card = 22) : False := by
+  obtain ⟨a,ha,rfl⟩ := costTwo hs cs
+  obtain ⟨b,hb,rfl⟩ := costTwo ht ct
+  simp only [both,weight] at su tv si tj sw st
+  exact bad _ (List.mem_filter.mpr ⟨ha,decide_eq_true ⟨su,si⟩⟩)
+    _ (List.mem_filter.mpr ⟨hb,decide_eq_true ⟨tv,tj⟩⟩) sw st
+
+lemma lower {s t v : Finset ℕ} (hs : s ⊆ JC.D) (ht : t ⊆ JC.D) (hv : v ⊆ JC.D)
+    (cs : s.card = 90) (ct : t.card = 86) (cv : v.card = 80)
+    (cst : (s ∩ t).card = 46) (csv : (s ∩ v).card = 40) (ctv : (t ∩ v).card = 43)
+    (cstv : (s ∩ t ∩ v).card = 22) :
+    4 ≤ (oddRows s).card + (oddRows t).card + (oddRows v).card ∧
+      (0 < (oddRows v).card → 6 ≤ (oddRows s).card + (oddRows t).card + (oddRows v).card) := by
+  have hz {u} (h : u ⊆ JC.D) (e : (oddRows u).card = 0) :
+      (u.card = 90 → u = decode z0) ∧ (u.card = 86 → u = decode z1) ∧
+      (u.card = 80 → u = decode z2) := by
+    have r := zeroInv h e
+    obtain ⟨h0,h1,h2⟩ := kernels _ (extMem u)
+    have w := congrArg Finset.card r
+    rw [weight] at w
+    exact ⟨fun h' => r.trans (congrArg decode (h0 (w.symm.trans h'))),
+      fun h' => r.trans (congrArg decode (h1 (w.symm.trans h'))),
+      fun h' => r.trans (congrArg decode (h2 (w.symm.trans h')))⟩
+  have f0 (h : (oddRows s).card = 0) : 0 < (oddRows t).card ∧ 0 < (oddRows v).card ∧
+      ¬((oddRows t).card = 2 ∧ (oddRows v).card = 2) := by
+    rw [(hz hs h).1 cs] at cst csv cstv
+    refine ⟨Nat.pos_of_ne_zero fun e => conf.1 ?_,Nat.pos_of_ne_zero fun e => conf.2.1 ?_,?_⟩
+    · rwa [(hz ht e).2.1 ct,both,weight] at cst
+    · rwa [(hz hv e).2.2 cv,both,weight] at csv
+    · rintro ⟨h₁,h₂⟩
+      exact ruleOut incompatible.1 ht hv h₁ h₂ ct cv
+        (by rwa [inter_comm]) (by rwa [inter_comm]) ctv (by simpa only [inter_assoc,inter_left_comm,inter_comm] using cstv)
+  have f1 (h : (oddRows t).card = 0) : 0 < (oddRows v).card ∧
+      ¬((oddRows s).card = 2 ∧ (oddRows v).card = 2) := by
+    rw [(hz ht h).2.1 ct] at cst ctv cstv
+    refine ⟨Nat.pos_of_ne_zero fun e => conf.2.2 ?_,?_⟩
+    · rwa [(hz hv e).2.2 cv,both,weight] at ctv
+    · rintro ⟨h₁,h₂⟩
+      exact ruleOut incompatible.2 hs hv h₁ h₂ cs cv cst
+        (by rwa [inter_comm]) csv (by simpa only [inter_assoc,inter_left_comm,inter_comm] using cstv)
+  obtain ⟨a,ha⟩ := parity hs
+  obtain ⟨b,hb⟩ := parity ht
+  obtain ⟨c,hc⟩ := parity hv
+  by_cases e : (oddRows s).card = 0
+  · have := f0 e
+    omega
+  by_cases e' : (oddRows t).card = 0
+  · have := f1 e'
+    omega
+  omega
+
+def primes : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769,773,787,797,809,811,821,823,827,829,839,853,857,859,863,877,881,883,887,907,911,919,929,937,941,947,953,967,971,977,983,991,997,1009,1013,1019]
+def p (j : ℕ) := primes.getD j 0
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma ps : primes.Nodup ∧ primes.length = 171 ∧
+    (∀ a ∈ primes, 2 ≤ a ∧ a < 1020 ∧ Nat.minFac a = a) ∧
+    ((List.range 1020).filter (fun x => 2 ≤ x && sieve x)).length = 171 ∧
+    (∀ j ∈ JC.D, p j ∈ primes ∧ (primes.filter fun a => decide (a < p j)).length = j) := by
+  decide +kernel
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma pData {j} (hj : j ∈ JC.D) :
+    (p j).Prime ∧ p j < 1020 ∧ Nat.nth Nat.Prime j = p j := by
+  obtain ⟨hn,hl,hp,hb,hj'⟩ := ps
+  have ah {x} (hx : x ∈ primes) : x.Prime ∧ x < 1020 := by
+    obtain ⟨h₁,h₂,h₃⟩ := hp _ hx
+    exact ⟨Nat.prime_def_minFac.mpr ⟨h₁,h₃⟩,h₂⟩
+  obtain ⟨hm,he⟩ := hj' j hj
+  obtain ⟨h₁,h₂⟩ := ah hm
+  have hall : primes.toFinset = (range 1020).filter Nat.Prime := by
+    refine eq_of_subset_of_card_le ?_ ?_
+    · intro x hx
+      obtain ⟨h,h'⟩ := ah (List.mem_toFinset.mp hx)
+      exact mem_filter.mpr ⟨mem_range.mpr h',h⟩
+    · rw [List.toFinset_card_of_nodup hn,hl,← hb]
+      apply le_trans _ (List.toFinset_card_le _)
+      apply card_le_card
+      intro x hx
+      obtain ⟨ha,h⟩ := mem_filter.mp hx
+      exact List.mem_toFinset.mpr (List.mem_filter.mpr
+        ⟨List.mem_range.mpr (mem_range.mp ha),by simp [sift h,h.two_le]⟩)
+  have hc : Nat.count Nat.Prime (p j) = j := by
+    rw [Nat.count_eq_card_filter_range]
+    refine Eq.trans ?_ he
+    rw [← List.toFinset_card_of_nodup (hn.filter _),
+      ←List.filter_toFinset,hall]
+    apply congrArg Finset.card
+    ext i
+    simp only [mem_filter,mem_range]
+    exact ⟨fun h => ⟨⟨h.1.trans h₂,h.2⟩,h.1⟩, fun h => ⟨h.2,h.1.2⟩⟩
+  exact ⟨h₁,h₂, by simpa only [hc] using Nat.nth_count h₁⟩
+
+lemma qBound (x) (hx : x ∈ JC.D) : 1020 < LightCuts.q x := by
+  exact lt_trans (by decide : 1020 < 8407) (LightCuts.pOk x hx).1
+
+def tags : ℕ := 17409504804359900862840103404494549573366709652432721589536415972473912489843799279844615518770304864382986848839382583815882526313678398066627586622952457
+def tag (x : ℕ) := (tags >>> (3*x)) % 8
+def cls (i : ℕ) := JC.D.filter fun x => (tag x).testBit i
+def slice (i : ℕ) := (cls i).image LightCuts.q
+def classify (f : ℕ → ℕ) (i : ℕ) := JC.D.filter fun x => f x ∈ slice i
+
+def pattern (s t u : Finset ℕ) :=
+    s.card = 90 ∧ t.card = 86 ∧ u.card = 80 ∧
+    (s ∩ t).card = 46 ∧ (s ∩ u).card = 40 ∧ (t ∩ u).card = 43 ∧ (s ∩ t ∩ u).card = 22
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma tag_pattern : pattern (cls 0) (cls 1) (cls 2) := by
+  unfold pattern
+  decide +kernel
+
+def read (p : ℕ) (l : List ℕ) :=
+  l.foldr (fun x r => (if p^(LightCuts.q x/2) % LightCuts.q x = 1 then 0 else tag x) ^^^ r) 0
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma readCert : ∀ j ∈ JC.D,
+    read (p j) (List.range 171) = (if 168 ≤ j then unit (j-168) else 0) := by
+  decide +kernel
+
+lemma cls_sub (i : ℕ) : cls i ⊆ JC.D := filter_subset _ _
+lemma sl_sub (i : ℕ) : slice i ⊆ rowset := by
+  rw [←LightCuts.imageQ]
+  exact image_mono _ (cls_sub i)
+lemma cl_sub (f : ℕ → ℕ) (i) : classify f i ⊆ JC.D := filter_subset _ _
+
+lemma patMap {f : ℕ → ℕ} (hi : Set.InjOn f (↑JC.D : Set ℕ)) {s t v : Finset ℕ}
+    (hs : s ⊆ JC.D) (ht : t ⊆ JC.D) (hv : v ⊆ JC.D) :
+    pattern (s.image f) (t.image f) (v.image f) ↔ pattern s t v := by
+  have ca (u : Finset ℕ) (hu : u ⊆ JC.D) : (u.image f).card = u.card :=
+    card_image_of_injOn (hi.mono hu)
+  have ir {u w : Finset ℕ} (hu : u ⊆ JC.D) (hw : w ⊆ JC.D) :
+      (u ∩ w).image f = u.image f ∩ w.image f :=
+    image_inter_of_injOn _ _ (hi.mono (Set.union_subset hu hw))
+  have ii {u w : Finset ℕ} (hu : u ⊆ JC.D) : u ∩ w ⊆ JC.D :=
+    Subset.trans inter_subset_left hu
+  unfold pattern
+  rw [ca _ hs, ca _ ht, ca _ hv, ← ir hs ht, ← ir hs hv, ← ir ht hv, ← ir (ii hs) hv,
+    ca _ (ii hs), ca _ (ii hs), ca _ (ii ht), ca _ (ii (ii hs))]
+
+lemma slicePat : pattern (slice 0) (slice 1) (slice 2) :=
+  (patMap LightCuts.distinct (cls_sub _) (cls_sub _) (cls_sub _)).mpr tag_pattern
+
+lemma class_image {f : ℕ → ℕ} (hf : JC.D.image f = rowset) (i : ℕ) :
+    (classify f i).image f = slice i := by
+  unfold classify
+  rw [← filter_image (p := fun x => x ∈ slice i), hf]
+  ext a
+  simp only [mem_filter]
+  exact and_iff_right_of_imp (fun h => sl_sub i h)
+
+lemma tagPat {f : ℕ → ℕ} (hf : JC.D.image f = rowset) (hi : Set.InjOn f (↑JC.D : Set ℕ)) :
+    pattern (classify f 0) (classify f 1) (classify f 2) := by
+  apply (patMap hi (cl_sub _ _) (cl_sub _ _) (cl_sub _ _)).mp
+  simpa only [class_image hf] using (show pattern (slice 0) (slice 1) (slice 2) from slicePat)
+
+lemma dig_read {j} (hj : j ∈ JC.D) (i : ℕ) (l : List ℕ)
+    (hl : ∀ x ∈ l, x ∈ JC.D) (hn : l.Nodup) :
+    dig (read (p j) l) i =
+    ∑ x ∈ l.toFinset, if (tag x).testBit i then (bit (LightCuts.q x) j : K) else 0 := by
+  obtain ⟨hp,hb,he⟩ := pData hj
+  induction l with
+  | nil => simp [read, digit_zero]
+  | cons x l ih =>
+    have hx := hl _ (List.mem_cons_self ..)
+    have hq := (mem_filter.mp (LightCuts.points x hx).2).2.2.1
+    have ht := power_criterion hp (hb.trans (qBound _ hx)) hq
+    obtain ⟨hnx,hnl⟩ := List.nodup_cons.mp hn
+    rw [List.toFinset_cons,sum_insert (by simpa using hnx)]
+    change dig ((if p j ^ (LightCuts.q x / 2) % LightCuts.q x = 1 then 0 else tag x) ^^^
+      read (p j) l) i = _
+    rw [digit_xor,ih (fun _ h => hl _ (List.mem_cons_of_mem x h)) hnl]
+    congr 1
+    unfold bit
+    simp only [he,ht]
+    split <;> simp [dig]
+
+lemma dual {j} (hj : j ∈ JC.D) (i : ℕ) :
+    (∑ x ∈ slice i, (bit x j : K)) = if j = 168+i then 1 else 0 := by
+  rw [slice,sum_image (LightCuts.distinct.mono (cls_sub i)),cls,sum_filter]
+  have h := dig_read hj i (List.range 171)
+    (by intro x hx; simpa [JC.D] using hx) List.nodup_range
+  rw [List.toFinset_range,readCert j hj] at h
+  refine h.symm.trans ?_
+  split
+  · rw [digit_unit]
+    split <;> split <;> first | rfl | exfalso; omega
+  · rw [digit_zero,ite_eq_right_iff.mpr (by intro h; omega)]
+
+lemma fee_bit {s : Finset ℕ} (hs : s ⊆ JC.D) (i : ℕ) :
+    (∑ q ∈ slice i, ((∑ j ∈ s, bit q j : ℕ) : K)) = if 168+i ∈ s then 1 else 0 := by
+  simp only [Nat.cast_sum]
+  rw [sum_comm,sum_congr (s₁:=s) rfl (fun j hj => dual (hs hj) i),sum_ite_eq']
+
+lemma fee_cut {s : Finset ℕ} (hs : s ⊆ JC.D) (i : ℕ) :
+    ((slice i ∩ LightCuts.cut s).card : K) = if 168+i ∈ s then 1 else 0 := by
+  have h := fee_bit hs i
+  simp only [cast_mod] at h
+  rw [sum_boole] at h
+  have he : slice i ∩ LightCuts.cut s = (slice i).filter fun q => Odd (∑ j ∈ s, bit q j) := by
+    ext x
+    simp only [LightCuts.cut,mem_inter,mem_filter]
+    exact ⟨fun h => ⟨h.1,h.2.2⟩,fun h => ⟨h.1,sl_sub i h.1,h.2⟩⟩
+  rwa [he]
+
+lemma fee_at {f : ℕ → ℕ} (hf : JC.D.image f = rowset) (hi : Set.InjOn f (↑JC.D : Set ℕ))
+    {u s : Finset ℕ} (hu : u ⊆ JC.D) (hs : s ⊆ JC.D)
+    (hc : LightCuts.cut s = u.image f ∨ LightCuts.cut s = rowset \ u.image f)
+    (i : ℕ) (he : Even (slice i).card) :
+    168+i ∈ s ↔ Odd ((classify f i).filter fun x => x ∈ u).card := by
+  have h := fee_cut hs i
+  have q : ((slice i ∩ u.image f).card : K) = if 168+i ∈ s then 1 else 0 := by
+    rcases hc with h₁|h₁
+    · rwa [h₁] at h
+    rw [h₁,←inter_sdiff_assoc,inter_eq_left.mpr (sl_sub i)] at h
+    apply Eq.trans _ h
+    apply CharTwo.add_eq_zero.mp
+    rw [←Nat.cast_add,card_inter_add_card_sdiff,ZMod.natCast_eq_zero_iff]
+    exact even_iff_two_dvd.mp he
+  rw [←class_image hf i, ← image_inter_of_injOn _ _ (hi.mono (Set.union_subset (cl_sub f i) hu)),
+    card_image_of_injOn (hi.mono (show classify f i ∩ u ⊆ JC.D from
+      Subset.trans inter_subset_left (cl_sub f i))),cast_mod] at q
+  rw [filter_mem_eq_inter]
+  split_ifs at q <;> simp_all
+
+def fee (s : Finset ℕ) := (s ∩ {168,169,170}).card
+
+lemma fee_eq (s : Finset ℕ) :
+    fee s = (if 168 ∈ s then 1 else 0) + (if 169 ∈ s then 1 else 0) +
+      (if 170 ∈ s then 1 else 0) := by
+  unfold fee
+  rw [inter_comm, ← filter_mem_eq_inter, card_filter]
+  rw [sum_insert (by decide),sum_insert (by decide),sum_singleton,add_assoc]
+
+def feasible (r : Bool) (b : ℕ) :=
+  ∃ (f : ℕ → ℕ) (M : Finset ℕ → Finset ℕ),
+    JC.D.image f = rowset ∧ (∀ i ∈ JC.D, ∀ j ∈ JC.D, f i = f j → i = j) ∧
+    (∀ U ∈ JC.H, M U ⊆ JC.D ∧
+      (LightCuts.cut (M U) = U.image f ∨ LightCuts.cut (M U) = rowset \ U.image f)) ∧
+    (JC.H.image M).card = 177 ∧
+    (r = true → ∃ U ∈ JC.H, 170 ∈ M U) ∧
+    (∑ U ∈ JC.H, fee (M U)) ≤ b
+
+lemma required {r b} (h : feasible r b) : 4 ≤ b ∧ (r = true → 6 ≤ b) := by
+  obtain ⟨f,M,hf,hin,hm,_,hr,hb⟩ := h
+  have hi : Set.InjOn f (↑JC.D : Set ℕ) := fun _ hx _ hy => hin _ hx _ hy
+  have htag (i : ℕ) (e : Even (slice i).card) :
+      lines.filter (fun j => 168+i ∈ M (JC.row j)) = oddRows (classify f i) := by
+    apply filter_congr
+    intro j hj
+    have ha : JC.row j ∈ JC.H := by rw [JC.H_image];exact mem_image.mpr ⟨j,hj,rfl⟩
+    exact fee_at hf hi (LightCuts.sub j) (hm _ ha).1 (hm _ ha).2 i e
+  obtain ⟨s0,s1,s2,_⟩ := slicePat
+  have h0 := htag 0 (by rw [s0]; decide)
+  have h1 := htag 1 (by rw [s1]; decide)
+  have h2 := htag 2 (by rw [s2]; decide)
+  norm_num only at h0 h1 h2
+  rw [JC.H_image, sum_image JC.row_injective] at hb
+  simp only [fee_eq,sum_add_distrib,sum_boole,Nat.cast_id] at hb
+  unfold lines at h0 h1 h2
+  rw [h0,h1,h2] at hb
+  obtain ⟨a,c,d,x,y,z,w⟩ := tagPat hf hi
+  obtain ⟨l4,l6⟩ := lower (cl_sub _ _) (cl_sub _ _) (cl_sub _ _) a c d x y z w
+  refine ⟨l4.trans hb,fun h => (l6 ?_).trans hb⟩
+  obtain ⟨U,hU,ht⟩ := hr h
+  rw [JC.H_image] at hU
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp hU
+  rw [←h2]
+  exact card_pos.mpr ⟨j,mem_filter.mpr ⟨hj,ht⟩⟩
+
+def packed (r : Bool) : ℕ := if r then 3648892525292216190464642957955689192341250961456135292986482415541233970986780455563057601891571661909880753721386539010206734336006406702534446393745194175107623915646298145298102176281879628012990838976028796954566798160235601779691309552853988752829155001479101320682031688238614947316259026507097418597321866658419489478882789156318144433816838146700429526455989853598822278212256431625682066570177990912331084376219494938256207392351946281550498060293851522810178397624456446704299151036014587141623106777702636103641980094105636353425066140559126757029588859215133032847886398100654862004733789691256242566178768783683295731031400111836563520633759018977681183459913050997450792840449922584249152715501355711337053984828697877289095389593944386313885548531988676215 else 3783451002235020544870609995569304050699408309174006382647762435600818273601846514501213318941787669212249518321540761025638107162633161650789538548807424396233780790579087023398356931797073507473914387818450692801895451487644699519309244467462724109878205832988146596668352579533329877693413016352870548792580530077816219903883661483173740454351065737478124028469435891700809961253149850007920077237494832067931853471460110116268317743809246256732774363693889253752313144470775602622084834544824468011227151363647308304641503921910172583320924222964866588630359909372814550746710623647262311113512153491946863567466710507464304382188509092144175511089671518582231237988070357440257998535659396218308318713068147345315689595079689960270773621474102572014434076667239579255
+
+def fm (r : Bool) (x : ℕ) := (packed r >>> (15*x)) % 32768
+
+def tableA : List ℕ :=
+  [151605156295664798481862404838953892432719792204197189,
+   74113755427218415690779744085742378981586932126973272,
+   150846194382564848383151666308442325280336060302452989,
+   116824450476550640401207239408817565805391670897230068,
+   147306063978365694757312920973374047874243378340604966,
+   75283704281934252702409927072324115666596316245911628,
+   70505010880658720859860807332830172262646750218939810,
+   118576601493894760738749808062139366648868091652673986,
+   36089441068396561602552672796698752257173336288203738,
+   44976802958035038385237353406744381982749011372161025,
+   11469582901648037746025239539640524477550204719476747,
+   41529786028397827232758078044283947712991634441323006,
+   128121866215650126953451862096566209480943588548477564,
+   63186931581852870493211818163876829887334605452597047,
+   114156257832129949346124423511029415402093994472201190,
+   9382203807044366833658278724425224734108339893900813,
+   130510406429111980930448958429764320522192114708023679,
+   1720838788075059520955570693567379830407231815544054,
+   40976912114798687385136776471426400709952812831915157,
+   122337701877019060684705171156411640671465702964394695,
+   71955221852666279122824210372077560787257930081401630,
+   46258139713380154266824250941077385767578342694521733,
+   73363306421261876000728972158553273973213504539764678,
+   155151436200892373770576845653647285144931318927833675,
+   68359041802328260584808002200486976272189890209204976,
+   66630321296737829456581898137410070505467473005615852,
+   4531723897476609765565695265489630159429897156392769,
+   10374132657049362213897998913089156763216476186375365,
+   65820202693553102536864810205272492176852134491452870,
+   37202029587244886039227403996307342982439337456506810,
+   37286875378451907039411531487573631643936687955579999,
+   149981493126321579618208292760535301827890773901164464,
+   79425088627236998618740235293355244550539852664651545,
+   189249175054642198531364422023808122790070677914260118,
+   4472794032472590535441795900402418186257456190684717,
+   114249734790241346852918325468261166793099685488981478,
+   113506434724500001926053007444246331711053514163428388,
+   8700470703944345697764921201418369428831876610578342,
+   5770447474400746634907840089831975899557699519987940,
+   214540076595623555273008406029933454459547657098008,
+   131049042173637326810086401334094992487826279564899852,
+   182422592288646993998356102219853885526448982048446790,
+   188115303697063129062751124176985356537724172981635265,
+   36740587820270636118077406704820212722355182043283399,
+   36183088959595436561890582023841163212576992862266013,
+   38155084469191590036042329455358518387462865877074804,
+   184809962433453135774370185258036367494910425411663978,
+   109893212277297979347018815000169543547028174893678110,
+   144181887541915864380410269832366388727612461541106054,
+   126909333736945593210162288924761664118810354214321437,
+   184314756664923306544884876052492892520209442293037152,
+   81457224399308800696181906276223801886191582853144988,
+   125285444103187567464805286386094357896382975995304605,
+   81507289871223402836236194304606019952647642173538920,
+   11126142498153121788885886010364229825681882905481903,
+   64862173821364115796193065112352738708019111363726451,
+   147529565052261352019962268505068967964611142645654591,
+   114388277514237619763547995583786428687482151810985439,
+   82547459013745196507436243290049002028238308815705645,
+   119269649157421135659110414229934956611861829945075515,
+   183833084969322929317739568106157135647144691125330291,
+   148168288604568498693940547319946507837963471941668607,
+   119703465912213972253375857741724938247679239637047720,
+   9070529070321259985591372069409593289292463396143569,
+   40044181638589632877114674247798573153019921999004695,
+   76109964527679412111585935988044870335331624366567734,
+   185577250737215027359765210643017000908491528448998068,
+   152209116310507387155026508978616080779446259835757215,
+   145998769928390828517617087246736044966929636317929533,
+   154685337424767665922498046534248147326021086529548323,
+   2144635832876939750987287601730827552231504207813012,
+   2849072858786119563865701302566687113558107626815491,
+   187783053978426109909911592487006004675844472661852140,
+   149731408955263432609085192404820738229419781588108681,
+   73701605073615278183190764408899984921610761479009472,
+   189846605234985851844850259029288824751452951085640840,
+   1134986085756285902807523484609485943566758066397998,
+   76156065493814269493357864783859729771919033796349553,
+   41775881392971339795835926766250795580576514314242369,
+   79796967291788771695818893464502972387381334975091255,
+   117598521102019977494098166694280573866923981193521931,
+   42835580808755872228622412001836267164588194790238026,
+   3060145748956326061518794495465274904990719899775090,
+   113620228775345001200312776274908923483622409619305162,
+   130883337483215726426877366729564141969854323259171026,
+   190601251432182303192172366857459453521050006736753085,
+   108610252787568339174986040489533234542401521867417697,
+   37550529074498234076785851942135950578094309833314526,
+   187244407210149279032940945657087591713507312810460194,
+   121846028720171473211641186570459959911850365648752863,
+   65067261292157108994940084216130006788156165851000274,
+   68093736279208126884010383134873842894234641037203746,
+   185690543727942211080820707233118117784505744223864891,
+   151830408828384053345663571264209607201797855009069985,
+   3773762915624856198438571833746610759126184563855862,
+   62532452172783311576435824963183611524141300399347091,
+   60890816684804511423486040707903848276447513115188857,
+   124963402901000349529412268082156957817319208068995077,
+   71388568907668998371796630396172930279528292172916234,
+   122075375829708272537877674575250437282743869042896032,
+   113100022128656897858562245716508950753622364253795357,
+   183863970173275811096238457871921006267622708193660212,
+   74204107044895670776073458637096993887076063828533202,
+   43849619618563739689410847748400153341829990647595585,
+   130132845461841322709929242844121613382407892145357932,
+   154498253606935498539525818568505005590518339011602035,
+   65960846871979585645737913626683847090800947853677717,
+   154626477514566158584506201395985779376832685012088744,
+   61873256996181729927952884179229972515316641821474961,
+   44725684623561166385206609001310272852041792581249351,
+   47229749438043400273412098141730176356260715088234885,
+   154049953154707892681102999089259387454618509157181606,
+   179654868743640059374555895505267156048263963405143961,
+   74795714980764714404173337784307641819499731413663402,
+   116559864771616170339008550863382108939824194383597460,
+   147732410305511659812595655354428222701067265285461486,
+   128324183030364910832521630553301814677507336441541425,
+   6333323192767197679916981473274196673899678816595950,
+   126262032333620143997019267929896406899507554867489506,
+   152877449169317271989832173425033345251480340577641983,
+   149081156324209413562635383397909742640762292839680367,
+   127007930420375864613739253310546032354313565852983206,
+   154439243317158447110397077904221685105986066156016583,
+   78717772975407884549544036365270685595819087486156802,
+   38358056003721222673987535453697491981608102049508919,
+   815014209067428068462383910368002173772867287467003,
+   75592570128466507271622115509213206430596496952217375,
+   68490876859192029339619559393540866863562808840490990,
+   186805461887508385897747351541695733290998480342160443,
+   118773678530574877632558755142649058388156255323818809,
+   151757277846984567297212079243593292849595859062630135,
+   116580083082501567110185466062505574533533229898069694,
+   62468434652676891181668612893858608311407885780113932,
+   130452473974273352039915018227795332068531328478432814,
+   83650102251766843287744287842477031556402935650730747,
+   185959067981579592915947184317418468614551995068965654,
+   65497695182190387283404323191719813527174474661778245,
+   183937031922493316313495989707191032383992216762493769,
+   114492943248008485040102998654998777224719883044305675,
+   184958321158596682091830826116879454835954326208139474,
+   43550347785410797661846578520308733766060557661301114,
+   115346991208036092606837808789522725534450100637358687,
+   43466400636668655601773058462130675874140082072267006,
+   112045795165653304963609252667684542547497344471438431,
+   119078066503763100586633392736652591879597724224053835,
+   65136456620442312432658929362136784046080239033637128,
+   189083323959996205626530346149618811651068158754119783,
+   66362317487169994596062603171789940386475799197182137,
+   77346212543349444507880401810097523321791949237769110,
+   112268442234322700595508290519366973692152988681087723,
+   43531071725418412125314823250017460619269308559590064,
+   79141722755079399149992425280421061831860921536231351,
+   71157215567617207633614103790041431527659271590622212,
+   147871013704797855720098262956892740895799561962175273,
+   149867422640409145125997682461661990840555347052853458,
+   2370146010969391663792277063347764935635935313000920,
+   82948039603006556621291456210699455397735535097595149,
+   109324330098185709245923895709400438657694780928257457,
+   3740459552577599835505690432615111063740864892462353,
+   82721359055692278764920512900531439021161759612987235,
+   61500250833552501327008878498474368875413778302362208,
+   117336630875901467148480014327030637032125083653740188,
+   82545661050848622483658173102224831827263627961977539,
+   79482932470509226727946332173152169786939448006017722,
+   71465254371833107334196057347486274431595249317054855,
+   183690014941128044534239219941199893831243845391177786,
+   182925843441277506079761455386771019977655931880763429,
+   0,
+   8256,
+   2854495406679567694675225905359903237251006464,
+   0,
+   98681812106502367555416367819176898563083731906295675]
+
+def tableB : List ℕ :=
+  [36211009909999937161379317300512526916023496589731242,
+   60126600612077011185316877591779356249966278912581516,
+   40747838678453395796460287283416600953545740559646521,
+   153624604837128938570071419080104894609071221595785074,
+   190349377632934703480325923624455125056416472522762735,
+   9237272748808819646909820819845423277242269430533931,
+   128218062149360003364977690320062868211474167586898550,
+   70283204991798459669017817282099285137835899855795050,
+   117225918179392275719878050490451306615454960231267419,
+   108999045710600956459673200878104522229925075024166807,
+   125075910254451282873282713526237335006111058854590773,
+   40181394561754544696922368877541855313631997047385077,
+   3748239639473909354414655874295074310821481111184222,
+   187504422475608752262744352614699421641287305724295196,
+   66165109442809564554388252870529670906005659476042728,
+   107845859393624190700149721868966044133711606417994910,
+   8333021121145307371401983122654925720640519471782663,
+   151351830096955091113719027639811368829129184078149054,
+   46439087372005015628419174268234999958972272316016182,
+   80202255386308855938895260669788043614784597085550664,
+   119561909374959389784933050643326173272860307854320008,
+   153199425810093062099409989464272292242379844877985155,
+   40014130477930146157371091348180124940130641483667506,
+   117234851974313022201449852186952893330520072324713057,
+   114055412708170203953511251794358029079069901312817533,
+   8658653312106732406371369521442281413332999603192655,
+   151775720114406092192350222831040913447030419293495187,
+   117754642696987458143856096735673276972014900475369204,
+   66914328515853923289432151138683093382833713459971423,
+   64138509589906663991260509294596477084531714310978981,
+   76316123974127893798554952218478113623056335590606664,
+   37073066104956916404079441992404450848788067589051636,
+   127025507814639535814658904218238227426613645248871409,
+   43756755968900899423855543440341392396708852890880502,
+   108401379568566420858101273926245125808131274506971079,
+   60248959798500633462678767601486626329940790032940123,
+   185812017494301004274401672819882629374350726805101896,
+   124647321205765185438813222249241679406177905537920732,
+   127406473395541014231126974086798582495037932034928521,
+   150191900235871616082636663885594355505798970492446954,
+   129176228534165494872855719286367208150022911491318404,
+   128106660175280223706914367226845358023525939447211063,
+   131672722865577457536725197452462008007582410817023530,
+   118587049023593267634391758003120339207106603687032316,
+   120152578834715268446854957676301095872617160694163719,
+   82901716036624512515587204305968524300386969978522929,
+   109401315119886514270197484243160255061763628223203221,
+   43522854409087858014416417571982718351066188244101271,
+   183586449797277400105764132660385800219348861234253650,
+   75709727014897329715403290768280963943582501313617245,
+   6247717323299041213057185820222709205808412282201564,
+   112367724888011952360096450164753259451424431312363048,
+   61120023454989635998738254744629948410301043722448306,
+   111306398832805275765439416126520568663039590383059810,
+   127043265299211828037466212600789715154079183399341025,
+   81065891190570692344005285667842133526383558225494960,
+   123033766617598276202910077888531318968936899930516141,
+   113194555285037042204069440678944830976479999761159348,
+   72586414920224311042369535514120343103954162008181414,
+   118857352135781697676294491577869067072354048655601135,
+   37968493502720987575202311164917688285864536007375119,
+   126342472649752480590430510226927817023071347676929294,
+   181742405716490180936180421244136185232120128697276090,
+   73232251088777339194643163233739145830346685190996984,
+   78990074380185800214321201057534719700665040868950577,
+   68016625859172616311664205604452054582991710061058617,
+   128774793602644925001571331661517167412528141149205762,
+   71263070557385622088762450970245504944217034000721304,
+   78806774533620446666492336471990742818630942541983981,
+   9866122332287480005692954619109524812333204517720564,
+   71495394404945619845450779222789118897287876440905550,
+   46613637241217635376858947824461234221712794314657491,
+   128991772679383052621588905003188762506695553878868270,
+   113412552698795358104156479155887745507296906851611665,
+   73107738428168040925956957787781558923569721649265287,
+   129586578958297384701572415106420870785695623697809659,
+   190256076522928839318640441258809338592571696044780852,
+   81042643568733579378607931722159506111455993292718041,
+   124376792956218821725460868210791708032310070127236632,
+   43124617936694685165027431470076210808117570565375723,
+   7480629098194441001193441076762297192293649622871998,
+   126262142586335966366721031780468924183695032789860562,
+   124846237313149933986649210094268095744002515176200151,
+   150805608192357606043786794336736325125966063938544501,
+   37581630068534753259997744122124314351260111639237483,
+   7987449021502910490470848164916733472041544194382669,
+   37432939019809631313179194224093516511614324210516158,
+   127218678751713167483062702618425831254891740196287514,
+   186747456619832733707493125472426092170181453779269459,
+   8620832906719598010110570725062960653795996403635320,
+   3458807167614748285303250818755165251519598920245492,
+   121160425970365950425437298368630714220739476510382778,
+   180002847216825217415773688895198749831821226519911750,
+   152993041964431495647920242779630655844721504020127619,
+   66268899656415360851479351784340479012636159230207127,
+   151641598616718118679024338125705322920237342695614303,
+   63454952723880694667269816802352748337218900476419796,
+   3021030815953199012717431277766221696221425007435956,
+   184546602700379870952296716903797669727615063299951092,
+   111779275908766457923282700196137448605145916576022086,
+   181265170519094383889619811933837042917761908929581509,
+   155276539775091240601477128239831767273587964473725810,
+   3585719872721142446120599231018056763318916014847200,
+   2419022911137673225471042977927276648463486304796542,
+   10394592572856454853724459240200843012723171019135233,
+   69621456680990756783923739291689391169315560575070303,
+   128045324272541136604764193139941601858522660850279418,
+   8727897784481609005964273838732417150246251290423489,
+   144915569136053007036202183846118264874597297881919632,
+   111469715270278738876866160922496968676424447409835266,
+   180904466479522917907486150835638831765124640352651673,
+   39703238205940258990676025858364091789900263561819763,
+   184919584555701023800781159082971228713246849542011878,
+   119092200085495815456219946517467201656694072098437126,
+   43024537618521642702255757299151537644034752770070865,
+   126135463176870720879460882472104927836396991709067708,
+   127793268314512787506913327519222606157163140056000302,
+   188566290298600106751823965440955113358945482497739988,
+   185122021747958172180337171398584151616742236450107583,
+   148167438513884868562031507580437430862883831027911860,
+   71025561947701674177797573020121238146509087591172910,
+   110907724877913010210881992132563339333399457905152509,
+   113285071956799889759568286836489882587969576491585836,
+   44682260083213921054004736759096158302474141206444338,
+   122193848980544397248267701364675481404322026645764702,
+   112768389981275016228870090345882322874184471196692229,
+   187514846859150575997203280427117426502717766968498603,
+   130845132646523568599394264241995200123139704527943483,
+   43134017189025882564858070559714340400767383085544382,
+   35979407529704563682348316698774002775040332789943310,
+   191081804886371393912390723269271360836756059816892282,
+   180326947886618465379996186944047321806178258150605669,
+   83004391597387963334734445196586635959975089481087451,
+   187026505483827311199469242943111583809687155703166620,
+   183240888707902520557196877118816966246884249271268663,
+   109916795860036514398915793629654292527577364958283837,
+   5084713343321826360813585220013592428109275316133774,
+   190541733561662476247753619055790542044687576406277388,
+   83682005832566244285698370111623087762717547279583635,
+   120780175312095450194586708493701250411610287552953394,
+   182949309878019641496676286076809818127641141108433883,
+   119624248197415864186589336230038952402835117828775691,
+   117891022725525448090495669643179343630312163103555386,
+   181225896013073641544144713990477203549651317530822955,
+   40610637334425769950393672064813474592918819318790064,
+   190911017222416471625520211223270124200961219875912792,
+   119258492186729361190985392254067690107309342054146272,
+   4533773960725733499955729503532563091194381789373847,
+   37444135826411857901229654109447177318716974476544268,
+   184403866756151635948051452185961710032951725256501599,
+   66259784483151790522299549850041213962248440859282412,
+   69829256182494219243431525571396799398921005898275188,
+   69072842689960600303196962188963045624588287646531336,
+   183749087821450563049546497006497217338546856655057185,
+   61181015614387349992851477481395902851152858964198597,
+   122115724997762527639674913984370715098776623365898899,
+   74566119323604522778273083696990514335655628738433069,
+   71165169035515502197429982525386402504366525704302425,
+   35947032265445963616141082048914777932907725565227300,
+   122040414259483915833911532595300047966089828465513346,
+   74187153024804269834348760276265512791909419618858835,
+   65374351309906432807016009257396880290719034303848103,
+   182382434215779405281474580794316454284140602332068488,
+   114930845098051873906249069775568788337570595187037669,
+   120176785814270149285779731152179192733924877823329129,
+   124106800318867412909051731321097038640553682394147412,
+   78110475586978799146062648981227689130469321372584801,
+   0,
+   17592186044420,
+   170182721835337510352715547686517866496,
+   17179869185,
+   155995474182609285301833948240724178406798198336757032]
+
+def entry (r : Bool) (j : ℕ) := (if r then tableB else tableA).getD j 0
+def flip (r : Bool) := entry r 171
+def values (r : Bool) (t : ℕ) := JC.D.filter fun j => (entry r j).testBit t
+def calculate (r : Bool) (q : ℕ) (l : List ℕ) :=
+  l.foldr (fun j v => (if (p j)^(q/2) % q = 1 then 0 else entry r j) ^^^ v) (flip r)
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma permutation (r : Bool) : (∀ x ∈ JC.D,
+    8407 < fm r x ∧ fm r x < 16812 ∧ fm r x % 2 = 1 ∧
+    Nat.minFac (fm r x) = fm r x ∧ Nat.minFac (16814 - fm r x) = 16814 - fm r x) ∧
+    (∀ x ∈ JC.D, ∀ y ∈ JC.D, fm r x = fm r y → x = y) := by
+  cases r <;> decide +kernel
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma upperCert (r : Bool) : ∀ x : JC.Pt,
+    calculate r (fm r x.val) (List.range 171) = LightCuts.target x := by
+  cases r <;> decide +kernel
+
+lemma fmPts (r : Bool) (x : ℕ) (hx : x ∈ JC.D) : 1020 < fm r x ∧ fm r x ∈ rowset := by
+  obtain ⟨h₁,h₂,h₃,h₄,h₅⟩ := (permutation r).1 x hx
+  refine ⟨by omega,mem_filter.mpr ⟨mem_range.mpr (by omega),by omega,
+    Nat.prime_def_minFac.mpr ⟨by omega,h₄⟩,Nat.odd_iff.mpr h₃,
+    Nat.prime_def_minFac.mpr ⟨by omega,h₅⟩,Nat.odd_iff.mpr (by omega)⟩⟩
+
+lemma fmInj (r : Bool) : Set.InjOn (fm r) (↑JC.D : Set ℕ) :=
+  fun _ hx _ hy => (permutation r).2 _ hx _ hy
+
+lemma fmImage (r : Bool) : JC.D.image (fm r) = rowset := by
+  apply eq_of_subset_of_card_le
+  · intro y hy
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp hy
+    exact (fmPts r x hx).2
+  rw [card_image_of_injOn (fmInj r),←LightCuts.imageQ]
+  exact card_image_le
+
+lemma calculate_read (r : Bool) {q} (hq : Nat.Prime q) (hql : 1020 < q) (t : ℕ)
+    (l : List ℕ) (hl : ∀ j ∈ l, j ∈ JC.D) (hn : l.Nodup) :
+    dig (calculate r q l) t =
+    (∑ j ∈ l.toFinset, if (entry r j).testBit t then (bit q j : K) else 0) + dig (flip r) t := by
+  induction l with
+  | nil => simp [calculate]
+  | cons j l ih =>
+    obtain ⟨hp,hb,he⟩ := pData (hl j (List.mem_cons_self ..))
+    have ht := power_criterion hp (hb.trans hql) hq
+    obtain ⟨hnj,hnl⟩ := List.nodup_cons.mp hn
+    rw [List.toFinset_cons,sum_insert (by simpa using hnj)]
+    change dig ((if p j ^ (q / 2) % q = 1 then 0 else entry r j) ^^^
+      calculate r q l) t = _
+    rw [digit_xor,ih (fun _ h => hl _ (List.mem_cons_of_mem j h)) hnl,add_assoc]
+    congr 1
+    unfold bit
+    simp only [he,ht]
+    split <;> simp [dig]
+
+lemma correct (r : Bool) (j : ℕ) (hj : j < 177) (x : ℕ) (hx : x ∈ JC.D) :
+    fm r x ∈ LightCuts.cut (values r j) ↔
+      if (flip r).testBit j then x ∉ JC.row j else x ∈ JC.row j := by
+  obtain ⟨hl,hq⟩ := fmPts r x hx
+  let xt : JC.Pt := ⟨x,mem_range.mp hx⟩
+  have h := calculate_read r (mem_filter.mp hq).2.2.1 hl j (List.range 171)
+    (by intro y hy; simpa [JC.D] using hy) List.nodup_range
+  have ht : calculate r (fm r x) (List.range 171) = LightCuts.target xt := upperCert r xt
+  have hh : (LightCuts.target xt).testBit j = true ↔ x ∈ JC.row j :=
+    LightCuts.target_bit j hj xt
+  rw [ht,List.toFinset_range,← sum_filter,←Nat.cast_sum,cast_mod] at h
+  unfold LightCuts.cut values JC.D
+  rw [mem_filter,and_iff_right hq,←hh]
+  unfold dig at h
+  cases hf : (flip r).testBit j <;> cases he : (LightCuts.target xt).testBit j <;>
+    simp [hf,he] at h ⊢ <;> first | exact h | split_ifs at h <;> simp_all
+
+lemma unique (r : Bool) : Set.InjOn (values r) (↑(range 177) : Set ℕ) := by
+  intro i hi j hj he
+  have hh (x : ℕ) (hx : x ∈ JC.D) :=
+    (correct r i (mem_range.mp hi) x hx).symm.trans
+      ((show fm r x ∈ LightCuts.cut (values r i) ↔ fm r x ∈ LightCuts.cut (values r j) by rw [he]).trans (correct r j (mem_range.mp hj) x hx))
+  have miss : ¬ JC.D ⊆ JC.row i ∪ JC.row j := by
+    intro inc
+    have le := (card_le_card inc).trans ((card_union_le _ _).trans
+      (Nat.add_le_add (LightCuts.smallRow i (mem_range.mp hi)) (LightCuts.smallRow j (mem_range.mp hj))))
+    rw [JC.D,card_range] at le
+    omega
+  obtain ⟨x,hx,hout⟩ := not_subset.mp miss
+  rw [mem_union,not_or] at hout
+  have same : (flip r).testBit i = (flip r).testBit j := by
+    have := hh x hx
+    simpa [hout.1,hout.2] using this
+  apply JC.row_injective hi hj
+  ext y
+  by_cases hy : y ∈ JC.D
+  · have ho := hh y hy
+    rw [same] at ho
+    cases h : (flip r).testBit j
+    · simpa [h] using ho
+    · exact not_iff_not.mp (by simpa [h] using ho)
+  exact iff_of_false (fun t => hy (LightCuts.sub _ t)) (fun t => hy (LightCuts.sub _ t))
+
+
+lemma realizes (r : Bool) (j : ℕ) (hj : j < 177) :
+    LightCuts.cut (values r j) = (JC.row j).image (fm r) ∨
+    LightCuts.cut (values r j) = rowset \ (JC.row j).image (fm r) := by
+  let A := (JC.row j).image (fm r)
+  have eqn : LightCuts.cut (values r j) =
+      if (flip r).testBit j then rowset \ A else A := by
+    ext q
+    by_cases hq : q ∈ rowset
+    · obtain ⟨x,hx,rfl⟩ := mem_image.mp (show q ∈ JC.D.image (fm r) by rwa [fmImage])
+      have he : fm r x ∈ A ↔ x ∈ JC.row j := by
+        constructor
+        · intro h
+          obtain ⟨y,hy,he⟩ := mem_image.mp h
+          exact (fmInj r (LightCuts.sub _ hy) hx he) ▸ hy
+        · exact mem_image_of_mem _
+      rw [correct r _ hj _ hx]
+      split <;> simp [he,hq]
+    · have hA : q ∉ A := by
+        intro h
+        apply hq
+        rw [←fmImage r]
+        exact image_mono _ (LightCuts.sub j) h
+      split <;> simp [LightCuts.cut,hq,hA]
+  rw [eqn]
+  split <;> simp [A]
+
+def maskFor (r : Bool) (s : Finset ℕ) :=
+  values r (Function.invFunOn JC.row (↑lines : Set ℕ) s)
+
+lemma assigned (r : Bool) {j} (hj : j ∈ range 177) :
+    maskFor r (JC.row j) = values r j :=
+  congrArg (values r) (JC.row_injective.leftInvOn_invFunOn hj)
+
+def paid (r : Bool) (j : ℕ) := (if (entry r 168).testBit j then 1 else 0) +
+    (if (entry r 169).testBit j then 1 else 0) + (if (entry r 170).testBit j then 1 else 0)
+
+lemma fee_values (r j) : fee (values r j) = paid r j := by
+  simp [fee_eq, values, paid, JC.D]
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 6500 in
+lemma bill (r : Bool) : (∑ j ∈ range 177, paid r j) = if r then 6 else 4 := by
+  cases r <;> decide +kernel
+
+lemma enough (r : Bool) (b : ℕ) (hb : (if r then 6 else 4) ≤ b) : feasible r b := by
+  refine ⟨fm r, maskFor r, fmImage r, (permutation r).2, ?_,?_,?_,?_⟩
+  · intro U hU
+    rw [JC.H_image] at hU
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp hU
+    rw [assigned r hj]
+    exact ⟨filter_subset _ _, realizes r j (mem_range.mp hj)⟩
+  · have e : JC.H.image (maskFor r) = (range 177).image (values r) := by
+      rw [JC.H_image, image_image]
+      exact image_congr fun _ hj => assigned r hj
+    rw [e, card_image_of_injOn (unique r),card_range]
+  · rintro rfl
+    have h0 : 0 ∈ range 177 := by decide
+    rw [JC.H_image]
+    exact ⟨JC.row 0, mem_image_of_mem _ h0, by
+      rw [assigned _ h0];exact mem_filter.mpr ⟨by decide, by decide +kernel⟩⟩
+  · rw [JC.H_image,sum_image JC.row_injective,sum_congr (s₁:=range 177) rfl
+      (fun j hj => (congrArg fee (assigned r hj)).trans (fee_values r j)),bill]
+    exact hb
+
+end EdgeCost
+end
+
+theorem Conjectures.TriangleLogSaving.Jx09 : (open scoped Classical in
+let rows := fun N : ℕ => (Finset.range N).filter fun q =>
+  N < 2*q ∧ Nat.Prime q ∧ Odd q ∧ Nat.Prime (N-q) ∧ Odd (N-q)
+let nonres := fun q p : ℕ => ¬ ∃ x : ℕ, x < q ∧ (x*x) % q = p % q
+let bit := fun q j : ℕ => if nonres q (Nat.nth Nat.Prime j) then (1:ℕ) else 0
+let Q := rows 16814
+let cut := fun V : Finset ℕ => Q.filter fun q => Odd (∑ j ∈ V, bit q j)
+let D := Finset.range 171
+let tape : ℕ := 28909130065363589940378769380178242605963801500926375613279547741418311631938536238484260256027709690487399551283567147631629599043244397044646018938410129130422655221269790849745482387284177593992302011068400732346266456358572011624251469484379390577978019585792297794639172766306851433070970475199572450327100560581036369836931443663009823367666850489308542227658522616775960384338823771191503617273436925122836687897686165554685600295902662276055705833424102417353514153707000572002419421512369303731723071612667607976469312121512504160129159566222391732301699881804105496446245435927708787532072497141480383066235272006951654883818677244287573591876463442064544908689820725566321042813635790525023862872384984365209477469437552654082761542477326312394415300299280180614928859466523451196042438867661999573601358591046384559313589118685010791612177482690644788289325223573316624396764286956961629049078217186946810653386496001580964013947879229216984358693247100468101063043582858396585539198682652298622385859279541183047032969598932969369527645500652730495078761210960920143389025359258407414598973709643983404715123951543338266742966989763628411500861998516474815607682134607238429772363992932177672668267064324983964187801249230449871069150028
+let cell := fun i : ℕ => D.filter fun x =>
+  ∃ j ∈ Finset.range 3, (tape / 2^(24*i + 8*j)) % 256 = x+1
+let base := (Finset.range 173).image cell
+let palette : ℕ := 7922698951187365427906264538397875280285811307519989030984959713236994608607843884172669261073012799720
+let group := fun j : ℕ => D.filter fun x => (palette / 2^(2*x)) % 4 = j
+let H := base ∪ (Finset.range 4).image group
+let feasible := fun (forced : Bool) (b : ℕ) =>
+  ∃ f : ℕ → ℕ, ∃ M : Finset ℕ → Finset ℕ,
+    D.image f = Q ∧ (∀ i ∈ D, ∀ j ∈ D, f i = f j → i = j) ∧
+    (∀ U ∈ H, M U ⊆ Finset.range 171 ∧
+      (cut (M U) = U.image f ∨ cut (M U) = Q \ U.image f)) ∧
+    (H.image M).card = 177 ∧
+    (forced = true → ∃ U ∈ H, 170 ∈ M U) ∧
+    (∑ U ∈ H, (M U ∩ {168,169,170}).card) ≤ b
+∀ b : ℕ, (feasible false b ↔ 4 ≤ b) ∧ (feasible true b ↔ 6 ≤ b)) := by
+  classical
+  intro rows nonres bit Q cut D tape cell base palette group H feasible b
+  have he : H = JC.H := by rfl
+  have hc : cut = LightCuts.cut := by
+    funext s
+    simp only [cut,bit,nonres,ite_not]
+    rfl
+  unfold feasible
+  rw [he,hc]
+  change (EdgeCost.feasible false b ↔ 4 ≤ b) ∧ (EdgeCost.feasible true b ↔ 6 ≤ b)
+  exact ⟨⟨fun h => (EdgeCost.required h).1, EdgeCost.enough false b⟩,
+    ⟨fun h => (EdgeCost.required h).2 rfl, EdgeCost.enough true b⟩⟩
