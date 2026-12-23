@@ -1,0 +1,54 @@
+import Conjectures.TriangleLogSaving.Jr16.Triangles
+import Conjectures.TriangleLogSaving.Je09.Covers
+
+/- SPDX-License-Identifier: Apache-2.0
+Adapted from the community proof Conjectures.TriangleLogSaving.Je09, goldbach-proofs,
+SHA256 34becae28773c1b0b0fdf89158b5645f33cf6fc5d4dad968b1e0e9ce79360a78,
+whose recovery strategy and some finite set lemmas are in turn adapted from
+Conjectures.TriangleLogSaving.Je01, goldbach-proofs,
+SHA256 2572c2421487f64d658886a28be5d04f07f2ce00f18a5e292233d166cda5b365.
+The alternating two-tile chain and its certificates are new. -/
+
+namespace TLS09.J16
+open Finset
+
+set_option maxHeartbeats 190000000 in
+set_option maxRecDepth 16384 in
+lemma rootAllAt712 : Checked rootAll 712 718 := by
+  apply checked_range
+  decide +kernel
+
+set_option maxHeartbeats 190000000 in
+set_option maxRecDepth 16384 in
+lemma rootAllAt718 : Checked rootAll 718 725 := by
+  apply checked_range
+  decide +kernel
+
+set_option maxHeartbeats 190000000 in
+set_option maxRecDepth 16384 in
+lemma rootAllAt725 : Checked rootAll 725 733 := by
+  apply checked_range
+  decide +kernel
+
+set_option maxHeartbeats 190000000 in
+set_option maxRecDepth 16384 in
+lemma rootAllAt733 : Checked rootAll 733 740 := by
+  apply checked_range
+  decide +kernel
+
+set_option maxHeartbeats 190000000 in
+set_option maxRecDepth 16384 in
+lemma rootAllAt740 : Checked rootAll 740 748 := by
+  apply checked_range
+  decide +kernel
+
+set_option maxHeartbeats 190000000 in
+set_option maxRecDepth 16384 in
+lemma rootAllAt748 : Checked rootAll 748 756 := by
+  apply checked_range
+  decide +kernel
+
+lemma Dense9Pass : Checked rootAll 712 756 :=
+  (Checked.merge (Checked.merge rootAllAt712 (Checked.merge rootAllAt718 rootAllAt725)) (Checked.merge rootAllAt733 (Checked.merge rootAllAt740 rootAllAt748)))
+
+end TLS09.J16

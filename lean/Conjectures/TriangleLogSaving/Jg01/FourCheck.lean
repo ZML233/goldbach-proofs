@@ -1,0 +1,25 @@
+import Conjectures.TriangleLogSaving.Jg01.FourC000
+import Conjectures.TriangleLogSaving.Jg01.FourC008
+import Conjectures.TriangleLogSaving.Jg01.FourC016
+import Conjectures.TriangleLogSaving.Jg01.FourC024
+import Conjectures.TriangleLogSaving.Jg01.FourC032
+import Conjectures.TriangleLogSaving.Jg01.FourC040
+import Conjectures.TriangleLogSaving.Jg01.FourC048
+import Conjectures.TriangleLogSaving.Jg01.FourC056
+import Conjectures.TriangleLogSaving.Jg01.FourC064
+import Conjectures.TriangleLogSaving.Jg01.FourC072
+import Conjectures.TriangleLogSaving.Jg01.FourC080
+import Conjectures.TriangleLogSaving.Jg01.FourC088
+import Conjectures.TriangleLogSaving.Jg01.FourC096
+import Conjectures.TriangleLogSaving.Jg01.FourC104
+import Conjectures.TriangleLogSaving.Jg01.FourC112
+import Conjectures.TriangleLogSaving.Jg01.FourC120
+import Conjectures.TriangleLogSaving.Jg01.FourC128
+import Conjectures.TriangleLogSaving.Jg01.FourC136
+import Conjectures.TriangleLogSaving.Jg01.FourC144
+import Conjectures.TriangleLogSaving.Jg01.FourC152
+import Conjectures.TriangleLogSaving.Jg01.FourC160
+import Conjectures.TriangleLogSaving.Jg01.FourC168
+namespace Conjectures.TriangleLogSaving.Jg01Four
+theorem allChecked : GoodBlock 0 175 := (blockJoin (blockJoin (blockJoin (blockJoin c000 c008) (blockJoin c016 (blockJoin c024 c032))) (blockJoin (blockJoin c040 (blockJoin c048 c056)) (blockJoin c064 (blockJoin c072 c080)))) (blockJoin (blockJoin (blockJoin c088 c096) (blockJoin c104 (blockJoin c112 c120))) (blockJoin (blockJoin c128 (blockJoin c136 c144)) (blockJoin c152 (blockJoin c160 c168)))))
+end Conjectures.TriangleLogSaving.Jg01Four

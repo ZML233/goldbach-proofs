@@ -1,0 +1,46 @@
+import Conjectures.TriangleLogSaving.Jg01.FourSlice
+namespace Conjectures.TriangleLogSaving.Jg01Four
+private def d168 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2341112210,2525727369,2626390665,2743831177,2341112234,2945157769]
+private theorem h168_000 : Slice 168 d168 0 45 := by unfold Slice; decide +kernel
+private theorem h168_045 : Slice 168 d168 45 45 := by unfold Slice; decide +kernel
+private theorem h168_090 : Slice 168 d168 90 45 := by unfold Slice; decide +kernel
+private theorem h168_135 : Slice 168 d168 135 40 := by unfold Slice; decide +kernel
+private theorem r168 : GoodBlock 168 1 := fullRow (sliceJoin (sliceJoin h168_000 h168_045) (sliceJoin h168_090 h168_135))
+private def d169 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2542899346,2626785426,2727448722,2442177170,2928775314]
+private theorem h169_000 : Slice 169 d169 0 45 := by unfold Slice; decide +kernel
+private theorem h169_045 : Slice 169 d169 45 45 := by unfold Slice; decide +kernel
+private theorem h169_090 : Slice 169 d169 90 45 := by unfold Slice; decide +kernel
+private theorem h169_135 : Slice 169 d169 135 40 := by unfold Slice; decide +kernel
+private theorem r169 : GoodBlock 169 1 := fullRow (sliceJoin (sliceJoin h169_000 h169_045) (sliceJoin h169_090 h169_135))
+private def d170 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2644023190,2727909270,2560071338,2946013078]
+private theorem h170_000 : Slice 170 d170 0 45 := by unfold Slice; decide +kernel
+private theorem h170_045 : Slice 170 d170 45 45 := by unfold Slice; decide +kernel
+private theorem h170_090 : Slice 170 d170 90 45 := by unfold Slice; decide +kernel
+private theorem h170_135 : Slice 170 d170 135 40 := by unfold Slice; decide +kernel
+private theorem r170 : GoodBlock 170 1 := fullRow (sliceJoin (sliceJoin h170_000 h170_045) (sliceJoin h170_090 h170_135))
+private def d171 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2745081244,2661129386,2929630620]
+private theorem h171_000 : Slice 171 d171 0 45 := by unfold Slice; decide +kernel
+private theorem h171_045 : Slice 171 d171 45 45 := by unfold Slice; decide +kernel
+private theorem h171_090 : Slice 171 d171 90 45 := by unfold Slice; decide +kernel
+private theorem h171_135 : Slice 171 d171 135 40 := by unfold Slice; decide +kernel
+private theorem r171 : GoodBlock 171 1 := fullRow (sliceJoin (sliceJoin h171_000 h171_045) (sliceJoin h171_090 h171_135))
+private def d172 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2762187434,2930025378]
+private theorem h172_000 : Slice 172 d172 0 45 := by unfold Slice; decide +kernel
+private theorem h172_045 : Slice 172 d172 45 45 := by unfold Slice; decide +kernel
+private theorem h172_090 : Slice 172 d172 90 45 := by unfold Slice; decide +kernel
+private theorem h172_135 : Slice 172 d172 135 40 := by unfold Slice; decide +kernel
+private theorem r172 : GoodBlock 172 1 := fullRow (sliceJoin (sliceJoin h172_000 h172_045) (sliceJoin h172_090 h172_135))
+private def d173 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2947131562]
+private theorem h173_000 : Slice 173 d173 0 45 := by unfold Slice; decide +kernel
+private theorem h173_045 : Slice 173 d173 45 45 := by unfold Slice; decide +kernel
+private theorem h173_090 : Slice 173 d173 90 45 := by unfold Slice; decide +kernel
+private theorem h173_135 : Slice 173 d173 135 40 := by unfold Slice; decide +kernel
+private theorem r173 : GoodBlock 173 1 := fullRow (sliceJoin (sliceJoin h173_000 h173_045) (sliceJoin h173_090 h173_135))
+private def d174 : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+private theorem h174_000 : Slice 174 d174 0 45 := by unfold Slice; decide +kernel
+private theorem h174_045 : Slice 174 d174 45 45 := by unfold Slice; decide +kernel
+private theorem h174_090 : Slice 174 d174 90 45 := by unfold Slice; decide +kernel
+private theorem h174_135 : Slice 174 d174 135 40 := by unfold Slice; decide +kernel
+private theorem r174 : GoodBlock 174 1 := fullRow (sliceJoin (sliceJoin h174_000 h174_045) (sliceJoin h174_090 h174_135))
+theorem c168 : GoodBlock 168 7 := (blockJoin (blockJoin r168 (blockJoin r169 r170)) (blockJoin (blockJoin r171 r172) (blockJoin r173 r174)))
+end Conjectures.TriangleLogSaving.Jg01Four

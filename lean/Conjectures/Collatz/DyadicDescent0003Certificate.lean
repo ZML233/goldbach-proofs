@@ -1,0 +1,40 @@
+import Mathlib
+
+-- Affine orbit method of Polson and Sokolov, CollatzProved.lean.
+-- Independent symbolic calculation for arbitrary q.
+theorem Conjectures.Collatz.DyadicDescent0003Certificate : (by
+  exact let T := fun x : Nat => if x % 2 = 0 then x / 2 else (3*x+1)/2; let F := fun k x : Nat => Nat.rec x (fun _ y => T y) k; ∀ q : Nat, let n := 7+128*q; F 7 n = 5+81*q ∧ F 7 n < n ∧ (∀ i : Nat, i < 7 → n ≤ F i n)) := by
+  intro T F q n
+  have h0 : F 0 n = 7 + 128*q := rfl
+  have h1 : F 1 n = 11 + 192*q := by
+    rw [show F 1 n = T (F 0 n) from rfl,h0]
+    unfold T
+    split <;> omega
+  have h2 : F 2 n = 17 + 288*q := by
+    rw [show F 2 n = T (F 1 n) from rfl,h1]
+    unfold T
+    split <;> omega
+  have h3 : F 3 n = 26 + 432*q := by
+    rw [show F 3 n = T (F 2 n) from rfl,h2]
+    unfold T
+    split <;> omega
+  have h4 : F 4 n = 13 + 216*q := by
+    rw [show F 4 n = T (F 3 n) from rfl,h3]
+    unfold T
+    split <;> omega
+  have h5 : F 5 n = 20 + 324*q := by
+    rw [show F 5 n = T (F 4 n) from rfl,h4]
+    unfold T
+    split <;> omega
+  have h6 : F 6 n = 10 + 162*q := by
+    rw [show F 6 n = T (F 5 n) from rfl,h5]
+    unfold T
+    split <;> omega
+  have h7 : F 7 n = 5 + 81*q := by
+    rw [show F 7 n = T (F 6 n) from rfl,h6]
+    unfold T
+    split <;> omega
+  have hn : n = 7 + 128*q := rfl
+  refine ⟨h7, by omega, ?_⟩
+  intro i hi
+  interval_cases i <;> omega

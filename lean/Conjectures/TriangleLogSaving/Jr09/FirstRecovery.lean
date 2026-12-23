@@ -1,0 +1,1002 @@
+import Conjectures.TriangleLogSaving.Jr09.FirstConstruction
+
+/- SPDX-License-Identifier: Apache-2.0
+   Adapted from the verified community proofs
+   Conjectures.TriangleLogSaving.Jr06 (the C28 recovery argument) and
+   Conjectures.TriangleLogSaving.Je01 (the integer and support lemmas).
+   This construction uses 27 parents. It indexes both frames in the
+   same order, with just one incidence removed in the second frame.
+   The tables, inverse data, null vectors and pair hints are for Jr09. -/
+
+namespace JR9
+namespace First
+open Finset
+open Puncture (I mask mark twice avoids twice_ok)
+
+def Clash (S A : Finset ℕ) (e : ℕ) :=
+  ∃ i ∈ I, i ≠ e ∧ ∃ j ∈ I, j ≠ e ∧
+    (R i ∩ A).card = 1 ∧ (R j ∩ A).card = 1 ∧ Disjoint (R i ∩ S) (R j ∩ S)
+
+def iso (a x i : ℕ) : Bool := decide (i < 175) && ((rb i &&& a) == 2^x)
+
+lemma iso_ok {A : List ℕ} {x i : ℕ} (h : iso (mask A) x i = true) :
+    i ∈ I ∧ R i ∩ A.toFinset = {x} := by
+  simp only [iso,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
+  have hi : i ∈ I := mem_range.mpr h.1
+  refine ⟨hi,?_⟩
+  ext y
+  have hz := congrArg (fun n : ℕ => n.testBit y = true) h.2
+  simp only [Nat.testBit_and,Bool.and_eq_true,bit hi,mark,Nat.testBit_two_pow,
+    decide_eq_true_eq] at hz
+  rw [mem_inter,List.mem_toFinset,mem_singleton,eq_comm (a:=y)]
+  exact Iff.of_eq hz
+
+def opts (a : ℕ) (xs : List ℕ) :=
+  xs.flatMap fun x => (cols x).filter (iso a x)
+
+def conflicts (s : ℕ) (v : List ℕ) :=
+  v.flatMap fun i => ((v.filter fun j => (rb i &&& rb j &&& s) == 0).map (fun j => (i,j)))
+
+/- In a branch, keep is already part of the light support and more
+contains the still undecided points. A pair that works on this whole
+interval certifies every continuation at once. -/
+def ready (s : ℕ) (more keep : List ℕ) : Bool :=
+  twice (conflicts s (opts (mask (more ++ keep)) keep))
+
+lemma ready_ok {S more keep : List ℕ} {A : Finset ℕ}
+    (h : ready (mask S) more keep = true) (e : ℕ)
+    (lo : ∀ x ∈ keep, x ∈ A) (hi : ∀ x ∈ A, x ∈ more ∨ x ∈ keep) :
+    Clash S.toFinset A e := by
+  unfold ready at h
+  obtain ⟨⟨i,j⟩,hp,hne⟩ := twice_ok h e
+  simp only [conflicts,List.mem_flatMap,List.mem_map,List.mem_filter,Prod.mk.injEq,
+    beq_iff_eq] at hp
+  obtain ⟨a,ha,b,⟨hb,hd⟩,rfl,rfl⟩ := hp
+  simp only [avoids,Bool.and_eq_true,bne_iff_ne] at hne
+  have alone (k : ℕ) (hk : k ∈ opts (mask (more ++ keep)) keep) :
+      k ∈ I ∧ (R k ∩ A).card = 1 := by
+    obtain ⟨x,hx,hh⟩ := List.mem_flatMap.mp hk
+    obtain ⟨hk',he⟩ := iso_ok (List.mem_filter.mp hh).2
+    have sub : A ⊆ (more ++ keep).toFinset := by
+      intro y hy
+      exact List.mem_toFinset.mpr (List.mem_append.mpr (hi y hy))
+    have eq : R k ∩ A = {x} := by
+      refine Subset.antisymm ?_ ?_
+      · rw [← he]
+        exact inter_subset_inter Subset.rfl sub
+      · have h1 : x ∈ R k ∩ (more ++ keep).toFinset := by rw [he]; simp
+        exact singleton_subset_iff.mpr (mem_inter.mpr ⟨(mem_inter.mp h1).1,lo _ hx⟩)
+    exact ⟨hk',by rw [eq,card_singleton]⟩
+  obtain ⟨hi,hi'⟩ := alone _ ha
+  obtain ⟨hj,hj'⟩ := alone _ hb
+  refine ⟨_,hi,hne.1,_,hj,hne.2,hi',hj',disjoint_left.mpr ?_⟩
+  intro x hx hy
+  have hz : (rb a &&& rb b &&& mask S).testBit x = true := by
+    rw [Nat.testBit_and, Nat.testBit_and, Bool.and_eq_true, Bool.and_eq_true,
+      bit hi,bit hj,mark]
+    exact ⟨⟨(mem_inter.mp hx).1,(mem_inter.mp hy).1⟩,List.mem_toFinset.mp (mem_inter.mp hx).2⟩
+  rw [hd] at hz
+  simp at hz
+
+def exposed (s x : ℕ) := (cols x).any (iso s x)
+
+lemma expose {S : List ℕ} {x : ℕ} (h : exposed (mask S) x = true) :
+    ∃ i ∈ I, R i ∩ S.toFinset = {x} := by
+  obtain ⟨i,_,hi⟩ := List.any_eq_true.mp h
+  exact ⟨i,iso_ok hi⟩
+
+def prune (s : ℕ) : List ℕ → List ℕ → Bool
+  | [], keep => keep.length < 2 || ready s [] keep
+  | x :: xs, keep =>
+    (decide (2 ≤ keep.length) && ready s (x :: xs) keep) ||
+    (prune s xs keep && prune s xs (x :: keep))
+
+lemma prune_ok {S : List ℕ} {A : Finset ℕ} (e : ℕ) (hc : 1 < A.card)
+    (more keep : List ℕ) (h : prune (mask S) more keep = true)
+    (lo : ∀ x ∈ keep, x ∈ A) (hi : ∀ x ∈ A, x ∈ more ∨ x ∈ keep) :
+    Clash S.toFinset A e := by
+  induction more generalizing keep with
+  | nil =>
+    have sub : A ⊆ keep.toFinset := by
+      intro x hx
+      exact List.mem_toFinset.mpr ((hi x hx).resolve_left (by simp))
+    have len := (card_le_card sub).trans (List.toFinset_card_le keep)
+    have hs : ¬ keep.length < 2 := by omega
+    simp only [prune,hs,decide_false,Bool.false_or] at h
+    exact ready_ok h e lo hi
+  | cons x xs ih =>
+    rw [prune,Bool.or_eq_true] at h
+    rcases h with cert|branches
+    · exact ready_ok (Bool.and_eq_true_iff.mp cert).2 e lo hi
+    obtain ⟨left,right⟩ := Bool.and_eq_true_iff.mp branches
+    by_cases hx : x ∈ A
+    · refine ih (x :: keep) right ?_ ?_
+      · intro y hy
+        rcases List.mem_cons.mp hy with rfl|hy
+        · exact hx
+        · exact lo y hy
+      · intro y hy
+        have h' := hi y hy
+        simp only [List.mem_cons] at h' ⊢
+        tauto
+    · refine ih keep left lo ?_
+      intro y hy
+      rcases hi y hy with h'|h'
+      · rcases List.mem_cons.mp h' with rfl|h'
+        · exact (hx hy).elim
+        · exact .inl h'
+      · exact .inr h'
+
+-- An isolated difference on a light point can only be hidden by the
+-- one erasure. A possible light support thus has at most one exposed
+-- point. Enumerate subsets of the unexposed points with this one extra.
+def screen (s : List ℕ) :=
+  let b := s.dedup
+  let p := exposed (mask s)
+  let y := b.filter p
+  let z := b.filter fun x => !p x
+  (List.range 2).all fun n =>
+    (y.sublistsLen n).all fun u => prune (mask s) z u
+
+lemma screen_ok {s : List ℕ} (h : screen s = true) {A : Finset ℕ}
+    (ha : A ⊆ s.toFinset) (hc : 1 < A.card) (e : ℕ)
+    (light : ∀ x ∈ A, ∀ i ∈ I, R i ∩ s.toFinset = {x} → i = e) : Clash s.toFinset A e := by
+  let p := exposed (mask s)
+  let y := s.dedup.filter p
+  let z := s.dedup.filter fun x => !p x
+  let keep := fun x => decide (x ∈ A)
+  let t := z.filter keep
+  let u := y.filter keep
+  have hu : ∀ x ∈ u, x ∈ A ∧ exposed (mask s) x = true := by
+    simp [u,y,keep,p]
+  have hle : u.toFinset.card ≤ 1 := by
+    by_contra! hbig
+    obtain ⟨x,y,hx,hy,hxy⟩ := one_lt_card_iff.mp hbig
+    obtain ⟨ax,ex⟩ := hu x (List.mem_toFinset.mp hx)
+    obtain ⟨ay,ey⟩ := hu y (List.mem_toFinset.mp hy)
+    obtain ⟨i,hi,ui⟩ := expose ex
+    obtain ⟨j,hj,uj⟩ := expose ey
+    rw [light _ ax _ hi ui] at ui
+    rw [light _ ay _ hj uj] at uj
+    exact hxy (singleton_inj.mp (ui.symm.trans uj))
+  have hn : u.Nodup := (List.nodup_dedup _).filter _ |>.filter _
+  have len : u.length < 2 := by rw [← List.toFinset_card_of_nodup hn]; omega
+  have hy : u ∈ y.sublistsLen u.length := List.mem_sublistsLen.mpr ⟨List.filter_sublist,rfl⟩
+  have h1 := List.all_eq_true.mp h u.length (List.mem_range.mpr len)
+  have h2 := List.all_eq_true.mp h1 u hy
+  refine prune_ok e hc z u h2 (fun x hx => (hu x hx).1) ?_
+  intro x hx
+  have hx' := List.mem_toFinset.mp (ha hx)
+  simp only [z,u,y,List.mem_filter,List.mem_dedup,keep,decide_eq_true_eq]
+  cases p x <;> simp [hx,hx']
+
+def board (p q : ℕ) := rows p ++ rows q
+
+lemma board_eq {p q : ℕ} (hp : p < 27) (hq : q < 27) :
+    (board p q).toFinset = R p ∪ R q := by
+  have a : p ∈ I := mem_range.mpr (by omega)
+  have b : q ∈ I := mem_range.mpr (by omega)
+  rw [board,List.toFinset_append,tab a,tab b]
+
+def safeRow (p : ℕ) :=
+  (List.range 27).all fun q => decide (q < p) || screen (board p q)
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe0 : ∀ z : Fin 1, safeRow (0 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe1 : ∀ z : Fin 1, safeRow (1 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe2 : ∀ z : Fin 1, safeRow (2 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe3 : ∀ z : Fin 1, safeRow (3 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe4 : ∀ z : Fin 1, safeRow (4 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe5 : ∀ z : Fin 1, safeRow (5 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe6 : ∀ z : Fin 2, safeRow (6 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe7 : ∀ z : Fin 2, safeRow (8 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe8 : ∀ z : Fin 2, safeRow (10 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe9 : ∀ z : Fin 2, safeRow (12 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe10 : ∀ z : Fin 2, safeRow (14 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe11 : ∀ z : Fin 2, safeRow (16 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe12 : ∀ z : Fin 3, safeRow (18 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe13 : ∀ z : Fin 3, safeRow (21 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 200000000 in
+set_option maxRecDepth 16384 in
+lemma safe14 : ∀ z : Fin 3, safeRow (24 + z.val) = true := by decide +kernel
+
+lemma safe {i : ℕ} (hi : i < 27) : safeRow i = true := by
+  by_cases h0 : i < 1
+  · have h : safeRow (0 + (i - 0)) = true := safe0 ⟨i - 0, by omega⟩
+    rwa [show 0 + (i - 0) = i by omega] at h
+  by_cases h1 : i < 2
+  · have h : safeRow (1 + (i - 1)) = true := safe1 ⟨i - 1, by omega⟩
+    rwa [show 1 + (i - 1) = i by omega] at h
+  by_cases h2 : i < 3
+  · have h : safeRow (2 + (i - 2)) = true := safe2 ⟨i - 2, by omega⟩
+    rwa [show 2 + (i - 2) = i by omega] at h
+  by_cases h3 : i < 4
+  · have h : safeRow (3 + (i - 3)) = true := safe3 ⟨i - 3, by omega⟩
+    rwa [show 3 + (i - 3) = i by omega] at h
+  by_cases h4 : i < 5
+  · have h : safeRow (4 + (i - 4)) = true := safe4 ⟨i - 4, by omega⟩
+    rwa [show 4 + (i - 4) = i by omega] at h
+  by_cases h5 : i < 6
+  · have h : safeRow (5 + (i - 5)) = true := safe5 ⟨i - 5, by omega⟩
+    rwa [show 5 + (i - 5) = i by omega] at h
+  by_cases h6 : i < 8
+  · have h : safeRow (6 + (i - 6)) = true := safe6 ⟨i - 6, by omega⟩
+    rwa [show 6 + (i - 6) = i by omega] at h
+  by_cases h7 : i < 10
+  · have h : safeRow (8 + (i - 8)) = true := safe7 ⟨i - 8, by omega⟩
+    rwa [show 8 + (i - 8) = i by omega] at h
+  by_cases h8 : i < 12
+  · have h : safeRow (10 + (i - 10)) = true := safe8 ⟨i - 10, by omega⟩
+    rwa [show 10 + (i - 10) = i by omega] at h
+  by_cases h9 : i < 14
+  · have h : safeRow (12 + (i - 12)) = true := safe9 ⟨i - 12, by omega⟩
+    rwa [show 12 + (i - 12) = i by omega] at h
+  by_cases h10 : i < 16
+  · have h : safeRow (14 + (i - 14)) = true := safe10 ⟨i - 14, by omega⟩
+    rwa [show 14 + (i - 14) = i by omega] at h
+  by_cases h11 : i < 18
+  · have h : safeRow (16 + (i - 16)) = true := safe11 ⟨i - 16, by omega⟩
+    rwa [show 16 + (i - 16) = i by omega] at h
+  by_cases h12 : i < 21
+  · have h : safeRow (18 + (i - 18)) = true := safe12 ⟨i - 18, by omega⟩
+    rwa [show 18 + (i - 18) = i by omega] at h
+  by_cases h13 : i < 24
+  · have h : safeRow (21 + (i - 21)) = true := safe13 ⟨i - 21, by omega⟩
+    rwa [show 21 + (i - 21) = i by omega] at h
+  have h : safeRow (24 + (i - 24)) = true := safe14 ⟨i - 24, by omega⟩
+  rwa [show 24 + (i - 24) = i by omega] at h
+
+lemma local_clash {p q : ℕ} (hp : p < 27) (hq : q < 27) (hpq : p ≤ q)
+    {A : Finset ℕ} (ha : A ⊆ R p ∪ R q) (hc : 1 < A.card) (e : ℕ)
+    (light : ∀ x ∈ A, ∀ i ∈ I, R i ∩ (R p ∪ R q) = {x} → i = e) :
+    Clash (R p ∪ R q) A e := by
+  have h0 := List.all_eq_true.mp (safe hp) q (List.mem_range.mpr hq)
+  have h1 : screen (board p q) = true := by
+    simpa only [show ¬ q < p from hpq.not_gt,decide_false,Bool.false_or] using h0
+  rw [← board_eq hp hq] at ha light ⊢
+  exact screen_ok h1 ha hc e light
+
+lemma clash {p q : ℕ} (hp : p < 27) (hq : q < 27)
+    {A : Finset ℕ} (ha : A ⊆ R p ∪ R q) (hc : 1 < A.card) (e : ℕ)
+    (light : ∀ x ∈ A, ∀ i ∈ I, R i ∩ (R p ∪ R q) = {x} → i = e) :
+    Clash (R p ∪ R q) A e := by
+  rcases le_total p q with h|h
+  · exact local_clash hp hq h ha hc e light
+  rw [union_comm] at ha light ⊢
+  exact local_clash hq hp h ha hc e light
+
+set_option maxHeartbeats 120000000 in
+set_option maxRecDepth 16384 in
+lemma vacancy : ∀ p q : Fin 27, ∃ a b : Fin 56, a ≠ b ∧
+    rb a &&& (rb p ||| rb q) = 0 ∧ rb b &&& (rb p ||| rb q) = 0 := by decide +kernel
+
+lemma away {p q : ℕ} (hp : p < 27) (hq : q < 27) (e : ℕ) :
+    ∃ i ∈ I, i ≠ e ∧ Disjoint (R i) (R p ∪ R q) := by
+  obtain ⟨a,b,ne,ha,hb⟩ := vacancy ⟨p,hp⟩ ⟨q,hq⟩
+  have finish (i : Fin 56) (h : rb i &&& (rb p ||| rb q) = 0) (he : i.val ≠ e) :
+      ∃ i ∈ I, i ≠ e ∧ Disjoint (R i) (R p ∪ R q) := by
+    refine ⟨i.val,mem_range.mpr (by omega),he,disjoint_left.mpr ?_⟩
+    intro x hi hx
+    have hm : (rb i &&& (rb p ||| rb q)).testBit x = true := by
+      rw [Nat.testBit_and,Nat.testBit_or,Bool.and_eq_true,Bool.or_eq_true,
+        bit (i:=i.val) (mem_range.mpr (by omega)),bit (i:=p) (mem_range.mpr (by omega)),
+        bit (i:=q) (mem_range.mpr (by omega))]
+      exact ⟨hi,mem_union.mp hx⟩
+    simp [h] at hm
+  by_cases h : a.val = e
+  · exact finish b hb (fun eq => ne (Fin.ext (h.trans eq.symm)))
+  exact finish a ha h
+
+end First
+
+namespace First
+open Finset
+open Puncture (I mask mark world world_ok cut fits meet meet_ok)
+
+lemma cut_ok {z i j : ℕ} (hz : z ∈ I) (hi : i ∈ I) (hj : j ∈ I)
+    (h : fits z (R i) (R j)) :
+    (cut (rb i) (rb j)).testBit z = true := by
+  unfold cut
+  have hw := world_ok hz
+  split
+  · next he =>
+    have hd : Disjoint (R i) (R j) := by
+      refine disjoint_left.mpr fun x hx hy => ?_
+      have e : (rb i &&& rb j).testBit x = true := by
+        rw [Nat.testBit_and,Bool.and_eq_true,bit hi,bit hj]; exact ⟨hx,hy⟩
+      simp [he] at e
+    rw [Nat.testBit_or,Bool.or_eq_true,bit hi,bit hj]
+    exact mem_union.mp (h.1 hd)
+  split
+  · next he =>
+    have hs : R i ⊆ R j := by
+      intro x hx
+      have hx' : (rb i &&& rb j).testBit x = true := by rw [he,bit hi]; exact hx
+      rw [Nat.testBit_and,Bool.and_eq_true,bit hi,bit hj] at hx'
+      exact hx'.2
+    rcases h.2 hs with h'|h'
+    · have hf := Bool.eq_false_iff.mpr (mt (bit hj z).mp h')
+      simp [Nat.testBit_or,Nat.testBit_xor,hw,hf]
+    · simp [Nat.testBit_or,(bit hi z).mpr h']
+  exact hw
+
+def box (V : List ℕ) :=
+  meet V fun i => meet V fun j => cut (rb i) (rb j)
+
+-- With exactly two nonzero differences every surviving singleton cut
+-- is balanced. Intersect the implied support restrictions on each pair
+-- of such cuts and require that there is no third positive point.
+def pairTest (x y : ℕ) : Bool :=
+  let A := [x,y]
+  let V := opts (mask A) A
+  (175 :: V).all fun e => box (V.filter (· != e)) == mask A
+
+def Single (x y e i : ℕ) := i ∈ I ∧ i ≠ e ∧ (R i ∩ {x,y}).card = 1
+
+lemma pair_ok {x y z e : ℕ} (hz : z ∈ I) (h : pairTest x y = true)
+    (hf : ∀ i, Single x y e i → ∀ j, Single x y e j → fits z (R i) (R j)) :
+    z ∈ ({x,y} : Finset ℕ) := by
+  let A := [x,y]
+  let V := opts (mask A) A
+  let e' := if e ∈ V then e else 175
+  have he' : e' ∈ 175 :: V := by unfold e'; split <;> simp_all
+  let U := V.filter (· != e')
+  have eq : box U = mask A := beq_iff_eq.mp (List.all_eq_true.mp h e' he')
+  have act (i : ℕ) (hi : i ∈ U) : Single x y e i := by
+    obtain ⟨hv,hn⟩ := List.mem_filter.mp hi
+    have hne : i ≠ e := by
+      intro hi
+      subst i
+      simp [e',hv] at hn
+    obtain ⟨u,_,hu⟩ := List.mem_flatMap.mp hv
+    obtain ⟨hh,he⟩ := iso_ok (List.mem_filter.mp hu).2
+    exact ⟨hh,hne,by simpa [A] using congrArg Finset.card he⟩
+  have ht : (box U).testBit z = true :=
+    meet_ok hz fun i hi => meet_ok hz fun j hj =>
+      cut_ok hz (act i hi).1 (act j hj).1 (hf i (act i hi) j (act j hj))
+  rw [eq,mark] at ht
+  simpa [A] using ht
+
+/- A hint splits the separating rows into two disjoint groups. When each
+group restricts the support to the same pair, one survives every erasure.
+For the few pairs without a split, check all relevant erasures. -/
+def splitTable : List ℕ :=
+  [0x1349a3225134cf4d31134dd4a25134dd4d26928706e80128c46ea51ba9a4d269349a322e134944d269349a4a2e134944a26934dd4d37534944a26934944a251349a0ca5000ca3225134dc4a2e062b86ea5134dc4d26928944a375ba9a4a251badd6ea6934946e8c5b8dd18ba928314d25062c44d26928dd32001349a4a000a2dd4d2e128946e25134c43225128946e251349a4a26928dd4d268c8646ea5134646e990a49a4d26800b83225170dd4a269ba9a6e269badd5c251289a5c274e587,
+   0x946e8d128943137576945c041281950a5000190b80128944137432a14125128944a37468944a25128dd4a25142944a25128df50b7542a14a251baa14a28528bb1a28400dd1a37128b86eb7dbebb50a8542a141375c2826fa51badd0825142a16ea8420bb4a28576a14a285429470a5104344a2507a940f8012a944a001bae96ea51be944a37d28946ea5128dc4a37128a10ca51289400251ba946eb7528946e37570b86ea5128941a209289450b7dbaa14a371baa14a041be94508d18834,
+   0x4824068642b39d208f4839d201048240629048241206456a41883448311203447a4120347384120901a0d120c4480d0689073a412031480d120e77f9a8688f320d0008d002411e8f18b102090468d1209047a41208f48241ce6b48240685674241208f4824120312b23d208f830c5d4341a00020e7480c468006239c68e7482752064738d1203400241ce907394868e74824062101a2412010352412034738cd203173a41ce8f078d1209018b9d20e748241206418ba51f45480d1d4e7,
+   0x3c9e4e76c275b0d8791a9300079269e4d80b361e4ca35a61e4e74d3c8f8d84d3c934f273bc9e49a4d269ce9a6fbc9b0e76c361b0f26c28542d86c361e4a14d39c00f2000f5cef26c26934f2793c9e46a5fa6904d841269e4d86c39d1ad81eb6104d84d360d4d81f3c93a3e6c3c9b098002fde498792602c00313c9e49873b287a3d793c9ce3d73b9de49a41361b0d873b6134d86c39de49873bc904e735a69b07c793c9b0194d3c9b09a79361ce9873bc87cd879311be9d293c94218,
+   0x1349a508d1d4a14d39534a10d28534a14d268326a50990209a50a69429a4d269349a1a0d134a14d268689a3528534ea1a28534a14d28534a150a6942a11a001a49a0006468a14d3717019322843aa150a8534194d269341032285d49a50a85423450a69426a50865b86a50a69ee00508d142001a04034a11a371349a50a8464644d269b8346e0d0ce190c991b86a1a285341950a68e0dc080d142dc1a285349a1a284e09a1a2e0c834508d0d4a10c8f5426a6e268ce9a0a93c209a,
+   0xd84d37db0946c36130df4c36128d86fb61b0826c36068944d36134a14d361349a4d250689a4a269349a4d269769a4d37db0d86c37d349433b61b0d86c269b0946c26934d850a85b0d84d261429a4c39d289a6fb602a9a6fb6142d86fa5128d84c36134d84a361b0a14a251b0d86c26928d84d269b0df4d37d349a6c361b0df32269b0d84a251289a4a36128d84d36128d86fa85b09a4d251b0d80a85542946c19142a10020934d86c269289450b61b09a4d36134104d360c47a,
+   0x3e251be903a37d208f4837520946f9e9288f4823d20904a2411e94482402add4a24128c47925128906eb7d28df48251bedd6fa4120dd481e920df6ea3d28dd62251ba7a482411e9479374aa90793c920906fb111a8f4837d28d248241ba5d6ea4120f248241208f793751e906ea4120df47a41badd6fb75be904825128dd48349207a2ea5128944a25188904a3c9e4904824000940aa41be904a24120df4a175208f4824128944837d20904a1f120004824120dd08251e490,
+   0x25128df4a251be904119170744a241be944a278e83d3225170824a24120944a25128905c25128944825128946fa4128944825120b86fa401e906f9912800482500064652e170644837cc894481d170644a37dbe903225128945c24128944a19120820d00128900c99128003a250c890001d128946fa41bedf3225128946fb7cc8906fa51d4ea4a37d289448251286448251be944025000df32250c8904a250c8b83206520944a250c89048250c8907ba50e8645c1883ab8,
+   0x120902924000d84804120566c065b0316c0652090480651e906c0c5208f6c275e49d482e170b84819db08f18ae120d847a41b0904836120d848001b89018801d0b86e8c5ba9018a41303147a41d0b8482411e904836120906c36120905c065b064480c52056480c4c8004824130007423db0900c8c5b0314786462706c361203118b6032f248041ba906c241b0d86c24120d86c360301948241b0d8482e170d8480c520906c23d201948241b0646c2e120906c2e1d0dc,
+   0xd84d37db0d26fb61e4dc6ea51b8d86eb6128006c361b8944d37534644d361349a4d251b89a4a26934d84d269bedd4d191b0d86ebc9b0744d001b0d86e001b0d24d269349a6eb61b89a4d251bed86e375289a6c361b09a6fa51b07a14b6128d86eb6134dc6e000f4dc69001b0d82936128d84d269ba946c361349a6c269b0df6ea69b0d8793a5289a6eb6128d86c37128d86c361d29a73a51b0d86eb71289a6c374c8646e26934d808269b8d8410c5b09a62361346b,
+   0x4c000681550a85b0986eb1020a10a8c5b0981885530344c37542a118bc9e4980a9c9be344c3c930984c26130314c0d130986c041ba0018b10620050a6062f250841ba316ea602a984c37530a10aa6130a14c37d301518a6142984c37db0c47923d42324c0013a105080062dd4c3c930564c05530df4c26130dd4c0c530a16fb75b0a16ea6130346eb7c2a984c26068316ea4142150aa6130a150b741e986ea85ba1533a60628f0ab9d309818b9c62e14c37462dd,
+   0x38534645c2682a9a79269307a0aa69309a4d269e49a3219170dd4d375e49a4d26934645c269e49a6926934903226934154d269ba9a4c055349a4d269349a4d269349a4d269ba9a0aa6934dd0aa69706448269209a0ab75ba647937534dd0ab7530dd4d26928dd0a99134f24d0542a7432055349a4d3c934f24d269349a4f2e0c89a32375ba1573a69ba9a4819134646ea682a154d269349a4d054e8dd6eae134dd0a854a4154d269709a0abc8c8154d2693415,
+   0x120903224120d8482ed208548055b0906c241769048241ee906c19d2090482ed209048370c81048241b0154119120d85da402a90483602ad86e361b0906c36120100a99d20906c241b0dc6e2402adc48240ce904836120906c36062906c055b064480c5b0150db61b8bb18b61b09048191b0900aaed20d86c24120d835b61763148361b0dc483702a9048241b0296e27d20900ab61049048241b090482402ad84805520906c191201048240ce824fb608c0d,
+   0x9048191209a6c2411e646ea41ba904826934946224120df4831134644d241ba6448241889a4a240f49a4d1a9be9007a51ba9a48001ba8f6f801ba9a4826920903237528904823db0d84d251207a32241209a1f26934906ea51ba904ea512819480011e9a48000ce7a6e865ba9a48241348f48269b0906eb7d20904a269ba906ea4134dd4a00128944826920944a19128904819134dd4a25120dd4824120944d2411e90482691e9032240e89413240c890,
+   0x4d24130904d05520f24d2615e9448261349a4c241209038240689a50a41209a4d24120344d25120906ea6920b84826928904d24134984d311289a4d241349048269346b4824134903015928a14d26120904d241349a4824128984824128940aa613c9a482404615322e1209a4d241301570a4046314a28468904826920a10037534984a26128344d241209079260689048241289a4a26850a10aa41ba944d26920a148241289a4826120c470b74329a,
+   0x3745ae874269b0d84c3487cd86eb60c49a6c361b0d81ea6134d84d191eed84d26934df32269be9a4d36130743a261b08f6c0011e9a0023db0d84d361b0d806a69ba9a4d37530d86c36134986fa6930986ea69b0d84d375bad86c36134d82b36000d847b6000dd6c191a4e76c360e89a4d36134986c00130d84d268c0d86fb7dbadf4d1d0c86273b9dbad84c360f4d83a360f4d831260c89a6c360c8986ea6934dd47b8188d84d360bc9a4c348c8d8,
+   0x1209441241202d481a920f7082513c986c251209048241be906c24062904825120904834928dc48241b0154837d28d84a37db0d84836120d8483602ad86fb6120d80a98920906c241b0d84a2082a984825130904836120904a360f8906c251b0904826120906c361b89448241b09048361b0904c07520986fa4120d87bb61bed248361b0944836128904824072d86e25128906c25130901aa41b0900aa5128824805520906c37d20986c240d415,
+   0xdd6ea842aa10ab75d400508fd42197519142640ab74c8a16ea8542a150a8542c475191b8a150b7542dd6eba942a16e990008250801429d6e9488edc50a0942a150a8432dc50a85b85d6eb7542ea50a8542a16e2842aa17531142dd1ea85420032001b8dd0ca09b8e750a8504a150a842aa150b74327c50991bac450a8542dc6ea0942196e9f1b8156eb75b8dc0ab714264322842a156eb7542a132375badd50b7542a16e855ba1532190c87c,
+   0x4a251c2d84a36130984a0a1c2946c261b09473b61b0e1623c9b03118a51b0944a25128b84a25128946c250d4314a36128d86c39c62d818b61b0d86c361b0d84a25062941ca61b0d86c311285618a61304d62361b0e14a251b0f26c251b0946c1e5b0986c250d4f2790b462d86c361b0e76c251a43135385e46a4a361c2d81e8c462364a25128e74a250d4946c39dd4e74a3482ad84a26128e76c36130944a360ce3179209b0946c36104c4,
+   0x241209848261be984c251b8904a24120944826120904810120344a0d120904a251209024a5128904825128944c241be946fa5120724c06930f24c055205b4824128154a24120156fb7db8940a85530904837d20150aa41a4944c311e4944a1c920054c25120980aa6128906fa6120984a0d120940aa402adf4824128946fb7db8904c251287c4a37d20904826128344824120944a25120944837d20904a25130340aa40e8946fa40c8f2,
+   0x1209a0824120a14826134824825120904d241209048191c290508c4f8904837d2090482a13494482519a9a3a261289a4a241349048261209a4826934904d241209a4d26920904d24134c44a23d34984c251bee5481e9e4904a261209014a50c890482693490480c4c89a4824134904a26930904a26920904c241289a6c285e4314826928644804134906c251299a32251289050a6928904824134903a19d349a4823d58dd4c2692098,
+   0xd86fa6170ea6c39d76644c360c8d84c37db0340836068985c361be347526170b85db7c68986fa6130984c26130981a001b0001a2e1be646c0f432d86c0d1b0de4c2e176d84c361b09832261bebb4c26068986c261b0b84c191b0986f8003219002e020d85dae1b0345c06420341a361b0d85d865be986c36032986fb61b0df3200130df1a26068343237d30d84c361ced87399020984c261b0d86c2e1bcb86c0d0a4b84c360a4d8,
+   0x48240f4904836120f248055b09448055b0904824120004a3c9b09a48241209a4d241e4104d25120906c26920f24836128d84d24120d848251b0d87ba41b09448268ba9a6c241b0906c26928900abc920904d24120d848241b0d86c241b0946c241209a4824120d83225120824a36120d86c2b534d848361b00048269b0114802520d86c19d209408241b0906c361b09048241b0944d241289a6c3702a944d36120f248241b094,
+   0x26928df4a268009a4eb49ba946e865ba9a4d2691e9a6e37d34dd6fb75349a4d250a4945c269be944d269ba9a6fa68009400269be1947b49b03d6ea50629a4a269349a4d375ba8f6fa6934e76fa69b8dd4a269bed84d269be676e8007add4a001ba196ea691edf33865348f0ca691e9a4d23d349a4d251badf4d269349a6eb7dba8f4d37528df4a269289a4a37528dc6ea6934194a269ba7a4d37dba674a001b07247ae0a49a,
+   0x1b09a0cb602a154c2602a986c251b0156c26904d86c348c89a6c2682a4a6c0d1289a1a0d134744d251b09a4d0c530d84a361b0150cb602a151eb6130d84d360c8d84d251b0980ab61b0154a05576984c25130d86c361d4944a361b0f26c251b0986c26928946c360c8b84a361b0d86c3ddb09a4d26930d84c0d134d84a26970644d361b0944a25134d86c191b0d81a2e170106c269349a4d209b0bb1a2e1b0d81a0557698,
+   0x9a4c31120156e24130904c241ba904826120904824120e14837534dd47a41ba9a48241709a5c24120d84d2e170006c001209a4c2e134745c241b09a48361209a4c26934904836120dc4d261209a4c241bac46c3751e9a4831000904800130dd483753090483742adc4d24120154824134d848055bae16eb6120906c361ba906ea41b0d84c375b89a482690498003712090483a02a9a4826120dd48375ba6a4d240206a,
+   0x48241429050a8520f2482ed20a148240c890483c9203d323c942b823285207a0aa4120b80cae1208d79054d46448190c8903224120f24828520f250a41429048284c8195c24142900a854c8900aa85209050a41201539a4142154824000a150ae120f2480a12015508552090509a94215508542a155c240c8900abc942a1481ad20a10c99120e773a402a9032054c8904824142153d24120300a98120670aa852000,
+   0x3c8341550a85421547a8542310a855423150a84623132285e43150a85e4f2380551eb85d990a4153a3c82a3150a3d1e8f50855423150a842aa11885462a15085542641899142950a8542a8f5085542a147a8462a10aa842aa10a8c51ea150a851ea118a842aa10aa842aa150a851e8f0aa842a1518a3c2a8f0005420a118bc8001518bc8c8155d9d11e15189902a64509a862a10a8542a1518aed761529054c864,
+   0x1ba9032241207c4806868dd6e37520dd6eb74f49048240c8906e8d12090483757000480d068b873a41ba00482e12000323749e906fb74c8b848375ba141a24120dd6e9e920906e05170dd6e2413ae748240ce904819120dd0019000df6eb60f8905c0c120904837194dd48241ba90480d068906eb75badd1a241beb86eb7520dd4819068dd6e0d1ba906ea41b87c6e24120900d371b8904f241b8905c25dba6c,
+   0x9a32285b09a6c3611e9a4c361c2d86fb6134d879361b8987928542a150b61349a4d3c9b8d250a6934d84d261309a6c26068d84c2681c9a6c361b0d26c360baa14d26934d84c26130d84d235429a4c261429a70b49b09a3d1e9b0d86e36142a13236134d870a60f4a14d285349a6c361b0d84d269e4d86c360f89a6c36130dc4ea69b0994c175b8826c26930f26c10942d86c361b08d4d26942d84c208689a,
+   0x4d269ce9474b71b8104a371b8944d375349a4a05534dc4a269ba940000134b84a25128dc4d3a9349a0025128b80037528940ab75badd32251289a6ea6934940aa69349a4d37534946c26928e90aae1ba94691a9ba004a250c8006ea5128946eb701edc4a2513adc73a51b8dd4d055b0150aa5134dd4a054c89a4a25134dd5c375349a4a2502a944d25134d26e251b8dd6eba82a9a4d37534e76c0552e62,
+   0x24120674a0f988943a25170946e241309848241209048261baa16f948589a6ea5120901a26970004825000946f99928521a18942904c241ce904c25128944c37928a14a37530106fa61baa11a1d0fa986ea612000650a8a4006f261285229375b8903a2412890081ad28904837020944a148e8946ea41bc9848241709450a41ba674d19d28df1a19dbac44839dbc7c4824020856e24130dd6eb70203e,
+   0x120dd3d2407c3d48209349833b7520826ea412090482411e906eb9d208f4800120904820970004826000ca5c261ba826ea402a984837520824837520905c37520986e9e920900aa40a47a73a0934984837400dc48000f498410d1208f6e855ba904823d209048055b8dd48241ba906c0542a9016b7520984c24134156eae120dd0aa61ba7a483602a904d3dd04dd1a241ba900a855ba90412402a90,
+   0x10320d120906c24176906ea402a904837520904ca4068643a360689041241badc480d06834082409ad86e84104906c191201548241ba906c241b0d86c0d1b0826eb743290480f9b0d86eb7520150ca4068190ca41b09048361b090483742ad848241b890482402adc6eb7120dd4836068150ab75b0f76c36032156c361309015240c8dd6ea4068e70036120d86c065209048361b0dd4824068dc,
+   0x6c25142d84d37128f25da8528a16c28534d86c361b0dc50855b09a0a9a9b0944a269bedc4d251289a6c26934a14d36128dd6c285bed82b37c2ad850a69b0d84a251349a6c28486dd5da6928154d28542944d361b0434d37528d83e0a1b09450b71429a6c25142d850a6942d84d36134d818a6928ad6c041761d4a36128747937134d86c251badc0a925b06a4a3607a944d361b0944d37128df,
+   0x361ba6448241b0905da68f4906ea4120d84824068901a191ba344d24142904d05520bb1a2e1429050b61349050a41b0644826920904d269b0906c191b0d848241349a0ca4120986c361349850a68c8a16ea6920906c26920d846a41207a50b613e904d24068906c2853a904836120d86c36120156c2edb0d81a2685ed84c241ba9032361ba901a39dbad8483602ad84824120d86c269209a,
+   0x120903224120154823d349818b7420dd4d24128905c24130905db7d20904d2692090482e1bedf48241349a4837d209a4a2ed34904d3742a154a269349a4d25120944d04520904d241349a0cae134bb4c24134904d269281547a6104df4a250329807a69349048054c89a0ca4134904d25188906eb7d209a4d241349a6eb7520dd4d269be644a25134900ca41ba940ca5120904a0a53015,
+   0x904d26120900ca4130dd4c2602a904c269309a0aa6120984d258c090482413490483c8c89a5da41209a4d24130904d261ba9a48241309044269349a4d269209a32268ba904c269309a4d261209a4c261ba9a253753482791c930906e2613064480c53094482402adc4d065209a48241ce9848269ba9073a6120904d269badc0ca4134dc5da51b89a4837520644c370ba904d0546298,
+   0x4826930944d055288f4d37528940a855348f4d23c7a344a269ba946ea69b09a4d251283444251209a4d1b134dd4d26928944d261343d4d25134e70aa69349a4d269349a4d26134944d269ba150ab7530944d371309a4a24128984c26928940a8d1ba984d0cd30153d2691e9a4a2d9349a4c269349a4c26130dd4d26928dd5c37134a14f25130944d25030946e260e8114d2087a94,
+   0x36134196c269b09a352682ad84a3ddbed82e3dc2ad86e25134314d2ed34d84d26934946e269289a4d361349a6fa69b094413602ae56c26916a16c361b0bb6c268229a4d36062d86c36134946fa69b8dc4a269bed86c269be946c36134d84a055b8dd18b7128dd0cb8534313a269b0d835361349a6fb61b0d84d251b0d86c37c629a6c36176154a26928d84a361b0d84a361b0d8,
+   0x1c6450b602ad84a25128a16c251b0a10aa5142d86c191421518a51429432285a4946f990009400251d09450b7d429450b61b0a118b61a4946c361b0d86c361b0a10aa51b0a10ab61b0156fa842a0050a8542e80005528d26fa85b09450b41b0646c285b09450b6142155086542d86c3602aa132361a4d86c0642ad86c3607a310aa85b0941eb9d28df4a191b0a108250c815,
+   0x5d4837d20906c3611e90412402a906fb61b0904818920ea4836134ea47a4134904d240c89a6fa4120d86fa41bedf6c11120e76fa41be906c241bad8483602a904d26934903036120df4d37d209a320c51a9a48241b0df483602a90481e976d81a2406e901ba41b0640aa41208d4824134d8481e9b0006c06520906fb61be90188ddbedf62241d4df48361d2d835991d490,
+   0x6c26832904836170904d37520946c1e9b0d84824120904a241b0945c269209a4d36120004d0013a944a32920b84d191ba904d00120d83236120d86c361b09048269349a48361b0905c36128004d190ac9400241209a3d24120d86c241b0d86c241206448241206a322691e906c241209a6c241349a48361b0904a361b0d84827520d86c25120d84d24134643236068b8,
+   0x25120df4824142dd3a2422c944a1f120314a241201e4825120a14a175709050a5120905c28528904a1e928946fa4128e7480a9ba9050a412894c3b7520944824128a14a24142a1482e0f4943117542904837d209073a51209450a41289050a85ce906ea84ce903d285ba904825120904a28520946fa51ce7a48240de946eae1946b50a51ba904a2512094049e89262,
+   0x7a1a0d0c8dc6e3a868dc6c39db0346c2e1b0bf750d0c8b8708d1b819790d0ce7a000d000ea751e834b87519068d81a0d0c4340c8d0c8d86c361c2d81a360c8341a065b03470b6032dc000d0f4001a1e868e16e3a87a1a6c361b0dc1a158c83432371b8dc6e065b8dc0cb61b0d8750d0c87a32385b8346c370ced86c2e1703d338d032346e159d4cf0cb71b0ea,
+   0xf20a9f440946c36130940ab6128d87536128d86c1e1c26a0ab6128f24a36142944a25170944a251284f4a0dd309a6c0f5b0944c23cfa156c36130d86c36128944c2e128d84c361b0d8752502aea4c261b89a203602a944c360f4d84a25128d83d36130984a261b0f24a23db0946c1a928d84a055b0f26c3611e944a36170f24ea51e4944c251289447a51d4d8,
+   0x6c25130d84a2d9b0e148260ce2479375b0d86c361b0dc4c191b0de32251b0944804528643d3c930946c39d28984a13d28906c26120d832055b0d82139db0944a260c8946c261b0946c191e4647926130944c3607cd84a3c8c8d848109b09821261c2986c25130901f251b8d84a361b0d86c3c928676c361b0dc48361b0d86e27528d879251947c4a251b098,
+   0x241207a4a0c5b8984c24130904a24130944824120904825120314a37c50901424120906e25000904a3dd28904c39d289448261be904c24128904c26120944819128314a241a4dc4838432945c0c530314837d209018a51209464a4120944a19130904c261289018b7128904825120b8320c520946fa40627d4824128940ca4062944c25130944a2512094,
+   0x1b09a0ca5134154d31134156c250e4156c31120d873991429a6c001ba9a6c251349a4a001ca9d6c1d1ced84a1ad34d84a269b0194d37534d86c361b0d86c361349a4d269b0906c361b0006c001341962251bad86c2693ac46c361b09a6c251b0196c269349435360c8940cb61b0d84a361b09a4a361b0d83226934d86c361166b4d361b0dd3503d34dd,
+   0x906eb9d206447a411edd6ea41289048251209035240689400191289047a407a9048001cedf1ea5128dd4a241be904a251209448241bad24a241badd4a25120944a374ba904800128156e801206a1a2411edd6fb751e906ea51ba904825128dd482411e90482402a644a24120944823d28644837432946eb7d208f6fa50f8903ea40c8946ea4128dd,
+   0x4d26868153a05534bb4d37528946f8d1289a4d209340a4a269ba9a4a25134344a26928344a25134944d26934df4d269289a4d37534dd4d26928df0aa09346f32269349a4d37576bb4d37528df4d0d1ba946fb7d349a4d25128156ea6928946eb75ba9a4d055ba1573b7420df41375289a0ab11289a4a269bebb4a13d34df6fa0934df4a10d2894,
+   0x25128704a3a9b0945da51b8944a00020944a3a842bb1a000e0340039d28944a251289408251be9467a5128945da5128944a251be101a39d28940f37128941a25128344a0d000bb4a2ec00945c3a4685b4a33db8bb5db7d76e75db9d28945dba868bb6e2ed28dc5db7128dc0825068944a2ed281f73b7068746e2512856739d08e945da512894,
+   0x120904c24128df4823d20154803520904a261209048371309050a5176944c251289048371309448241286a482ed20df4a1f128986e2602aa10aa602a904a24120940a9e9b8900a9a9be156fa402a984824130df0a85520e96fa6188ea4a2502a9050a61289050855b81547a4128904825130904a37520984c23d20944a37d20dc48261be94,
+   0x944c2602a986e159e4dd4c25128f24c26128947926068946eb2928344a25130dc4a250c8946fa5128984a26130944a25128984c37530dc4a25130dc4a25128644a374f4dd4c37128986ea51e4154c261289869260c8f24a25130984a26128dd4c3c930644c261e4dc4a3c9ba981a261289873a61ba944c261ba1569251badc653113094,
+   0x65251be344a37db0f24a375b00d6c37528e16c361b0dc4a375b0946ea51b0946e251283422251b0946c105e4564a36128dd6c375ba346e375b0df0e385b05d4a251ba946e375b0526fb75b0df79065ba346f865b0e14a1a8acd86ea51b0946c375b0dc6c371bad86e37032d86c0d128d86c3c928d84a361b0dd4a361b0d86e3752800,
+   0xdd30a150a69b0d84c26822d83237d30d85c361b0d832260e0d84d28534564d26934df5c0d142d84d361b0982e269b0df6c361309a6c269b0d86c361b0d86c19130a14d37d30d86c36134d850a6942985c269be982b26976d86c36134d850b618ad84d36062986c28534a16c37d429a6c361e49a6c261b0d85db7db0d86c37c628b,
+   0x120826fa4120df6bb1120f74825120906c241209048385288218a69289a482692094482e1349448241349a4837d209a6ea41b0df48361209a480c534904d25120944d26920904d241349a4a24134b84824134904832d34904a37520906c3842a8f48209207c48054e49a4824134904d26988904a269209a6fa6920314d37d2031,
+   0x944a148c8312937104dd6e9ac009d650c504310cb7400d2003753a310cb71ba94413493a194eb753add6e8c432dd6eb75ba820db75ba646e8c4620e4a0c5ba646eb7462dd690013ad265250d63132349b8520cb74c89d6e991badd4eb747a646e8c4629d18b7462dc6e8c5badc18b7104314eb75badc6e9adba3100374006c,
+   0x481adbe904837120f24837520b86fa41be906f9d0009000240d6314824120df48241709d5c37d20907937d20df4837dbe906fa41bedf4837d20df6e1d1bef2481d170d24800120906f8c4e6df792e1b8b86fa4120bb48241beb83a24170bb7924120dc4824120f26e2e120906fa41206718a41ba56480c57090482e00090,
+   0x209baa16c285b0d87928542d82936142dd6c360bad81ba84008250a8542d850a40f4095c37d42dd50b61ba3150a85b0dd6c36142dd50bc942d86c361b0d86c28542a118b6142986c361badd508c570a16eb7d20d86c285bad86c361bed850b61bad818b6062a16c285baa16c361b0d86c28588dd6c37db0d808b11b0d8,
+   0x1b09a4c36134d86c2ed34dd4a251b0986c3614ed8508d0009a50a69429a6c269349a4a0d134944d269b09a4d26134d84a361b0984d36142946c361b0d84d361349a4d1adb0346c361b0564a2ed76984c25134d86c36134946c361b09a6c251b0dd6c269b0944c2ed429a50b61b0d848251309a6eaed286f7ba6934d8,
+   0xd84c2602a946c0d1e49a50b6128d84c0c5b0d808360f4946f3c9347a4d36134944d37dcef24a26928d84d251429a4d261b0744c269309a6c360e0ca6c361b0e74d26934d84c055b0d84d251be314c261709a08261b09a4a361b0d84d37d42d84c36134d84c261b0a139285b09418b61b0d879269b0d86c360e89a,
+   0x4824130944d37d34bb4d261209a4d26134904824120cf4a26862944824120944d24120b84d251209a4d26934df4826928904d37d20986fa6920984d24130904d269349a4d24134904d05528df4d26048905a241209a48241169848269289448261209a4d241201a5da6862904d05528940aa69289a4a269309a,
+   0x2412019482691e9047a41ba906ea41209a4824120900023ce8dd4d24032904d24134906e26976904826934906e24134dd4826920906ea4134904d065349a4824134a14d385209d4826934dd48269b8904826920904d24120bb6ea4120dd0cb7520904d241209047a85349048268cc904d23d349a4d241348f,
+   0x1b0984c36130d86c261beb879191bedf6c361b074000d1be8f320d11e8f6c2611e8f6f8d130bb4c26068984c26068d847b61b08f6fb611edf6c361b0d84c3611e981a275b04247b61b0644c37de4984c19130df6c190f4986c360f4df6c261b0983226176984c2ecc88f0cb61b0d86c361b08f4d361b07a,
+   0xd84d361b0a16c361309a1d8c542d84c361b0d86c23468df4d37534f748361349a4d37c689a50a6934d84d26930d26c361348b4c269b09a6fb61b0d86c36134d24d268acd84c361b0980aa61be154c261429a72b61349a69361b0d84d36130a14c28534d84c2602aa14d285b0d86c269be8d4d269e4f2,
+   0x8a41be9448361209848149209448241b09048241ba904a375b0944824120944824120b84a25120bb6c26128df4a361c2904a24120984836120d86c24128e14a261ba9448375b0906c37528907926130dd4c241208f48375b0d24824128946c261209848241208f6e371209070a41b8946c25130d8,
+   0x36134df6c269b09a7937576496eb61ba9a6c37db0f20cb7d34d84d3c976d84d269343b0ca69e49a4d361349a6fa69b0dd4d361ba9a6c39dbe156c26934d86c361ba9a5db61bad86eb6134dd2ea6832dd6ea6862d86c269babb6c36176d80cb7576d84d36062dd0a86534316c361b0d86c2ed34d8,
+   0x1349a0ca5134154c2ed28984c25176984d26934156c065769a6ea50f4944d251349a4a19134944d269ee9a4d261289a4f26934dd4d26934944d261349a4d269349a4d32934984d25032194a054f4984c251ba194d19128944a10d309a4a251ba986ea6930944c054c89a0ca6934154c361769a,
+   0x90481e9203c50a41769a50a402a904826920904824006944823d34904a241349048241ce9a4a24134944d24142904d251209a4824142904d241349848269301c4d251340048269209a4d251429a50a85209a4824134904825142904825128a1482413490482402aa167a4120943526934a1,
+   0x4c261b0d818b61b09850a6130156c26130d86c055b0344c055c2a150a85b0980aa3cc8344c28530986c26130981a361b0d86c26062d80ab61b0d86c361b0d80aa6142ca6c2602a986c0c530a10ab8530a14c36130c750a61b0d86c23db0986c261b0986c26130d85085542d86c361b0d8,
+   0x36134df6c269be9a479a9767a4a361bed84a045b0821a25134d84d0d134d84d26934941a269289a4d361349a6fb7db0df6c361bedf6fa503a156c361b0946c250229a0036068d86c36134946fa6868f24a269b0d86c26928946c361bed84a36068d84d251286a3519128946c361b068,
+   0x12090509bd34a13a261a49848251b0984d241b09048241be9a50a51209a48261349048371349448241e49a4d26120d84a241b09848261349a48361b0906c241349a4d2edb0906c24170dc4a37cf4984c240d4904809128906c361208f6c251b0986c2691e90483c9429a48241b0d8,
+   0x904828520156c241d4900aa4142904836120904824120a148361429050a413af24824068a150a40e8d80a9a862906c0d120d848241b0906c241e4a14836120645080062dd480c520150aa3d200f50a4120a148241b03148361b0904836142d8482411e903e241b0a167a41208f,
+   0x6c269bed84c285b0f24d26128946c375b0d86c361b0f74a269b09a50a51349a4d26928344d251349a6c26934984d361ce9a6c261349a4d269b0d850845b04d73a69289a4f261b0154c26928a16c28530a14c361b0d84d26128d84c269b0946c375b09a6c25130d850a6142d8,
+   0x24120a148241b09035269429050a4120d84828520904828520d84d2412090509d1b0900ca6942dd48361349050a41d4dd48361209a6c275b0a16c36120d84824134164d24120d84836134dd4826832904826920906c24120906c24120d84d36120d84d36120a10c8013490,
+   0x120900ca4120a14823d20a148284329018a2c629018b71429050a85241947a8520904837142a148241e48f480c5428f39241e49048285207c508c542903e241200050a41203150a40323147a4062dc08241429050a3d209050a8520f250ba14290480c5429001bc9428f,
+   0x9a4d1747c200ab751e9a74251ba156eb7534940aa69b8944d37534dd4a269349a4d251709a5c26934944d275709a4d23d349a6ea68629a4d268e44d47a6800d24a25134b86ea691eca4d2502a3d5c375ba9a6e055349a6ea502add4d37528dd2a375349a6e3742adc,
+   0x7919142a150a85b85250a85b8a179284c8a14c371cef75099142a150a8542a13d39cc8dc50a85baa179375e4a150b74c86479284f4a1321e942dc50a8530a150a8542193228542f20cb71b8a17919142a150b71426450bc8cea173bc9422b4e37142a150b714219,
+   0x3602a196c0542ad847a402ae86e05576d80cb602abb0ca3c2ad818a3c32d85da4120f20c865e4313d3602a317923db0bb48361b0196c3702a156c1c9b0116c0542a153d36062d86c3602a8f0a854321933865b0d86c3942a166c241a4d80cb611ed818b602a6a,
+   0x120904c24120df48261429848285be904c2413a9048241309050a8520904826120904837130a14824130984820920dd4c24130dd6ea60d4a10e261309000241208250bdd209050a6130dc4c240f498482413090481e920dd50a6120904c2613a906ea614290,
+   0x90620d02a900a8d130904c24128904817520904826120940a8c528904824128154a24068944a24128944a26130904a23d208b48241ce904a240001548250ba824a06528904805520980aa5120154c2412098482402a94482502a90482ed7615012417e90,
+   0x48251307248361209850a85209448241b0d86c37130904a24142df50a6920864824120644d28520904d269209848361289a6c241209850b61b0d84d24128904825134316c24134d85c37528904d26130b44c37d20d846a51b0d848251b0946c241b098,
+   0x2686298082691e4e3a37130986e3c9309a4c26062376e26134314d0c534984d370e8f26e269e4104d269349a4c269be984d269303118b71349a6ea69349a4d269a49a4d269309a4c269349847a69309835268629a4d26930a14c261a46a001a9ba31,
+   0x1209050a4062d8482ed42a14828520906c360c8954824142156c2854290482842a90482e142a148241b0dd4828520d86eb11b0902eb602ab80036142906c24120dd508c520906c36030dd6ea842aa14824142906c36120dd323613cf26c2842a90,
+   0x98320d120906e26130dd1f241ba90481c9209048241209847b74689048241309047a4068985c24120344c24130906e80120a54824000904c24130dd48261ba904c37432904823d20986ea611e7a4c2612098482411eb8481911c904800976dd,
+   0x6c37542d850855b06a4ea85d4a10aa85b0d86f361b06450b75b0a150a85b0a148394c86450a85baa16c375e4a150b61ba906c28400d82b37832d86ea85b0d850a8542196c285b0150ab75baa10aa8542a150b61b0d850b74ced8482fdb015,
+   0x26048bb4a25142c44a28530944a055422712250ba980ca5032bb50a8528d84a2ed28945da61429450a5134944c25134944a251305d5097528940ca8528944a25128155d85530a14a2602a94508541c2c4a260329a0aa85282e4c2612828,
+   0x1b0f71a36128d86c26128986c251b0983d251b0154c0d128dd6c250a4944a25128944a0d128944a285b0944a26104d81a36000986e9a942d86c375b0d86c361289450a51b0986c361b0dd4a2842a984c251301d6c0549c946c055b094,
+   0x904837d209079241e4df47b7134906e26934df482ed20944823d28904824134164a241b89a4a04120944d241be906fa51349a48269be746fbc934724d34920906926934904826928dc4d251be9a6e241209a48241349047b497674,
+   0x482413090481f1200c3d1e8d6dd48329b09048241b0904c241b0314824120984826120e74c3a9ba906c37520314827930006c24062d83d20920d86ea3530d848261ba7a48240629072b7530c418a6130904c241bad8482410ad8,
+   0x361307a6c285b0d84c28530d850b6142d86c361b0d832261bad8509c8f4d83d054f4b85c26176984c1b930a14c3c9b0006c05530dd0aa85b0d86c361b0d86c05530a13d36130d86c361ba9850855309850a8576d80ab7530d8,
+   0x1b09450b61288f6c23d88a146a85b07a6c361b0d86c19128646c25142944825188d84a190f49407a51b0e54a31128004a2edb0a165361be7a6c361289450a5128a150a51b0a16c251b0644a284f4c450a5142d83d361287a,
+   0xc44826120946fa41e4904c37cf4904c2502a904824120984823d28dd4805528944824188df4a05520940aa41be906fa5120944837d30c46eb7530dd2126120904c374f490480543edf6e8b120155da4120985f95c2a90,
+   0x4824004944d28520ea48285e49450a8534944824120904a241423e1b25120df4824120f24d3c9207a6ea6934a14d26928904d28520a148269209a4d26934904d269349a481a934906fb7528904d284c83d11a41209a,
+   0x3602ad8653a9b0e747a69c2d80ab602a156c361b0d83223d34d84d0c534d83d269346441269d49a4d08d348f32001b0156c361429a6c269b0d86c36134d86c269349a4d3611ed86c361348f47a68c85d479f176d8,
+   0x1b09a50a41207c481d120986c28520dd4d28520d848241309050a8520904c2692074482edd2a14c241b0004819120bb4c3a9b0904d36120d848361a4906c241209a4d26920904d23db09a73a4134984824134d8,
+   0x905fb7d20906c24188906e361c29048275b0905fba9b8df410c5be9048361be1048041b8106fa4104e86fa09bedf6c14920d848241b0906c361b01918b6120904106462dc6e240d4d81884120316e24000df,
+   0x4d269beb84d285309850a6130a14d261349a4d23d34194c26942df6fa3d347a4d269beb84d2fd346700269349879269889a4d37d34984d26934984d261349a4d269349a4d1d134984c37530563d260b21c,
+   0x23dba3448241429047a41ba946ea4120944a24068901a251badd4a24120344a23d20341a0d1289048251289050a5128494825120906ea4128906eb757e944824128a12b375b88f482e1ba2b481a86890,
+   0x1309029a8542194826142986e374c8276e991209048241309050a41421948261b8904815930e94824130984c26120dd4c26130244826120984826130904c2412098508c5201b50a4130dd4c2406298,
+   0xe13226142986e26130a14c26142194c261429850a6068985c39d42a150a6130b8738d068f25080142984c260c8981a26068984c2e130a173b7130984c26130a14c28576344c28530986e37068f2,
+   0x4d269766a0e8542af24d2ede4155d8542abb4d054627a3d268629a18aed347a4d2ede4344d1d02a9a66a6934314d269769a4d05534314d26934f76c1a934d85da69349a4d0c534f2790e9e415,
+   0x24120a14837d421547a85589e50f1c2adf4824120904828520a1482411e904105576907528400901a3c9bec46fa41bedf50b7d709050a4142906fa8520a14824142a10ca4120a148055d4df,
+   0x11e944c25128df4a3c928984a0adbe984a285288f4c37128dd6ea51ba946c25128106fb7000943525128dd4a19128944a3a928986ea60c8de4a261bae54a25128946eaedb89847a5130dd,
+   0x9a4d1902a9a6c05588dd6e3a9bad84c269349a0aa69b8c44d3743cdd4d268f49a4d190009a0aa69343f4d26862dd4d311349a4d269ba9a4d269ba9a4d269349a4d268329a352682a9a,
+   0x6c26930bb0ab6130980aa61b0d26c261b0d84d055b0194c269b09a0a8e9b0b84d269beb84d2e1349a6c26930984c36130d86c26134d85db6134d874865b0985da69349a0c261346a,
+   0x241209848261be907924130903ea412094482502a906e261208f4a24120d84a25120946e25128944836130904c241be946fb6120df4c3c930d86c05520d8481c128944a37d20da,
+   0x1209a50a8534d86c23d34a16c055b0a14d361b0a16c191428250a69428f4d2691e9a0037134a1622edb09a4d371349a47b61b0a14d36116d86c361ce9a6c269b0a14d26934a1,
+   0x984c26520906c24130904c24142d235261309018a4120a14828400a147a413090480d1769850a4120984c24130906ea61209847a4130904c24130984c26120904c2846290,
+   0x48269be344c36120ea4837520dd48241b0904837120e16fa41ba9a48269209a48241be344d37d20906c26920df48361ba906c24120d84836120d838261b09832269309a,
+   0x26934194a269769a5da69cef74a268629a5d8c4628d0ca5134314d0c5349a4d26934940ca69289a4d1e9349a0ca6934944d269ee9a18a40f89a4d269349a4d269349a,
+   0x1349a50a502aa14d31134dd18a8534a14d26934154d065429a50a69429a4d269e49a1a0d134a14d269349a790c534346ea6934a14d285349a4d269429450a51769a,
+   0x9a4a261289a47a6930944c361429a50a5128d81898868984d37534dd4d25134944d250689a4a261349a4d269be946ea51349450b75309a6c0c5309a4d19d3494,
+   0x4a2402a642a28520bb4828520944824134944835d20644a241b09a4a23d209a4824120644d25120904a26920bb69268c8904128520a148269209a3220934bb,
+   0x3612034482619e9047a4130d86ea41bad84824120d867a5120d84d24120d84d3c920901a269289050b6134314c241b0984a36120901a24128906c37120d8,
+   0x1b09a4c36134a16c26022984a285b0a16c26832d84d0d1be9a6c269429a6c269349a4a0d134944d269b09a4d37d34d84a361b0a16fb60629a33b61b0d8,
+   0xd84d261209818a40d4904c3dc48d850b6120900836104944d3c9349048361349a4d251ce9a50a4120d84d25130906c25120d848240629a6c241b000,
+   0x6c26942a14c055b07250a6134516c285b0d86c065b0644c269baa150a85b09a6e269c2dc32285349a6c26930984d26930396c26134dd73a85b0d8,
+   0x36062981a37db0984c26930d86ebdd30d86c361b0d81a26134d84d37534d84c269bc341a269be984d36134984c269b0986c2fd309a6c269b0d8,
+   0x1209050a4134dc4823d42a14825120906c24142904824128906c26920904826920904819d349448241b09a480c520dd4a361b090793611e3d,
+   0x9a4d261b09a0ab61881550a6142d850b61b0116c36068944d28542a14d36134153d250689a5c05534d80aa69be9a1a25104d86c021b015,
+   0x4824142904805520c40aa8520a14824134904124134dc50a41429a48241209a7923d20dc4d285ca90792692031483491edf4d241bea1,
+   0x269be100aa85b0d847a8530d850b6130d84c361b0d81a261bad850a8542d84c0551e341a285429850a61ba984c261b0df6c269bedd,
+   0x120906fa4134df481a920dd4826920904d240609048241be906ea69ba90482693490482e134df6ea41349a4837d209a6ea693490,
+   0x90480a82aa150a611ea14c241429a0aa6120904824120984828520dd5c24130904824130986ea4120984c24020df6fa612098,
+   0x6c251bed84d361ba984d39db0946c26134d86c361e4744a269b09a4a269b09a4d25128e74d251349a6c269349873b6022d8,
+   0x241209848240e4905da6942df50a4130d84826920904825120d850a4120d84d24120901a269429048361ac905c2410494,
+   0x1ee981a0d128df4c26128bb4a251bedd6ea51288f4c0d128dd6ea5128944a28528944a0d128944a26176944a2612894,
+   0xd84d37db09a47b613a9a6eb61bad86eb61b09a6c26868944d37528dd4d25134627525068944a25128d84a269be9a,
+   0x4d261be904828444984826120944824130904824120904a241429a6fa6920dd4824120344d3c92090792693498,
+   0x2fd30985c261be987928530f250865be985db7cba316e26170b8508c432744c2e176df5c2e1be3e5da61ba98,
+   0x13431621c0408f4826128984825134904a26920314d241289a18a69209a4d269e49a4a311349448209029a,
+   0xd84d261289a6fa691e9a4c269cedf6ea682a9a0aa6068944d0d134dd4d361349a4a250689a4a261349a,
+   0x6c269306a1436130984a261b0946c261b0d86c3c9b0344a269b094793c9b0dd4d26928de4d3c93494,
+   0x269287448241b8904c26942904a269209a482412090481e934bb4a24120744a26934904c2690490,
+   0x1b0904c2412015483112898482ed20904d26920904824128906ea6920906c269285d482e13494,
+   0x944a28528945084176944125128a10aa512894793c976945c28514827925128944a251e494,
+   0x2ea6930944d28534f24d26128e14d261349a4d2ed34344a268c89a50a69349a2ea69be34,
+   0x310c8ea5c191e4d25d8d170dc6e3c930345c065b8b81a195703473ae188345c2e17634,
+   0x128946fa4120df483c920b84a25120df3a24120345c0d128b87925120901a2512890,
+   0x9a481e9209047a68e89a47a4048bb4825176904824120944823d349048209349a,
+   0x48268c89048189208f6905520bb4d241349a4804120dc4a2691e9a48241349a,
+   0x26928a11f26942984c25130944a1c9309a4d269049a1a25134a14a2842833,
+   0x4e9a50a4120d84826120a1482502a906c21920d84824128901a2692090,
+   0x9048285286a50ae11e905c241289a79269209a48241209447a852800,
+   0x48241ce906fa85208f4820920a179241ba90482412090322414231,
+   0x26934b84a269ce9a5da6942944a251209a4a26862311a25134a1,
+   0x104dd50b6062d86c2ed42a118b75b0a16eb61b0006c0d142dd,
+   0x904119120900aa411e906ea40c8904826934902ea40e08f,
+   0x4a25142944a37d289847aed28946fa6128947523da464,
+   0x240c83448241b89070a41b8906e241203448240e090,
+   0x120904c24120d84826120a14837520906c2ed2090,
+   0x745fb1120906c2411e900aa40e49048379b090,
+   0x4824130904836120c44a1e9209448241b090,
+   0x37534a148241b0904c26930904a2ed209a,
+   0x134276fb602ad86c1d134986c251b015,
+   0x90483a82a1550a41caa14c3dd4294,
+   0x480554290481c120bb4d0542015,
+   0x25128a150a502a940826942dc,
+   0x120900824120314822d2898,
+   0x984c2602aa12b26130a1,
+   0x4824142494d37c2a6a,
+   0x26130bb5da611e98,
+   0x120c40824120d8,
+   0xd80aa85b0a1,
+   0x48241be97,
+   0x36128f7,
+   0x1be98,
+   0x9a,
+   0x0]
+def hint (x y : ℕ) := (splitTable.getD x 0 >>> (9 * (y - x - 1))) % 512
+def color (t i : ℕ) := decide ((i * t) % 509 < 255)
+def someRows (a x t : ℕ) (b : Bool) :=
+  ((cols x).filter (fun i => iso a x i && (color t i == b))).take 2
+def selected (x y t : ℕ) (b : Bool) :=
+  someRows (mask [x,y]) x t b ++ someRows (mask [x,y]) y t b
+
+def quick (x y : ℕ) : Bool :=
+  let t := hint x y
+  if t = 0 then pairTest x y else
+    (box (selected x y t true) == mask [x,y]) &&
+    (box (selected x y t false) == mask [x,y])
+
+lemma some_ok {x i t : ℕ} {A : List ℕ} {b : Bool}
+    (h : i ∈ someRows (mask A) x t b) :
+    i ∈ I ∧ color t i = b ∧ (R i ∩ A.toFinset).card = 1 := by
+  have hx : i ∈ (cols x).filter (fun i => iso (mask A) x i && (color t i == b)) :=
+    List.mem_of_mem_take h
+  obtain ⟨hu,hb⟩ := Bool.and_eq_true_iff.mp (List.mem_filter.mp hx).2
+  obtain ⟨hi,he⟩ := iso_ok hu
+  exact ⟨hi,beq_iff_eq.mp hb,by rw [he,card_singleton]⟩
+
+lemma quick_ok {x y z e : ℕ} (hz : z ∈ I) (h : quick x y = true)
+    (hf : ∀ i, Single x y e i → ∀ j, Single x y e j → fits z (R i) (R j)) :
+    z ∈ ({x,y} : Finset ℕ) := by
+  dsimp only [quick] at h
+  split at h
+  · exact pair_ok hz h hf
+  let t := hint x y
+  let b := !(color t e)
+  let V := selected x y t b
+  have ok : box V = mask [x,y] := by
+    obtain ⟨h1,h2⟩ := Bool.and_eq_true_iff.mp h
+    unfold V
+    cases b
+    · exact beq_iff_eq.mp h2
+    · exact beq_iff_eq.mp h1
+  have act (i) (hi : i ∈ V) : Single x y e i := by
+    have ha : i ∈ I ∧ color t i = b ∧ (R i ∩ [x,y].toFinset).card = 1 := by
+      rcases List.mem_append.mp hi with h'|h' <;> exact some_ok h'
+    refine ⟨ha.1,?_,by simpa using ha.2.2⟩
+    intro eq
+    have hn := ha.2.1
+    subst i
+    simp [b] at hn
+  have ht : (box V).testBit z = true :=
+    meet_ok hz fun i hi => meet_ok hz fun j hj =>
+      cut_ok hz (act i hi).1 (act j hj).1 (hf i (act i hi) j (act j hj))
+  rw [ok,mark] at ht
+  simpa using ht
+
+def pairRow (x : ℕ) :=
+  (List.range 171).all fun y => decide (y ≤ x) || quick x y
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow0 : ∀ z : Fin 7, pairRow (0 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow1 : ∀ z : Fin 7, pairRow (7 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow2 : ∀ z : Fin 7, pairRow (14 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow3 : ∀ z : Fin 8, pairRow (21 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow4 : ∀ z : Fin 8, pairRow (29 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow5 : ∀ z : Fin 8, pairRow (37 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow6 : ∀ z : Fin 9, pairRow (45 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow7 : ∀ z : Fin 10, pairRow (54 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow8 : ∀ z : Fin 11, pairRow (64 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow9 : ∀ z : Fin 11, pairRow (75 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow10 : ∀ z : Fin 13, pairRow (86 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow11 : ∀ z : Fin 16, pairRow (99 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow12 : ∀ z : Fin 19, pairRow (115 + z.val) = true := by decide +kernel
+
+set_option maxHeartbeats 250000000 in
+set_option maxRecDepth 16384 in
+lemma passRow13 : ∀ z : Fin 37, pairRow (134 + z.val) = true := by decide +kernel
+
+lemma passRow {i : ℕ} (hi : i < 171) : pairRow i = true := by
+  by_cases h0 : i < 7
+  · have h : pairRow (0 + (i - 0)) = true := passRow0 ⟨i - 0, by omega⟩
+    rwa [show 0 + (i - 0) = i by omega] at h
+  by_cases h1 : i < 14
+  · have h : pairRow (7 + (i - 7)) = true := passRow1 ⟨i - 7, by omega⟩
+    rwa [show 7 + (i - 7) = i by omega] at h
+  by_cases h2 : i < 21
+  · have h : pairRow (14 + (i - 14)) = true := passRow2 ⟨i - 14, by omega⟩
+    rwa [show 14 + (i - 14) = i by omega] at h
+  by_cases h3 : i < 29
+  · have h : pairRow (21 + (i - 21)) = true := passRow3 ⟨i - 21, by omega⟩
+    rwa [show 21 + (i - 21) = i by omega] at h
+  by_cases h4 : i < 37
+  · have h : pairRow (29 + (i - 29)) = true := passRow4 ⟨i - 29, by omega⟩
+    rwa [show 29 + (i - 29) = i by omega] at h
+  by_cases h5 : i < 45
+  · have h : pairRow (37 + (i - 37)) = true := passRow5 ⟨i - 37, by omega⟩
+    rwa [show 37 + (i - 37) = i by omega] at h
+  by_cases h6 : i < 54
+  · have h : pairRow (45 + (i - 45)) = true := passRow6 ⟨i - 45, by omega⟩
+    rwa [show 45 + (i - 45) = i by omega] at h
+  by_cases h7 : i < 64
+  · have h : pairRow (54 + (i - 54)) = true := passRow7 ⟨i - 54, by omega⟩
+    rwa [show 54 + (i - 54) = i by omega] at h
+  by_cases h8 : i < 75
+  · have h : pairRow (64 + (i - 64)) = true := passRow8 ⟨i - 64, by omega⟩
+    rwa [show 64 + (i - 64) = i by omega] at h
+  by_cases h9 : i < 86
+  · have h : pairRow (75 + (i - 75)) = true := passRow9 ⟨i - 75, by omega⟩
+    rwa [show 75 + (i - 75) = i by omega] at h
+  by_cases h10 : i < 99
+  · have h : pairRow (86 + (i - 86)) = true := passRow10 ⟨i - 86, by omega⟩
+    rwa [show 86 + (i - 86) = i by omega] at h
+  by_cases h11 : i < 115
+  · have h : pairRow (99 + (i - 99)) = true := passRow11 ⟨i - 99, by omega⟩
+    rwa [show 99 + (i - 99) = i by omega] at h
+  by_cases h12 : i < 134
+  · have h : pairRow (115 + (i - 115)) = true := passRow12 ⟨i - 115, by omega⟩
+    rwa [show 115 + (i - 115) = i by omega] at h
+  have h : pairRow (134 + (i - 134)) = true := passRow13 ⟨i - 134, by omega⟩
+  rwa [show 134 + (i - 134) = i by omega] at h
+
+lemma pair_core {x y z e : ℕ} (hx : x ∈ D) (hy : y ∈ D) (hz : z ∈ D)
+    (hxy : x ≠ y) (hle : x ≤ y)
+    (hf : ∀ i, Single x y e i → ∀ j, Single x y e j → fits z (R i) (R j)) :
+    z ∈ ({x,y} : Finset ℕ) := by
+  have h := List.all_eq_true.mp (passRow (mem_range.mp hx)) y
+    (List.mem_range.mpr (mem_range.mp hy))
+  have lt : ¬ y ≤ x := (lt_of_le_of_ne hle hxy).not_ge
+  simp only [lt,decide_false,Bool.false_or] at h
+  have : z < 171 := mem_range.mp hz
+  exact quick_ok (mem_range.mpr (by omega)) h hf
+
+end First
+namespace First
+open Finset
+open Puncture (I fits)
+
+noncomputable section
+variable {e p q : ℕ} {m d : ℕ → ℝ}
+
+set_option maxRecDepth 4096 in
+lemma mass_pos (h : Scene e m d) : 0 < ∑ x ∈ D, m x := by
+  obtain ⟨x,hx⟩ := card_pos.mp (show 0 < (live m).card by have := h.size;omega)
+  exact sum_pos' (s:=D) (f:=m) h.nn ⟨x,(mem_filter.mp hx).1,(mem_filter.mp hx).2⟩
+
+set_option maxRecDepth 4096 in
+lemma total_zero (h : Scene e m d) (hp : p < 27) (hq : q < 27)
+    (hs : live m ⊆ R p ∪ R q) : (∑ x ∈ D, d x) = 0 := by
+  obtain ⟨r,hr,hne,hd⟩ := away hp hq e
+  have dz : ∑ x ∈ R r,d x = 0 := by
+    refine sum_eq_zero (fun x hx => by_contra fun hn => ?_)
+    exact disjoint_left.mp hd hx (hs (h.incl (mem_filter.mpr ⟨inside r hx,hn⟩)))
+  have mz : ∑ x ∈ R r,m x = 0 := by
+    refine sum_eq_zero (fun x hx => le_antisymm (le_of_not_gt fun hn => ?_) (h.nn x (inside r hx)))
+    exact disjoint_left.mp hd hx (hs (mem_filter.mpr ⟨inside r hx,hn⟩))
+  by_contra hn
+  have hh := h.bal r (mem_filter.mpr ⟨mem_erase.mpr ⟨hne,hr⟩,by simpa [score,dz] using hn⟩)
+  rw [Half,mz,mul_zero] at hh
+  exact (mass_pos h).ne hh
+
+end
+
+noncomputable section
+open scoped Classical
+variable {e p q : ℕ} {m d : ℕ → ℝ}
+
+lemma restrict_sum {B C : Finset ℕ} (hb : B ⊆ D) (hc : diff d ⊆ C) :
+    ∑ x ∈ B ∩ C, d x = ∑ x ∈ B, d x :=
+  sum_subset inter_subset_left fun _ hx hout => by_contra fun hn =>
+    hout (mem_inter.mpr ⟨hx,hc (mem_filter.mpr ⟨hb hx,hn⟩)⟩)
+
+lemma one_nonzero {B : Finset ℕ} (hb : B ⊆ D) (hc : (B ∩ diff d).card = 1) :
+    ∑ x ∈ B, d x ≠ 0 := by
+  obtain ⟨x,hx⟩ := card_eq_one.mp hc
+  have h : x ∈ diff d := (mem_inter.mp (show x ∈ B ∩ diff d by rw [hx];simp)).2
+  rw [← restrict_sum hb (Subset.rfl : diff d ⊆ diff d),hx,sum_singleton]
+  exact (mem_filter.mp h).2
+
+lemma iso_bal (h : Scene e m d) (hz : (∑ x ∈ D,d x) = 0) {i} (hi : i ∈ I)
+    (hne : i ≠ e) (hc : (R i ∩ diff d).card = 1) : Half m (R i) := by
+  apply h.bal
+  refine mem_filter.mpr ⟨mem_erase.mpr ⟨hne,hi⟩,?_⟩
+  have hn := one_nonzero (inside i) hc
+  simp [score,hz,hn]
+
+lemma pair_bad (h : Scene e m d) (hz : (∑ x ∈ D,d x) = 0)
+    {x y : ℕ} (hxy : diff d = {x,y}) (ne : x ≠ y) (lt : x ≤ y) : False := by
+  have hsub : live m ⊆ diff d := by
+    have hx : x ∈ D := supp_in d (by simp [hxy])
+    have hy : y ∈ D := supp_in d (by simp [hxy])
+    intro z hpos
+    rw [hxy]
+    apply pair_core (e:=e) hx hy (pos_in m hpos) ne lt
+    have one (i) (hi : Single x y e i) : Half m (R i) :=
+      iso_bal h hz hi.1 hi.2.1 (by rw [hxy];exact hi.2.2)
+    exact fun i hi j hj => bind h (one i hi) (one j hj) hpos
+  have le := h.size.trans (card_le_card hsub)
+  rw [hxy,card_pair ne] at le
+  omega
+
+lemma many (h : Scene e m d) (hz : (∑ x ∈ D,d x) = 0) (ex : (diff d).Nonempty) :
+    3 ≤ (diff d).card := by
+  have lo := card_pos.mpr ex
+  have neq : (diff d).card ≠ 1 := by
+    intro one
+    exact one_nonzero (Subset.rfl : D ⊆ D)
+      (by rw [inter_eq_right.mpr (supp_in d),one]) hz
+  by_contra lt
+  obtain ⟨x,y,hn,hxy⟩ := card_eq_two.mp (show (diff d).card = 2 by omega)
+  rcases le_total (x) (y) with hle|hle
+  · exact pair_bad h hz hxy hn hle
+  · rw [pair_comm] at hxy
+    exact pair_bad h hz hxy (Ne.symm hn) hle
+
+end
+
+noncomputable section
+open scoped Classical
+variable {e p q : ℕ} {m d : ℕ → ℝ}
+
+def light (m d : ℕ → ℝ) := (diff d).filter fun x => ¬ Half m {x}
+
+lemma bright_unique (h : Scene e m d) {x y} (hx : x ∈ diff d) (hy : y ∈ diff d)
+    (u : Half m {x}) (v : Half m {y}) : x = y := by
+  by_contra ne
+  have hx' : ({x} : Finset ℕ) ⊆ D := singleton_subset_iff.mpr (supp_in d hx)
+  have hy' : ({y} : Finset ℕ) ⊆ D := singleton_subset_iff.mpr (supp_in d hy)
+  have hc := h.size.trans (card_le_card (full h hx' hy' u v (by simpa using ne)))
+  simp [card_pair ne] at hc
+
+lemma light_size (h : Scene e m d) (hd : 3 ≤ (diff d).card) :
+    1 < (light m d).card := by
+  have hsub : light m d ⊆ diff d := filter_subset _ _
+  have one : (diff d \ light m d).card ≤ 1 := by
+    apply card_le_one.mpr
+    intro x hx y hy
+    obtain ⟨hx,hn⟩ := mem_sdiff.mp hx
+    obtain ⟨hy,hm⟩ := mem_sdiff.mp hy
+    exact bright_unique h hx hy (by_contra fun e => hn (mem_filter.mpr ⟨hx,e⟩))
+      (by_contra fun e => hm (mem_filter.mpr ⟨hy,e⟩))
+  have := card_sdiff_add_card_eq_card hsub
+  omega
+
+lemma expose_light (h : Scene e m d) (hz : (∑ x ∈ D,d x) = 0)
+    {B : Finset ℕ} (hs : live m ⊆ B) (x) (hx : x ∈ light m d)
+    (i) (hi : i ∈ I) (he : R i ∩ B = {x}) : i = e := by
+  by_contra ne
+  obtain ⟨hx,hl⟩ := mem_filter.mp hx
+  have hr : x ∈ R i := (mem_inter.mp (show x ∈ R i ∩ B by rw [he];simp)).1
+  have hh : R i ∩ diff d = {x} := by
+    apply Subset.antisymm
+    · rw [← he]
+      exact inter_subset_inter Subset.rfl (h.incl.trans hs)
+    · exact singleton_subset_iff.mpr (mem_inter.mpr ⟨hr,hx⟩)
+  have bal := iso_bal h hz hi ne (by rw [hh,card_singleton])
+  have hsum : ∑ y ∈ R i ∩ B,m y = ∑ y ∈ R i,m y := by
+    refine sum_subset inter_subset_left fun y hy hout =>
+      le_antisymm (le_of_not_gt fun hpos => ?_) (h.nn y (inside i hy))
+    exact hout (mem_inter.mpr ⟨hy,hs (mem_filter.mpr ⟨inside i hy,hpos⟩)⟩)
+  unfold Half at bal
+  rw [← hsum,he] at bal
+  exact hl bal
+
+lemma no_bright (h : Scene e m d) (hz : (∑ x ∈ D,d x) = 0) (hc : 1 < (light m d).card)
+    {i} (hi : i ∈ I) (hne : i ≠ e) (one : (R i ∩ light m d).card = 1)
+    {y} (hy : y ∈ diff d) (hy' : Half m {y}) (out : y ∉ R i) : False := by
+  have eq : R i ∩ diff d = R i ∩ light m d := by
+    refine Subset.antisymm ?_ (inter_subset_inter Subset.rfl (filter_subset ..))
+    intro z hz
+    obtain ⟨hr,hd⟩ := mem_inter.mp hz
+    exact mem_inter.mpr ⟨hr,mem_filter.mpr ⟨hd,fun u => out ((bright_unique h hd hy u hy') ▸ hr)⟩⟩
+  have hh := iso_bal h hz hi hne (by rw [eq,one])
+  have sub := full h (inside i) (singleton_subset_iff.mpr (supp_in d hy)) hh hy' (by simpa using out)
+  have inc : light m d ⊆ R i := by
+    intro z hz
+    obtain ⟨hd,hn⟩ := mem_filter.mp hz
+    rcases mem_union.mp (sub (h.incl hd)) with hr|hr
+    · exact hr
+    · rw [mem_singleton.mp hr] at hn
+      exact (hn hy').elim
+  rw [inter_eq_right.mpr inc] at one
+  omega
+end
+
+noncomputable section
+open scoped Classical
+variable {e p q : ℕ} {m d : ℕ → ℝ}
+
+lemma restrict_bal (h : Scene e m d) {B : Finset ℕ} (hs : live m ⊆ B)
+    {i} (hi : Half m (R i)) : Half m (R i ∩ B) := by
+  have eq : ∑ y ∈ R i ∩ B,m y = ∑ y ∈ R i,m y := by
+    refine sum_subset inter_subset_left fun y hy hout =>
+      le_antisymm (le_of_not_gt fun hpos => ?_) (h.nn y (inside i hy))
+    exact hout (mem_inter.mpr ⟨hy,hs (mem_filter.mpr ⟨inside i hy,hpos⟩)⟩)
+  rw [Half,eq];exact hi
+
+-- Two disjoint half-mass rows exhaust the positive support. Within
+-- their parent union a vacant cut forces the total difference to vanish.
+-- The light-support obstruction then leaves only the two-point case.
+lemma recover_bucket (h : Scene e m d) (hp : p < 27) (hq : q < 27)
+    (hs : live m ⊆ R p ∪ R q) : ∀ x ∈ D,d x = 0 := by
+  intro x hx
+  by_contra hn
+  have hz := total_zero h hp hq hs
+  have hc := many h hz ⟨x,mem_filter.mpr ⟨hx,hn⟩⟩
+  have ha := light_size h hc
+  have sub := h.incl.trans hs
+  obtain ⟨i,hi,ie,j,hj,je,oi,oj,ds⟩ :=
+    clash (A:=light m d) hp hq ((filter_subset ..).trans sub) ha e (expose_light h hz hs)
+  have hd : diff d = light m d := by
+    refine Subset.antisymm ?_ (filter_subset ..)
+    intro y hy
+    refine mem_filter.mpr ⟨hy,fun u => ?_⟩
+    by_cases iy : y ∈ R i
+    · apply no_bright h hz ha hj je oj hy u
+      exact fun jy => disjoint_left.mp ds (mem_inter.mpr ⟨iy,sub hy⟩) (mem_inter.mpr ⟨jy,sub hy⟩)
+    exact no_bright h hz ha hi ie oi hy u iy
+  rw [← hd] at oi oj
+  have hh := full h (inter_subset_left.trans (inside i)) (inter_subset_left.trans (inside j))
+    (restrict_bal h hs (iso_bal h hz hi ie oi)) (restrict_bal h hs (iso_bal h hz hj je oj)) ds
+  have le : diff d ⊆ (R i ∩ diff d) ∪ (R j ∩ diff d) := by
+    intro z hz
+    rcases mem_union.mp (hh (h.incl hz)) with hi|hj
+    · exact mem_union_left _ (mem_inter.mpr ⟨(mem_inter.mp hi).1,hz⟩)
+    · exact mem_union_right _ (mem_inter.mpr ⟨(mem_inter.mp hj).1,hz⟩)
+  have le' := (hc.trans (card_le_card le)).trans (card_union_le _ _)
+  omega
+
+lemma recover (he : e ∈ I) (h : Scene e m d) :
+    ∀ x ∈ D,d x = 0 := by
+  by_cases hs : ∀ i ∈ active e d, ∀ j ∈ active e d, touch i j
+  · exact recover_clique he h hs
+  push Not at hs
+  obtain ⟨i,hi,j,hj,hno⟩ := hs
+  have sub := full h (inside i) (inside j) (h.bal i hi) (h.bal j hj) (not_not.mp hno)
+  exact recover_bucket h (Nat.mod_lt i (by decide : 0 < 27)) (Nat.mod_lt j (by decide : 0 < 27))
+    (sub.trans (union_subset_union (fun _ hx => par hx) (fun _ hx => par hx)))
+end
+
+noncomputable section
+open scoped Classical
+lemma readout (w : ℕ → ℝ) (i : ℕ) :
+    (∑ x ∈ D, if x ∈ R i then -w x else w x) = score w i := by
+  have e (x : ℕ) : (if x ∈ R i then -w x else w x) =
+      w x - 2*(if x ∈ R i then w x else 0) := by split <;> ring
+  simp_rw [e]
+  rw [sum_sub_distrib,← mul_sum,sum_ite_mem,inter_eq_right.mpr (inside i)]
+  rfl
+
+lemma make_scene {w v : ℕ → ℝ} {e}
+    (hw : ∀ x ∈ D, 0 ≤ w x) (hv : ∀ x ∈ D, 0 ≤ v x)
+    (hc : 3 ≤ (live w).card)
+    (he : ∀ i ∈ I, i ≠ e → score w i ^ 2 = score v i ^ 2) :
+    Scene e (w+v) (w-v) := by
+  constructor
+  · exact fun x hx => add_nonneg (hw _ hx) (hv _ hx)
+  · intro x hx
+    obtain ⟨hx,hd⟩ := mem_filter.mp hx
+    refine mem_filter.mpr ⟨hx,?_⟩
+    change 0 < w x + v x
+    change w x - v x ≠ 0 at hd
+    rcases hd.lt_or_gt with a|a <;> linarith [hw x hx,hv x hx]
+  · apply hc.trans
+    apply card_le_card
+    intro x hx
+    obtain ⟨hx,hp⟩ := mem_filter.mp hx
+    exact mem_filter.mpr ⟨hx,add_pos_of_pos_of_nonneg hp (hv _ hx)⟩
+  · intro i hi
+    obtain ⟨hi,hn⟩ := mem_filter.mp hi
+    obtain ⟨ne,hi⟩ := mem_erase.mp hi
+    have eq := sq_eq_sq_iff_eq_or_eq_neg.mp (he i hi ne)
+    simp only [score,Half,Pi.sub_apply,Pi.add_apply,sum_add_distrib,sum_sub_distrib] at eq hn ⊢
+    rcases eq with eq|eq
+    · exact (hn (by linarith only [eq])).elim
+    · linarith only [eq]
+end
+
+open Puncture (I)
+open Finset
+
+lemma frame_ok : Replacement.ok D (I.image R) := by
+  classical
+  refine ⟨image_subset_iff.mpr (fun i _ => mem_powerset.mpr (inside i)),
+    (card_image_of_injOn distinct).trans (card_range 175),?_⟩
+  intro E hE w v hw hv hs a ha
+  obtain ⟨e,he,rfl⟩ := mem_image.mp hE
+  have eq (i) (hi : i ∈ I) (hne : i ≠ e) : score w i ^ 2 = score v i ^ 2 := by
+    rw [← readout,← readout]
+    exact hs _ (mem_erase.mpr ⟨fun h => hne (distinct hi he h), mem_image_of_mem _ hi⟩)
+  have hm := make_scene hw.1 hv.1 hw.2 eq
+  exact sub_eq_zero.mp (recover he hm a ha)
+
+end First
+
+end JR9
