@@ -1,0 +1,6 @@
+'QuarterFifth.Blind19.response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Blind19.invisible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Blind19.primeLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Blind19.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Blind19.failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+567715 target divisor comparisons passed in four synthetic cases

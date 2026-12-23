@@ -1,0 +1,5 @@
+'QuarterFifth.Audit19.uniformAP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Audit19.intervalAP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Balance19.powerFloor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Balance19.logFloor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Balance19.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
