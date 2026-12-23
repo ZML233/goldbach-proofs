@@ -1,0 +1,5 @@
+'QuarterFifth.Arc19.approxCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Arc19.outerMain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Arc19.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Arc19.countCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+146 exact circle coverage, separation and totient checks passed

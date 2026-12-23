@@ -1,0 +1,4 @@
+'QuarterFifth.Point19.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Point19.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Point19.exponents' depends on axioms: [propext, Classical.choice, Quot.sound]
+4800 exact divisor identities, 36 floating-point Fourier tail checks passed
