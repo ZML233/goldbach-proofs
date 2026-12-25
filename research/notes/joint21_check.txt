@@ -1,0 +1,7 @@
+'QuarterFifth.Joint21.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint21.balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint21.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint21.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Joint21.jointGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+small, edge upper constants 964/7750125 55000/1049999979
+signed partition cases 160000

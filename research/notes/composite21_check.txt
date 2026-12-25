@@ -1,0 +1,8 @@
+'QuarterFifth.Composite21.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Composite21.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Composite21.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+mass floor 55984556021/1250000000000 semiprime main term > 360400989/5000000000
+k 2 distinct products 28
+k 3 distinct products 84
+k 4 distinct products 210
+k 5 distinct products 462

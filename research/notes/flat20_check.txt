@@ -1,0 +1,5 @@
+'QuarterFifth.Flat20.strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Flat20.flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Flat20.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Flat20.net' depends on axioms: [propext, Classical.choice, Quot.sound]
+{'tested': 24626, 'changes': 2877, 'sign changes': 63, 'flat active': 2726}

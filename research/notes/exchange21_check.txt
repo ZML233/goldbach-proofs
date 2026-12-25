@@ -1,0 +1,8 @@
+'QuarterFifth.Exchange21.trim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Exchange21.invisible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Exchange21.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Exchange21.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+log upper (millionths, ceiling) 573003
+B3 lower (millionths, floor) 96010
+squarefree assignments checked: 87380
+synthetic central exchanges through sqrt(N): 636

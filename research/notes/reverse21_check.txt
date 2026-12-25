@@ -1,0 +1,8 @@
+'QuarterFifth.Reverse21.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Reverse21.roughSquare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Reverse21.marked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Reverse21.corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Reverse21.costs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Reverse21.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+regular, corner, total (rounded up in millionths): 507971 16067 524037
+grid, radius, corner and coefficient checks passed

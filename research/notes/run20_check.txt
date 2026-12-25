@@ -1,0 +1,6 @@
+'QuarterFifth.Run20.runCap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Run20.coverCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+N, b, Q: 9286594398 150172165 76603
+prime grid: [19, 23, 29, 31, 37, 41, 43]
+old, new: [1, 1, 1, 1, 1, 1, 1] [2, 1, 1, 1, 0, 1, 1]
+prime count loss: 1; weighted loss: log(3730224293)

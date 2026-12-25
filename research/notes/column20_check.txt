@@ -1,0 +1,4 @@
+'QuarterFifth.Column20.coprimePeriod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Column20.adaptive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Column20.powerRoom' depends on axioms: [propext, Classical.choice, Quot.sound]
+616 periods and 11986 column comparisons passed

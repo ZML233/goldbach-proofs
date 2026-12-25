@@ -1,0 +1,12 @@
+'QuarterFifth.Lower20.sixCut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.primeGate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.columnCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.globalCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.fifthCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuarterFifth.Lower20.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+level 399/1000 cut 1/7 signed bound > 167/2500 slack 789343/19950000000
+level 499/1000 cut 1/6 signed bound > 107/1250 slack 420609/12475000000
+level 499/1000 cut 24/125 signed bound > 937/50000 slack 22569/4990000000
+five-factor cost 107421875/24078974976 and prime gate checked
